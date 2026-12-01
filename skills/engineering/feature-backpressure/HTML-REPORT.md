@@ -5,7 +5,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 ## Order and cap
 
 - **Candidates** are the features whose verdict is cut, merge, shrink or measure, less the high-confidence cuts, which go to the approve-only list.
-- A candidate parent's card carries its children: its options, and the enum values under them. A child whose parent is keep or trivial gets a card of its own, named with its parent (`pr wait --interval`, `export --format xls`).
+- A candidate parent's card carries its children: its options and modes, and the enum values under them. A child whose parent is keep or trivial gets a card of its own, named with its parent (`pr wait --interval`, `export --format xls`).
 - Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its children's. Spread weighs heaviest: compare seams crossed, then interfaces, then files, then classes and functions, and break a tie on lines.
 - Show the top 10 as cards. Close the list with a count of the candidates left out, by verdict, so the user can ask for the next batch.
 - **Approve-only**: every high-confidence cut, outside the cap, after the cards, each named with its parent. One whose parent has a card sits on that card instead.
@@ -48,7 +48,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 
 ## Header
 
-The project, the scope audited, the commit, the date, and one line of totals: features found, as parents, options and enum values, the count of each verdict, and how many candidates are high-confidence cuts. When the last audit's list was at hand, one more line: features added and gone since it, and each verdict that changed, with the reason. Straight into the cards after it.
+The project, the scope audited, the commit, the date, and one line of totals: features found, as parents, options, modes and enum values, the count of each verdict, and how many candidates are high-confidence cuts. When the last audit's list was at hand, one more line: features added and gone since it, and each verdict that changed, with the reason. Straight into the cards after it.
 
 ## Candidate card
 
@@ -61,7 +61,7 @@ One `<article>` per candidate:
 - **Action**: one sentence. For a cut, what goes; for a merge, what it folds into; for a shrink, which parts go; for a measure, the signal it waits for and where it would come from.
 - **Confidence**: each of its verdict's criteria, marked held or not held.
 - **Value**: the user's rating from the ledger, or "ask".
-- **Options**, on a parent's card: each child (option or enum value) whose verdict differs from the parent's as a lettered line, with its use case, verdict, confidence, use and action; the rest as a count. Only a shrink or measure parent has such lines, since the children of a cut or merged parent take its verdict. A high-confidence cut among them is answered yes or no, like the approve-only list.
+- **Options**, on a parent's card: each child (option, mode or enum value) whose verdict differs from the parent's as a lettered line, with its use case, verdict, confidence, use and action; the rest as a count. Only a shrink or measure parent has such lines, since the children of a cut or merged parent take its verdict. A high-confidence cut among them is answered yes or no, like the approve-only list.
 
 Prose stays short: one line per field, two sentences at most for the use case. When a card needs a paragraph, the evidence isn't settled yet.
 
