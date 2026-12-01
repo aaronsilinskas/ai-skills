@@ -8,7 +8,7 @@ argument-hint: "feature proposal to weigh, or a project, module or path to audit
 
 A **feature** is one unit of the surface users interact with, whatever the interface. The units are commands (hooks included), options, config keys, enum values, GUI screens and controls, service endpoints and environment variables. Internal design and behaviour, how the code does the work, is not a feature: it counts only as cost of the feature that runs it, and optimizing it belongs to the improve-codebase-architecture skill.
 
-Each feature but the top-level ones sits under a **parent**, the feature whose behaviour it changes, and always gets its own row and verdict there:
+Each feature but the top-level ones sits under a **parent**, the feature whose behaviour it changes, and always gets its own row and verdict there, unless its parent's ledger row settles it (see **Feature Ledger**):
 
 - A command's or screen's **options** are its flags and settings. A second spelling of one (`-v` for `--verbose`, the `--no-` form of a boolean flag) is an option of its own.
 - A **mode** a command enters when an argument is passed or omitted (a ticket-start command run without an issue number starts a docs change instead) is a feature under its command, like an option, so it can be cut while the command stays.
@@ -33,7 +33,7 @@ Three inputs settle a feature, and each has one owner:
 Name the source for every use claim:
 
 - **The user's knowledge**: asked once per undecided feature, then read from the ledger.
-- **The issue tracker**: requests and reports that name the feature or the need behind it.
+- **The issue tracker** of the project being weighed, and only its own: requests and reports that name the feature or the need behind it. Another repo's issues, a predecessor's or a home's included, are not evidence of this project's use.
 - **Agent transcripts**, for a tool agents run: the calls of a command or flag.
 - **Reachability**: whether a user can get to the feature at all (a menu, a route, a documented command).
 - **Telemetry**, where the project has it.
@@ -83,15 +83,17 @@ Run it when the user asks to audit a project's features, or one module or path o
 4. **Decide each feature's verdict, once**: the first that fits, trying them in this order.
    1. **trivial**: it adds no surface of its own beyond another name for an existing feature (an alias such as `kz` for `kaizen`, a second spelling of a flag, the `--no-` form that only turns off an on-by-default flag), and has no branches, docs or tests of its own. Count it and move on. Every other feature is weighed, however small: a `--no-` flag that skips a check or safeguard has logic of its own.
    2. **cut**: it has a real cost and no evidenced use across its chances.
-   3. **merge**: another feature does the same job, in the project or in a tool its users already run (such as a hook in the standard collection of the hook runner the project uses); fold it into that one.
+   3. **merge**: another feature does the same job, in the project or in a standard, maintained tool outside it (a project's own no-commit-to-branch hook duplicates the one in pre-commit-hooks); fold it into that one, and name the tool to switch to.
    4. **shrink**: it is used, but only some of its parts are, such as a positional argument or output format of a command that nobody uses; the unused parts go. An unused option, mode or enum value is a cut of its own, not a shrink of its parent.
    5. **measure**: its use is unknown, or it is used but costly enough that the use alone doesn't settle it. Name the signal it waits for and where that would come from: for a used but costly feature, the user's value rating. Telemetry may be that signal, named as a proposal of its own for proposal mode.
    6. **keep**: its evidenced use justifies its cost.
 
+   When the feature is an error path or an escape hatch (a `--force`, a skip flag) that works around something the app could resolve itself, give the design change alongside the verdict: fix the cause, and drop the escape hatch.
+
    This verdict is the recommendation: the card's title, the approve-only list, the answer round and the saved list all carry it, and nothing later in the audit revises it. Judge a young feature, or one rare by design, like any other: by its use across its chances. When a parent's verdict is cut or merge, each of its children follows it and takes that verdict, since the parent's cut or merge takes them along; under any other parent verdict, each child keeps the verdict it earns on its own.
 5. **Grade confidence** in each candidate's verdict by the criteria below, and list which held: **high** when every criterion holds, **medium** when some do, **low** when the evidence is too thin to test most of them. A high-confidence cut is a clear cut: the report lists it for approval only, a yes with no value rating. Every other candidate gets a card.
-   - **cut**: zero use across its chances; no caller in code, docs, scripts or CI; no ledger row naming it groundwork.
-   - **merge**: the other feature does the whole job; its users already run it; no caller depends on a difference between the two.
+   - **cut**: zero use across its chances; no caller in code, docs, scripts or CI, where an error, refusal or help message that tells users to use it (`rerun with --force`) is a caller; no ledger row naming it groundwork.
+   - **merge**: the other feature does the whole job; it is the project's own or a standard, maintained tool; no caller depends on a difference between the two.
    - **shrink**: the parts that go have zero use across their chances and no caller; the parts that stay have evidenced use.
    - **measure**: every evidence source was checked; the named signal can be gathered.
 6. **Write the report and save the list**, as [HTML-REPORT.md](HTML-REPORT.md) specifies: the full feature list goes beside the report, so runs can be compared and the next audit diffs against this one. Diff against the last audit's list when one is at hand. Open the report, and ask the user to reply to its answer round.
@@ -108,7 +110,8 @@ Count what shows a feature serving someone, not what touches it:
 - **A chance is each time the feature's trigger happened**: each run of its parent, for an option, mode or enum value; each spec or ticket, for a command run once per spec or ticket; each home or project, for a setup command or a config key; each session that worked in the project, for any other feature. Every use count, verdict and confidence criterion counts chances this one way. A feature whose trigger is rare by design, such as a setup command, then reads by its use per chance and its outcomes (homes made, repos registered), so a low count by design doesn't read as disuse; its card says it is rare by design.
 - **Classify each call by what it did, not by who made it.** A call that uses a finished feature to get a job done is **use**, whoever made it: a reviewer running `ticket diff` to review a branch is a user of `ticket diff`. A call that exercises the feature under construction is **build**, and is dropped: a run that tries, tests or verifies an edit to that feature's own code, whether the session that made the edit or a sub-agent checking it ran it. Find those edits by every route (the Edit or Write tools, a Bash write such as `sed -i`, a redirect or `git apply`), not from Edit calls alone.
 - **Use under a predecessor name counts.** A call of a feature under an earlier name (a renamed command, tool, script or hook), found by following its history as the scan dates it, is use of the feature, classified the same way.
-- **Audits are not use.** Drop the transcripts of feature-backpressure's own audit runs, whose greps and dry runs touch every feature.
+- **Audits are not use.** Drop every session that loaded feature-backpressure, and every session that orchestrated an audit run by it, each with its sub-agents' transcripts, even when it also did real work: their greps and dry runs touch every feature.
+- **A message is not use.** Docs, or an error or refusal message that points users at a feature (`rerun with --force`), make it reachable but show no one using it. Count how often that special case happens (how often the refusal fires in transcripts or logs) as the feature's chances, and the feature's own calls as its use.
 - **A feature with build calls and no use** is dev-only, whether a command or an option: its verdict is **measure**, since its users are the people building it and only their value rating settles it. A feature with no calls anywhere is still judged for cut.
 - **Config keys count the homes or projects that set them**: a key set to a value other than its default is used at that chance. A key none of them sets is unused, and a key every one of them sets to the same value is a constant: its verdict is cut, with that value as the default.
 - **Hooks count outcomes**: each pass and each fail, not each call. A guard that has never failed may be idle or may be working: its verdict is **measure**, with the user's value rating as the signal it waits for.
@@ -142,7 +145,7 @@ The ledger stays current by these rules:
 - The change that acts on a verdict (a cut, a shrink, a merge, a deferred extra built) updates its row in the same commit.
 - Proposal mode rewrites a deferred row as **build** when it adds that extra back.
 - An audit skips settled rows until their revisit condition comes up, re-checks any row dated before its feature's last commit, and drops the rows for features that no longer exist.
-- A row's verdict covers its feature as it stood on the row's date. An option, mode or enum value added after that date has no row, so the audit judges it like any other feature, and the parent's row is re-checked, since it now predates the parent's last commit.
+- A row's verdict covers its feature as it stood on the row's date, with the options, modes and enum values it had then: the audit skips those with it. An option, mode or enum value added after that date has no row, so the audit judges it like any other feature, and the parent's row is re-checked, since it now predates the parent's last commit.
 - Only a hard-to-reverse decision with a real trade-off also gets an ADR: call the Skill tool with "domain-modeling" to write it, and point the row's reason at it.
 
 ## Checklist

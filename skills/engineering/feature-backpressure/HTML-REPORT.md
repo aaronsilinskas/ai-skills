@@ -11,7 +11,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 - **Approve-only**: every high-confidence cut, outside the cap, after the cards, each named with its parent. One whose parent has a card sits on that card instead.
 - Number the cards and then the approve-only cuts in one sequence, so each answer names its item by number. A child on a parent's card takes a letter after its parent's number (`3a`, `3b`).
 - Keeps and trivials get no cards: show each as a count.
-- The ledger gets one line: how many rows were skipped as settled, re-checked, and dropped for features that no longer exist.
+- The ledger gets one line: how many rows were skipped as settled, with the children they settle, re-checked, and dropped for features that no longer exist.
 
 ## Scaffold
 
@@ -56,9 +56,9 @@ One `<article>` per candidate:
 
 - **Title**: its number, the feature's name as a user types or sees it (`project add`), its verdict as a badge, and its confidence as a second badge (`high`, `medium` or `low`). The verdict is the one the skill decided, and the answer round prefills it.
 - **Use case**: the feature's use case from the skill's scan, one or two sentences on who uses it and for what, with its `Inferred:` mark when it has one. It sits right under the title, so the user knows what the feature is before weighing it.
-- **Cost and use**, side by side in the `.sides` grid. Cost: its lines and its spread on two lines, as the skill's **Cost** defines them, and a few words for any failure mode they miss. Use: the count across its chances, its source, and the window it covers, counted by the skill's **Counting use** rules. For a feature rare by design, say so and give its trigger's rate and its outcomes.
+- **Cost and use**, side by side in the `.sides` grid. Cost: its lines and its spread on two lines, as the skill's **Cost** defines them, and a few words for any failure mode they miss. Use: the count across its chances, its source, and the window it covers, counted by the skill's **Counting use** rules. For a feature rare by design, say so and give its trigger's rate and its outcomes. For a feature a message points users at, give how often that message fired.
 - **Added**: the date of the commit that added it.
-- **Action**: one sentence. For a cut, what goes; for a merge, what it folds into; for a shrink, which parts go; for a measure, the signal it waits for and where it would come from.
+- **Action**: one sentence. For a cut, what goes; for a merge, what it folds into, naming the outside tool to switch to when it is one; for a shrink, which parts go; for a measure, the signal it waits for and where it would come from. For an error path or escape hatch the app could resolve itself, a second sentence gives the design change: fix the cause, drop the escape hatch.
 - **Confidence**: each of its verdict's criteria, marked held or not held.
 - **Value**: the user's rating from the ledger, or "ask".
 - **Options**, on a parent's card: each child (option, mode or enum value) whose verdict differs from the parent's as a lettered line, with its use case, verdict, confidence, use and action; the rest as a count. Only a shrink or measure parent has such lines, since the children of a cut or merged parent take its verdict. A high-confidence cut among them is answered yes or no, like the approve-only list.
