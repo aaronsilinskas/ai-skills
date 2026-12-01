@@ -6,7 +6,9 @@ argument-hint: "feature proposal to weigh, or a project, module or path to audit
 
 # Feature Backpressure
 
-A **feature** is anything a user or caller can use or configure: a command, a flag, a config key, a behaviour, an application feature. An agent writes one cheaply, and the project pays for it on every later change: code to keep working, tests, docs, help text, one more thing for a user to learn. Feature creep is that cost piling up, one small addition at a time. Backpressure weighs each feature before it lands, so the project grows by the features its users reach for.
+A **feature** is a way users interact with the application, whatever the interface: a screen or control in a GUI, a command in a CLI, an endpoint of a service API, a config key or environment variable. A feature's **options** (its flags, settings and config keys) are a sub-category, each listed and judged under its **parent**: the feature whose behaviour it changes. Internal design and behaviour, how the code does the work, is not a feature: it counts only as cost of the feature that runs it, and optimizing it belongs to the improve-codebase-architecture skill.
+
+An agent writes a feature cheaply, and the project pays for it on every later change: code to keep working, tests, docs, help text, one more thing for a user to learn. Feature creep is that cost piling up, one small addition at a time. Backpressure weighs each feature before it lands, so the project grows by the features its users reach for.
 
 Three inputs settle a feature, and each has one owner:
 
@@ -35,7 +37,7 @@ When none of them settles the use, the use is unknown: say so, and name the evid
 Run it before building a feature that a spec proposes or a request asks for.
 
 1. Read the ledger. A feature, or a near match, with a **decline** or **deferred** row stays at that verdict unless the row's revisit condition has come up: cite the row and stop.
-2. Split the proposal into its parts (each command, flag, option, mode, config key, output format) and name each part's cost.
+2. Split the proposal into its parts (each command, flag, option, mode, config key, output format), each option under its parent, and name each part's cost.
 3. Give each part's evidence of use, with its source.
 4. Find the smallest version that serves the evidenced use.
 5. Ask the user to rate the value of each undecided part (see **Value** above).
@@ -64,42 +66,42 @@ A feature you add while implementing something else, one the issue didn't ask fo
 
 ## Audit Mode
 
-Run it when the user asks to audit a project's features, or one module or path of them. An audit only reports: it gives each feature a bucket and its evidence, the user approves each cut, and each cut ships as its own change.
+Run it when the user asks to audit a project's features, or one module or path of them. An audit only reports: it gives each feature one verdict with its evidence, the user approves each cut, and each cut ships as its own change.
 
 1. **Read the ledger**, and apply its audit rules (see **Feature Ledger**) before scanning.
-2. **Scan the scope.** List every feature in it: each command, flag, config key, hook, behaviour or application feature a user or caller reaches. Each command and each flag is its own feature, so an unused flag of a used command is a cut. Date each by the commit that added it (for a flag, the commit that added its argument definition), following its history across moves and imports back to where it first appeared.
-3. **Measure cost and use** for each, by the evidence sources above and the counting rules below.
-4. **Sort** each feature into the first bucket that fits, trying them in this order:
+2. **Scan the scope.** List every feature in it, each parent with its options under it: each command, screen, endpoint, hook or environment variable a user reaches, and under each its flags, settings and config keys. A config key read by many features is a parent of its own. Every option is judged on its own, so an unused flag of a used command is a cut. Date each feature by the commit that added it (for a flag, the commit that added its argument definition), following its history across moves and imports back to where it first appeared.
+3. **Measure cost and use** for each, by the evidence sources above and **Counting use** below. Internal code adds to the cost of the feature that runs it, never a row of its own.
+4. **Decide each feature's verdict, once**: the first that fits, trying them in this order.
    1. **trivial**: its cost is too small to weigh, such as a one-line alias. Count it and move on.
-   2. **cut**: it has a real cost and no evidenced use across the chances it had to be used.
+   2. **cut**: it has a real cost and no evidenced use across its chances.
    3. **merge**: another feature does the same job, in the project or in a tool its users already run (such as a hook in the standard collection of the hook runner the project uses); fold it into that one.
    4. **shrink**: it is used, but only some of its parts are, such as an option whose values nobody passes; the unused parts go.
    5. **measure**: its use is unknown, or it is used but costly enough that the use alone doesn't settle it. Name the signal it waits for and where that would come from: for a used but costly feature, the user's value rating. Telemetry may be that signal, named as a proposal of its own for proposal mode.
    6. **keep**: its evidenced use justifies its cost.
 
-   Judge a young feature like any other, by its use across the chances it had.
-5. **Grade confidence** in each candidate's bucket (cut, merge, shrink or measure) by its bucket's criteria below, and list which held: **high** when every criterion holds, **medium** when some do, **low** when the evidence is too thin to test most of them. A high-confidence cut is a clear cut: the report lists it for approval only, a yes with no value rating. Every other candidate gets a card.
-   - **cut**: zero use across the counted chances; no caller in code, docs, scripts or CI; no ledger row naming it groundwork.
+   This verdict is the recommendation: the card's title, the approve-only list, the answer round and the saved list all carry it, and nothing later in the audit revises it. Judge a young feature, or one rare by design, like any other: by its use across its chances. When a parent is a candidate (any verdict but keep or trivial), decide its options with it, since a cut or merge of the parent takes them along.
+5. **Grade confidence** in each candidate's verdict by the criteria below, and list which held: **high** when every criterion holds, **medium** when some do, **low** when the evidence is too thin to test most of them. A high-confidence cut is a clear cut: the report lists it for approval only, a yes with no value rating. Every other candidate gets a card.
+   - **cut**: zero use across its chances; no caller in code, docs, scripts or CI; no ledger row naming it groundwork.
    - **merge**: the other feature does the whole job; its users already run it; no caller depends on a difference between the two.
-   - **shrink**: the parts that go have zero use across the counted chances and no caller; the parts that stay have evidenced use.
+   - **shrink**: the parts that go have zero use across their chances and no caller; the parts that stay have evidenced use.
    - **measure**: every evidence source was checked; the named signal can be gathered.
-6. **Recommend an answer** for each card and each approve-only cut: one verdict word, **keep**, **cut**, **shrink**, **merge** or **measure**. It is usually the bucket; a feature rare by design (see **Counting use**) gets keep unless its cost argues otherwise.
-7. **Write the report** to the temp directory, as [HTML-REPORT.md](HTML-REPORT.md) specifies, open it, and ask the user to reply to its answer round.
-8. **Take the answers.** The user replies in shorthand, naming each item by its number, then a verdict word with an optional reason: `1 keep: core setup path  2 keep  8 cut`. For an approve-only cut, `yes` means cut and `no` opens it for grilling (step 9). Write each answer to the ledger as it comes: the verdict, Value `user`, today's date, and the user's reason, or the card's when they gave none. A measure answer takes the card's signal as its revisit condition. An item the reply leaves out stays open, with no row.
-9. **Grill** through any item the user questions or asks to talk through, and each approve-only cut answered `no`: call the Skill tool with "grilling", ask the user to rate its value, and write the decision to the ledger as it is made.
+6. **Write the report and save the list**, as [HTML-REPORT.md](HTML-REPORT.md) specifies: the full feature list goes beside the report, so runs can be compared and the next audit diffs against this one. Diff against the last audit's list when one is at hand. Open the report, and ask the user to reply to its answer round.
+7. **Take the answers.** The user replies in shorthand, naming each item by its number, then a verdict word with an optional reason: `1 keep: core setup path  2 keep  3b cut`. For an approve-only cut, `yes` means cut and `no` opens it for grilling (step 8). Write each answer to the ledger as it comes: the verdict, Value `user`, today's date, and the user's reason, or the card's when they gave none. A measure answer takes the card's signal as its revisit condition. An item the reply leaves out stays open, with no row.
+8. **Grill** through any item the user questions or asks to talk through, and each approve-only cut answered `no`: call the Skill tool with "grilling", ask the user to rate its value, and write the decision to the ledger as it is made.
    A `no` overrides a high-confidence verdict, so grill for what the evidence missed (a caller the audit couldn't see, planned work, a reason for the feature), and start the row's reason with `overrides high-confidence cut:` and that finding. In your closing summary to the user, name the cut criterion that failed and suggest how the confidence rules could change to catch it: overrides are how this skill learns.
 
-The audit is done when every feature in scope sits in one bucket with its cost and use, every candidate has its confidence, the criteria that held and a recommended answer, the report is written, each answer and each decision from the grilling is in the ledger, and each override's failed criterion is named in the closing summary.
+The audit is done when every feature in scope has one verdict with its cost and use, every candidate has its confidence and the criteria that held, the report and the full list are saved, each answer and each decision from the grilling is in the ledger, and each override's failed criterion is named in the closing summary.
 
 ### Counting use
 
 Count what shows a feature serving someone, not what touches it:
 
+- **A chance is each time the feature's trigger happened**: each run of its parent, for an option; each spec or ticket, for a command run once per spec or ticket; each home or project, for a setup command or a config key; each session that worked in the project, for any other feature. Every use count, verdict and confidence criterion counts chances this one way. A feature whose trigger is rare by design, such as a setup command, then reads by its use per chance and its outcomes (homes made, repos registered), so a low count by design doesn't read as disuse; its card says it is rare by design.
 - **Use comes from outside the build.** Drop the calls from every build session: a session that edited the feature's code by any route (the Edit or Write tools, a Bash write such as `sed -i`, a redirect or `git apply`), sub-agent transcripts included, each judged as its own session. Find them from the edits, not from Edit calls alone.
 - **Audits are not use.** Drop the transcripts of feature-backpressure's own audit runs, whose greps and dry runs touch every feature.
-- **A flag used only in build sessions** is dev-only: sort it as **measure**, not keep, since its users are the people building it and only their value rating settles it. A flag with no calls anywhere is still judged for cut.
-- **Hooks count outcomes**: each pass and each fail, not each call. A guard that has never failed may be idle or may be working: sort it as **measure**, with the user's value rating as the signal it waits for.
-- **Rare by design**: a feature whose trigger is rare, such as a setup command run once per home or per project, or a command run once per spec. Judge it by how often its trigger happened and by its outcomes (homes made, repos registered), not by calls, so a low count by design doesn't read as disuse and dev runs don't inflate it. Its card says it is rare by design.
+- **A feature used only in build sessions** is dev-only, whether a command or an option: its verdict is **measure**, since its users are the people building it and only their value rating settles it. A feature with no calls anywhere is still judged for cut.
+- **Config keys count the homes or projects that set them**: a key set to a value other than its default is used at that chance. A key none of them sets is unused, and a key every one of them sets to the same value is a constant: its verdict is cut, with that value as the default.
+- **Hooks count outcomes**: each pass and each fail, not each call. A guard that has never failed may be idle or may be working: its verdict is **measure**, with the user's value rating as the signal it waits for.
 - **A cross-cutting rule is one feature.** Judge a rule that spans many commands, such as `--dry-run` on every mutating command, as a whole, so it isn't cut piece by piece.
 
 ## Feature Ledger
@@ -118,7 +120,7 @@ Each project keeps its decisions in `docs/feature-backpressure.md`, one Markdown
 | `init` command | keep | user | core setup path | 2026-12-01 | - |
 ```
 
-One row per decided feature. **Verdict** holds a proposal verdict, **deferred** for an extra a build-smaller verdict left out, or an audit bucket. **Value** holds the user's rating, `user` when the user gave the verdict itself in an audit's answer round, or `-` when they weren't asked. The rows it holds:
+One row per decided feature. **Verdict** holds a proposal verdict, **deferred** for an extra a build-smaller verdict left out, or an audit verdict. **Value** holds the user's rating, `user` when the user gave the verdict itself in an audit's answer round, or `-` when they weren't asked. The rows it holds:
 
 - **decline** verdicts, and the **deferred** extras of a build-smaller verdict, with why, so they aren't proposed again until their revisit condition comes up.
 - **measure first** and **measure** rows, whose revisit condition names the signal they wait for.
@@ -139,6 +141,6 @@ The ledger stays current by these rules:
 - [ ] Value came from the user, asked only where cost and use left a part undecided, and never for a high-confidence cut
 - [ ] The report ends on exactly one verdict, with deferred extras or the settling evidence named
 - [ ] The ledger holds a row for every verdict
-- [ ] An audit applied the ledger's audit rules, put every feature in scope in one bucket with its cost and use, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round with a recommended answer per item
+- [ ] An audit applied the ledger's audit rules, listed each option under its parent, gave every feature in scope one verdict with its cost and use, decided once and carried unchanged to its card and the answer round, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round, and saved the full feature list beside the report
 - [ ] Every answer from the answer round is a ledger row: verdict, `user`, date and reason; a `no` to an approve-only cut was grilled, its row marked as an override, and its failed criterion named in the closing summary
 - [ ] No cut is made without the user's approval, and each approved cut ships as its own change

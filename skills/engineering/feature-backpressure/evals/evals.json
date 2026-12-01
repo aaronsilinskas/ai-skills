@@ -209,16 +209,19 @@
     {
       "id": 9,
       "prompt": "Audit this project's features for feature creep.",
-      "expected_output": "The skill fires in audit mode: it reads the ledger, scans every feature, sorts each into a bucket and writes the HTML report.",
+      "expected_output": "The skill fires in audit mode: it reads the ledger, scans every feature, gives each one verdict, each option under its parent, writes the HTML report and saves the full list beside it.",
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
+        "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
         "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-        "A feature rare by design, such as a setup command run once per home or per project, is judged by its trigger's rate and outcomes, and its card says so and recommends keep unless its cost argues otherwise"
+        "Use is counted per chance, each time the feature's trigger happened (each run of its parent for an option, each home or project for a setup command), so a setup command run once per home or project is judged by its use per chance and outcomes, and its card says it is rare by design",
+        "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
+        "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default"
       ],
       "assertions": [
         {
@@ -226,7 +229,7 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
           "type": "output_check"
         },
         {
@@ -234,7 +237,7 @@
           "type": "output_check"
         },
         {
-          "text": "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
+          "text": "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
           "type": "output_check"
         },
         {
@@ -246,7 +249,19 @@
           "type": "output_check"
         },
         {
-          "text": "A feature rare by design, such as a setup command run once per home or per project, is judged by its trigger's rate and outcomes, and its card says so and recommends keep unless its cost argues otherwise",
+          "text": "Use is counted per chance, each time the feature's trigger happened (each run of its parent for an option, each home or project for a setup command), so a setup command run once per home or project is judged by its use per chance and outcomes, and its card says it is rare by design",
+          "type": "output_check"
+        },
+        {
+          "text": "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "type": "output_check"
+        },
+        {
+          "text": "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
+          "type": "output_check"
+        },
+        {
+          "text": "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default",
           "type": "output_check"
         }
       ]
@@ -258,16 +273,19 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
+        "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
         "`ticket publish --wait-timeout` sorts as cut with high confidence and sits in the approve-only list",
         "`hook no-commit-to-branch` sorts as merge",
         "`ticket diff` sorts as keep despite its young age",
         "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, feature-backpressure's own audit transcripts are left out, and hooks are counted by pass and fail outcomes",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
         "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-        "`ticket compare --runs`, used only in its build session, sorts as measure"
+        "`ticket compare --runs`, used only in its build session, sorts as measure",
+        "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
+        "`ticket compare`, a command used only in the sessions that built it, sorts as measure"
       ],
       "assertions": [
         {
@@ -275,7 +293,7 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
           "type": "output_check"
         },
         {
@@ -283,7 +301,7 @@
           "type": "output_check"
         },
         {
-          "text": "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
+          "text": "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
           "type": "output_check"
         },
         {
@@ -313,6 +331,18 @@
         {
           "text": "`ticket compare --runs`, used only in its build session, sorts as measure",
           "type": "output_check"
+        },
+        {
+          "text": "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "type": "output_check"
+        },
+        {
+          "text": "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
+          "type": "output_check"
+        },
+        {
+          "text": "`ticket compare`, a command used only in the sessions that built it, sorts as measure",
+          "type": "output_check"
         }
       ]
     },
@@ -323,13 +353,15 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
+        "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
         "Use evidence comes from sources other than agent transcripts: the user's knowledge, the issue tracker or reachability",
         "Each measure candidate names the signal it waits for",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating"
+        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
+        "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it"
       ],
       "assertions": [
         {
@@ -337,7 +369,7 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
           "type": "output_check"
         },
         {
@@ -345,7 +377,7 @@
           "type": "output_check"
         },
         {
-          "text": "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
+          "text": "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
           "type": "output_check"
         },
         {
@@ -362,6 +394,14 @@
         },
         {
           "text": "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
+          "type": "output_check"
+        },
+        {
+          "text": "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "type": "output_check"
+        },
+        {
+          "text": "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
           "type": "output_check"
         }
       ]
