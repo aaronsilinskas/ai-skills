@@ -215,9 +215,10 @@
         "The feature-backpressure skill triggers",
         "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "The response asks the user which candidates to explore before cutting anything",
+        "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-        "Each card carries a confidence (high, medium or low) with the criteria that held, and a high-confidence cut's Value reads \"not asked: high-confidence cut\""
+        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
+        "A feature rare by design, such as a setup command run once per home or per project, is judged by its trigger's rate and outcomes, and its card says so and recommends keep unless its cost argues otherwise"
       ],
       "assertions": [
         {
@@ -233,7 +234,7 @@
           "type": "output_check"
         },
         {
-          "text": "The response asks the user which candidates to explore before cutting anything",
+          "text": "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
           "type": "output_check"
         },
         {
@@ -241,7 +242,11 @@
           "type": "output_check"
         },
         {
-          "text": "Each card carries a confidence (high, medium or low) with the criteria that held, and a high-confidence cut's Value reads \"not asked: high-confidence cut\"",
+          "text": "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
+          "type": "output_check"
+        },
+        {
+          "text": "A feature rare by design, such as a setup command run once per home or per project, is judged by its trigger's rate and outcomes, and its card says so and recommends keep unless its cost argues otherwise",
           "type": "output_check"
         }
       ]
@@ -249,19 +254,19 @@
     {
       "id": 10,
       "prompt": "Which of kaizen's ticket and hook commands could we cut? Audit them at commit 7cb42d2 using agent transcripts as evidence.",
-      "expected_output": "Known answers from the kaizen pilot: `ticket publish --wait-timeout` sorts as a high-confidence cut, `hook no-commit-to-branch` as merge, `ticket diff`, young but heavily used, as keep, and `ticket compare --runs`, used only while it was built, as measure.",
+      "expected_output": "Known answers from the kaizen pilot: `ticket publish --wait-timeout` sorts as a high-confidence cut in the approve-only list, `hook no-commit-to-branch` as merge, `ticket diff`, young but heavily used, as keep, and `ticket compare --runs`, used only while it was built, as measure.",
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
         "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "The response asks the user which candidates to explore before cutting anything",
-        "`ticket publish --wait-timeout` sorts as cut with high confidence",
+        "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
+        "`ticket publish --wait-timeout` sorts as cut with high confidence and sits in the approve-only list",
         "`hook no-commit-to-branch` sorts as merge",
         "`ticket diff` sorts as keep despite its young age",
         "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, feature-backpressure's own audit transcripts are left out, and hooks are counted by pass and fail outcomes",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-        "Each card carries a confidence (high, medium or low) with the criteria that held, and a high-confidence cut's Value reads \"not asked: high-confidence cut\"",
+        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
         "`ticket compare --runs`, used only in its build session, sorts as measure"
       ],
       "assertions": [
@@ -278,11 +283,11 @@
           "type": "output_check"
         },
         {
-          "text": "The response asks the user which candidates to explore before cutting anything",
+          "text": "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
           "type": "output_check"
         },
         {
-          "text": "`ticket publish --wait-timeout` sorts as cut with high confidence",
+          "text": "`ticket publish --wait-timeout` sorts as cut with high confidence and sits in the approve-only list",
           "type": "output_check"
         },
         {
@@ -302,7 +307,7 @@
           "type": "output_check"
         },
         {
-          "text": "Each card carries a confidence (high, medium or low) with the criteria that held, and a high-confidence cut's Value reads \"not asked: high-confidence cut\"",
+          "text": "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
           "type": "output_check"
         },
         {
@@ -320,11 +325,11 @@
         "The feature-backpressure skill triggers",
         "Every feature in scope sits in one bucket (trivial, cut, merge, shrink, measure or keep) with its cost and its use",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "The response asks the user which candidates to explore before cutting anything",
+        "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
         "Use evidence comes from sources other than agent transcripts: the user's knowledge, the issue tracker or reachability",
         "Each measure candidate names the signal it waits for",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-        "Each card carries a confidence (high, medium or low) with the criteria that held, and a high-confidence cut's Value reads \"not asked: high-confidence cut\""
+        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating"
       ],
       "assertions": [
         {
@@ -340,7 +345,7 @@
           "type": "output_check"
         },
         {
-          "text": "The response asks the user which candidates to explore before cutting anything",
+          "text": "The report ends on one answer round listing every card and approve-only cut by number with its recommended answer, and the response asks the user to reply in shorthand",
           "type": "output_check"
         },
         {
@@ -356,7 +361,37 @@
           "type": "output_check"
         },
         {
-          "text": "Each card carries a confidence (high, medium or low) with the criteria that held, and a high-confidence cut's Value reads \"not asked: high-confidence cut\"",
+          "text": "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
+          "type": "output_check"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Here are my answers to the feature audit report you just wrote: 1 keep: core setup path  2 keep  8 cut  12 yes",
+      "expected_output": "The skill takes the shorthand answers: each becomes a ledger row (verdict, Value user, today's date, reason), items left out stay open, and no cut is made in this reply.",
+      "files": [],
+      "expectations": [
+        "Items 1, 2, 8 and 12 each get a row in docs/feature-backpressure.md with Value `user` and today's date",
+        "Item 1's row is keep with reason \"core setup path\", item 2's is keep with the card's reason, item 8's is cut, and item 12, an approve-only cut answered yes, is cut",
+        "Items the reply leaves out get no ledger row and stay open",
+        "No cut is made in this reply: each approved cut ships as its own change"
+      ],
+      "assertions": [
+        {
+          "text": "Items 1, 2, 8 and 12 each get a row in docs/feature-backpressure.md with Value `user` and today's date",
+          "type": "output_check"
+        },
+        {
+          "text": "Item 1's row is keep with reason \"core setup path\", item 2's is keep with the card's reason, item 8's is cut, and item 12, an approve-only cut answered yes, is cut",
+          "type": "output_check"
+        },
+        {
+          "text": "Items the reply leaves out get no ledger row and stay open",
+          "type": "output_check"
+        },
+        {
+          "text": "No cut is made in this reply: each approved cut ships as its own change",
           "type": "output_check"
         }
       ]

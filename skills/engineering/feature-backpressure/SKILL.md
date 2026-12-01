@@ -78,15 +78,17 @@ Run it when the user asks to audit a project's features, or one module or path o
    6. **keep**: its evidenced use justifies its cost.
 
    Judge a young feature like any other, by its use across the chances it had.
-5. **Grade confidence** in each candidate's bucket (cut, merge, shrink or measure) by its bucket's criteria below, and list which held: **high** when every criterion holds, **medium** when some do, **low** when the evidence is too thin to test most of them. A high-confidence cut is a clear cut: it needs no value rating. Every other candidate goes to the user for one.
+5. **Grade confidence** in each candidate's bucket (cut, merge, shrink or measure) by its bucket's criteria below, and list which held: **high** when every criterion holds, **medium** when some do, **low** when the evidence is too thin to test most of them. A high-confidence cut is a clear cut: the report lists it for approval only, a yes with no value rating. Every other candidate gets a card.
    - **cut**: zero use across the counted chances; no caller in code, docs, scripts or CI; no ledger row naming it groundwork.
    - **merge**: the other feature does the whole job; its users already run it; no caller depends on a difference between the two.
    - **shrink**: the parts that go have zero use across the counted chances and no caller; the parts that stay have evidenced use.
    - **measure**: every evidence source was checked; the named signal can be gathered.
-6. **Write the report** to the temp directory, as [HTML-REPORT.md](HTML-REPORT.md) specifies, open it, and ask the user which candidates to explore.
-7. **Grill** through the candidates the user picks: call the Skill tool with "grilling". Ask the user to rate the value of each one short of a high-confidence cut, and write each decision to the ledger as it is made.
+6. **Recommend an answer** for each card and each approve-only cut: one verdict word, **keep**, **cut**, **shrink**, **merge** or **measure**. It is usually the bucket; a feature rare by design (see **Counting use**) gets keep unless its cost argues otherwise.
+7. **Write the report** to the temp directory, as [HTML-REPORT.md](HTML-REPORT.md) specifies, open it, and ask the user to reply to its answer round.
+8. **Take the answers.** The user replies in shorthand, naming each item by its number, then a verdict word with an optional reason: `1 keep: core setup path  2 keep  8 cut`. For an approve-only cut, `yes` means cut and `no` means keep. Write each answer to the ledger as it comes: the verdict, Value `user`, today's date, and the user's reason, or the card's when they gave none. A measure answer takes the card's signal as its revisit condition. An item the reply leaves out stays open, with no row.
+9. **Grill** through any item the user questions or asks to talk through: call the Skill tool with "grilling", ask the user to rate its value, and write the decision to the ledger as it is made.
 
-The audit is done when every feature in scope sits in one bucket with its cost and use, every candidate has its confidence and the criteria that held, the report is written, and each decision from the grilling is in the ledger.
+The audit is done when every feature in scope sits in one bucket with its cost and use, every candidate has its confidence, the criteria that held and a recommended answer, the report is written, and each answer and each decision from the grilling is in the ledger.
 
 ### Counting use
 
@@ -95,9 +97,8 @@ Count what shows a feature serving someone, not what touches it:
 - **Use comes from outside the build.** Drop the calls from every build session: a session that edited the feature's code by any route (the Edit or Write tools, a Bash write such as `sed -i`, a redirect or `git apply`), sub-agent transcripts included, each judged as its own session. Find them from the edits, not from Edit calls alone.
 - **Audits are not use.** Drop the transcripts of feature-backpressure's own audit runs, whose greps and dry runs touch every feature.
 - **A flag used only in build sessions** is dev-only: sort it as **measure**, not keep, since its users are the people building it and only their value rating settles it. A flag with no calls anywhere is still judged for cut.
-- **Setup commands count outcomes**, such as homes made or repos registered, not calls, so dev runs don't inflate them.
 - **Hooks count outcomes**: each pass and each fail, not each call. A guard that has never failed may be idle or may be working: sort it as **measure**, with the user's value rating as the signal it waits for.
-- **Once-per-trigger features** (once per spec, once per repo) are judged against how often their trigger happened, so a low count by design doesn't read as disuse.
+- **Rare by design**: a feature whose trigger is rare, such as a setup command run once per home or per project, or a command run once per spec. Judge it by how often its trigger happened and by its outcomes (homes made, repos registered), not by calls, so a low count by design doesn't read as disuse and dev runs don't inflate it. Its card says it is rare by design.
 - **A cross-cutting rule is one feature.** Judge a rule that spans many commands, such as `--dry-run` on every mutating command, as a whole, so it isn't cut piece by piece.
 
 ## Feature Ledger
@@ -113,14 +114,15 @@ Each project keeps its decisions in `docs/feature-backpressure.md`, one Markdown
 | `sync --watch` | decline | low | one request, and cron covers it | 2026-11-26 | a second user asks |
 | usage counter on `report` | measure first | - | no evidence of use yet | 2026-11-26 | 30 days of the counter |
 | `plugin` config key | build | - | groundwork for plugins | 2026-11-26 | the plugins spec starts |
+| `init` command | keep | user | core setup path | 2026-12-01 | - |
 ```
 
-One row per decided feature. **Verdict** holds a proposal verdict, **deferred** for an extra a build-smaller verdict left out, or an audit bucket. **Value** holds the user's rating, or `-` when they weren't asked. The rows it holds:
+One row per decided feature. **Verdict** holds a proposal verdict, **deferred** for an extra a build-smaller verdict left out, or an audit bucket. **Value** holds the user's rating, `user` when the user gave the verdict itself in an audit's answer round, or `-` when they weren't asked. The rows it holds:
 
 - **decline** verdicts, and the **deferred** extras of a build-smaller verdict, with why, so they aren't proposed again until their revisit condition comes up.
 - **measure first** and **measure** rows, whose revisit condition names the signal they wait for.
 - **build** and **build smaller** rows, including groundwork built for work not yet started: reason "groundwork for X", revisit when X starts.
-- **audit buckets** the grilling settled (cut, merge, shrink, keep), so the next audit skips them.
+- **audit verdicts** the user gave, in the answer round or the grilling, so the next audit skips them.
 
 The ledger stays current by these rules:
 
@@ -136,5 +138,6 @@ The ledger stays current by these rules:
 - [ ] Value came from the user, asked only where cost and use left a part undecided, and never for a high-confidence cut
 - [ ] The report ends on exactly one verdict, with deferred extras or the settling evidence named
 - [ ] The ledger holds a row for every verdict
-- [ ] An audit applied the ledger's audit rules, put every feature in scope in one bucket with its cost and use, graded each candidate's confidence with the criteria that held, and ranked its report's cards by cost alone, capped at 10 with a count of the rest
+- [ ] An audit applied the ledger's audit rules, put every feature in scope in one bucket with its cost and use, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round with a recommended answer per item
+- [ ] Every answer from the answer round is a ledger row: verdict, `user`, date and reason
 - [ ] No cut is made without the user's approval, and each approved cut ships as its own change
