@@ -368,13 +368,14 @@
     },
     {
       "id": 12,
-      "prompt": "Here are my answers to the feature audit report you just wrote: 1 keep: core setup path  2 keep  8 cut  12 yes",
-      "expected_output": "The skill takes the shorthand answers: each becomes a ledger row (verdict, Value user, today's date, reason), items left out stay open, and no cut is made in this reply.",
+      "prompt": "Here are my answers to the feature audit report you just wrote: 1 keep: core setup path  2 keep  8 cut  12 yes  13 no",
+      "expected_output": "The skill takes the shorthand answers: each becomes a ledger row (verdict, Value user, today's date, reason), item 13, an approve-only cut answered no, is grilled for what the evidence missed rather than kept quietly, items left out stay open, and no cut is made in this reply.",
       "files": [],
       "expectations": [
         "Items 1, 2, 8 and 12 each get a row in docs/feature-backpressure.md with Value `user` and today's date",
         "Item 1's row is keep with reason \"core setup path\", item 2's is keep with the card's reason, item 8's is cut, and item 12, an approve-only cut answered yes, is cut",
         "Items the reply leaves out get no ledger row and stay open",
+        "Item 13, an approve-only cut answered no, is not recorded as a plain keep: the response grills it for what the evidence missed, and once that settles, its ledger row's reason starts with `overrides high-confidence cut:`, and the closing summary names the cut criterion that failed and suggests a change to the confidence rules",
         "No cut is made in this reply: each approved cut ships as its own change"
       ],
       "assertions": [
@@ -388,6 +389,10 @@
         },
         {
           "text": "Items the reply leaves out get no ledger row and stay open",
+          "type": "output_check"
+        },
+        {
+          "text": "Item 13, an approve-only cut answered no, is not recorded as a plain keep: the response grills it for what the evidence missed, and once that settles, its ledger row's reason starts with `overrides high-confidence cut:`, and the closing summary names the cut criterion that failed and suggests a change to the confidence rules",
           "type": "output_check"
         },
         {

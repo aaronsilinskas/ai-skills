@@ -85,10 +85,11 @@ Run it when the user asks to audit a project's features, or one module or path o
    - **measure**: every evidence source was checked; the named signal can be gathered.
 6. **Recommend an answer** for each card and each approve-only cut: one verdict word, **keep**, **cut**, **shrink**, **merge** or **measure**. It is usually the bucket; a feature rare by design (see **Counting use**) gets keep unless its cost argues otherwise.
 7. **Write the report** to the temp directory, as [HTML-REPORT.md](HTML-REPORT.md) specifies, open it, and ask the user to reply to its answer round.
-8. **Take the answers.** The user replies in shorthand, naming each item by its number, then a verdict word with an optional reason: `1 keep: core setup path  2 keep  8 cut`. For an approve-only cut, `yes` means cut and `no` means keep. Write each answer to the ledger as it comes: the verdict, Value `user`, today's date, and the user's reason, or the card's when they gave none. A measure answer takes the card's signal as its revisit condition. An item the reply leaves out stays open, with no row.
-9. **Grill** through any item the user questions or asks to talk through: call the Skill tool with "grilling", ask the user to rate its value, and write the decision to the ledger as it is made.
+8. **Take the answers.** The user replies in shorthand, naming each item by its number, then a verdict word with an optional reason: `1 keep: core setup path  2 keep  8 cut`. For an approve-only cut, `yes` means cut and `no` opens it for grilling (step 9). Write each answer to the ledger as it comes: the verdict, Value `user`, today's date, and the user's reason, or the card's when they gave none. A measure answer takes the card's signal as its revisit condition. An item the reply leaves out stays open, with no row.
+9. **Grill** through any item the user questions or asks to talk through, and each approve-only cut answered `no`: call the Skill tool with "grilling", ask the user to rate its value, and write the decision to the ledger as it is made.
+   A `no` overrides a high-confidence verdict, so grill for what the evidence missed (a caller the audit couldn't see, planned work, a reason for the feature), and start the row's reason with `overrides high-confidence cut:` and that finding. In your closing summary to the user, name the cut criterion that failed and suggest how the confidence rules could change to catch it: overrides are how this skill learns.
 
-The audit is done when every feature in scope sits in one bucket with its cost and use, every candidate has its confidence, the criteria that held and a recommended answer, the report is written, and each answer and each decision from the grilling is in the ledger.
+The audit is done when every feature in scope sits in one bucket with its cost and use, every candidate has its confidence, the criteria that held and a recommended answer, the report is written, each answer and each decision from the grilling is in the ledger, and each override's failed criterion is named in the closing summary.
 
 ### Counting use
 
@@ -139,5 +140,5 @@ The ledger stays current by these rules:
 - [ ] The report ends on exactly one verdict, with deferred extras or the settling evidence named
 - [ ] The ledger holds a row for every verdict
 - [ ] An audit applied the ledger's audit rules, put every feature in scope in one bucket with its cost and use, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round with a recommended answer per item
-- [ ] Every answer from the answer round is a ledger row: verdict, `user`, date and reason
+- [ ] Every answer from the answer round is a ledger row: verdict, `user`, date and reason; a `no` to an approve-only cut was grilled, its row marked as an override, and its failed criterion named in the closing summary
 - [ ] No cut is made without the user's approval, and each approved cut ships as its own change
