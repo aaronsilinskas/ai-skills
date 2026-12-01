@@ -55,18 +55,19 @@ The project, the scope audited, the commit, the date, and one line of totals: fe
 One `<article>` per candidate:
 
 - **Title**: its number, the feature's name as a user types or sees it (`project add`), its verdict as a badge, and its confidence as a second badge (`high`, `medium` or `low`). The verdict is the one the skill decided, and the answer round prefills it.
+- **Use case**: the feature's use case from the skill's scan, one or two sentences on who uses it and for what, with its `Inferred:` mark when it has one. It sits right under the title, so the user knows what the feature is before weighing it.
 - **Cost and use**, side by side in the `.sides` grid. Cost: its lines and its spread on two lines, as the skill's **Cost** defines them, and a few words for any failure mode they miss. Use: the count across its chances, its source, and the window it covers, counted by the skill's **Counting use** rules. For a feature rare by design, say so and give its trigger's rate and its outcomes.
 - **Added**: the date of the commit that added it.
 - **Action**: one sentence. For a cut, what goes; for a merge, what it folds into; for a shrink, which parts go; for a measure, the signal it waits for and where it would come from.
 - **Confidence**: each of its verdict's criteria, marked held or not held.
 - **Value**: the user's rating from the ledger, or "ask".
-- **Options**, on a parent's card: each option whose verdict differs from the parent's as a lettered line, with its verdict, confidence, use and action; the rest as a count. A high-confidence cut among them is answered yes or no, like the approve-only list.
+- **Options**, on a parent's card: each option whose verdict differs from the parent's as a lettered line, with its use case, verdict, confidence, use and action; the rest as a count. A high-confidence cut among them is answered yes or no, like the approve-only list.
 
-Prose stays short: one line per field. When a card needs a paragraph, the evidence isn't settled yet.
+Prose stays short: one line per field, two sentences at most for the use case. When a card needs a paragraph, the evidence isn't settled yet.
 
 ## Approve-only list
 
-One compact line per high-confidence cut: its number, its name with its parent, its lines, its use in a few words (`0 calls, no caller`), and what goes. It needs only a yes, so it gets no value rating, no confidence criteria and no card.
+One compact line per high-confidence cut: its number, its name with its parent, its use case, its lines, its use in a few words (`0 calls, no caller`), and what goes. It needs only a yes, so it gets no value rating, no confidence criteria and no card.
 
 ## Answer round
 
@@ -77,10 +78,10 @@ The report ends on one round listing every card, lettered option and approve-onl
 Save every feature in scope, keeps and trivials included, to `feature-audit-<timestamp>.md` beside the report: one Markdown table, one row per feature, each option after its parent.
 
 ```markdown
-| Feature | Parent | Verdict | Confidence | Evidence |
-| --- | --- | --- | --- | --- |
-| `pr wait` | - | keep | - | 41 calls in 38 of 52 ticket chances, transcripts |
-| `pr wait --interval` | `pr wait` | cut | high | 0 of 41 runs, no caller |
+| Feature | Parent | Use case | Verdict | Confidence | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| `pr wait` | - | An agent that shipped a PR waits on its CI and learns which checks failed. | keep | - | 41 calls in 38 of 52 ticket chances, transcripts |
+| `pr wait --interval` | `pr wait` | Inferred: a user on a rate-limited API polls CI less often. | cut | high | 0 of 41 runs, no caller |
 ```
 
 Confidence is `-` for keep and trivial. To diff against the last audit, read the newest earlier `feature-audit-*.md` in the temp directory, or the list the user names, and match rows by Feature.

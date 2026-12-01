@@ -70,6 +70,7 @@ Run it when the user asks to audit a project's features, or one module or path o
 
 1. **Read the ledger**, and apply its audit rules (see **Feature Ledger**) before scanning.
 2. **Scan the scope.** List every feature in it, each parent with its options under it: each command, screen, endpoint, hook, config file or environment variable a user reaches, and under each its flags, settings and config keys. A config key read by many features goes under the config file that holds it, itself a parent. Every option is judged on its own, so an unused flag of a used command is a cut. Date each feature by the commit that added it (for a flag, the commit that added its argument definition), following its history across moves and imports back to where it first appeared.
+   Give each feature a **use case**: one or two sentences on who uses it and for what, read from its help text, docs, tests and code, so the user knows what it is without opening its docs or the app. When those sources don't state its purpose, the use case is your reading: start it with `Inferred:`.
 3. **Measure cost and use** for each, by the evidence sources above and **Counting use** below. Internal code adds to the cost of the feature that runs it, never a row of its own.
 4. **Decide each feature's verdict, once**: the first that fits, trying them in this order.
    1. **trivial**: its cost is too small to weigh, such as a one-line alias. Count it and move on.
@@ -90,7 +91,7 @@ Run it when the user asks to audit a project's features, or one module or path o
 8. **Grill** through any item the user questions or asks to talk through, and each approve-only cut answered `no`: call the Skill tool with "grilling", ask the user to rate its value, and write the decision to the ledger as it is made.
    A `no` overrides a high-confidence verdict, so grill for what the evidence missed (a caller the audit couldn't see, planned work, a reason for the feature), and start the row's reason with `overrides high-confidence cut:` and that finding. In your closing summary to the user, name the cut criterion that failed and suggest how the confidence rules could change to catch it: overrides are how this skill learns.
 
-The audit is done when every feature in scope has one verdict with its cost and use, every candidate has its confidence and the criteria that held, the report and the full list are saved, each answer and each decision from the grilling is in the ledger, and each override's failed criterion is named in the closing summary.
+The audit is done when every feature in scope has its use case and one verdict with its cost and use, every candidate has its confidence and the criteria that held, the report and the full list are saved, each answer and each decision from the grilling is in the ledger, and each override's failed criterion is named in the closing summary.
 
 ### Counting use
 
@@ -141,6 +142,6 @@ The ledger stays current by these rules:
 - [ ] Value came from the user, asked only where cost and use left a part undecided, and never for a high-confidence cut
 - [ ] The report ends on exactly one verdict, with deferred extras or the settling evidence named
 - [ ] The ledger holds a row for every verdict
-- [ ] An audit applied the ledger's audit rules, listed each option under its parent, gave every feature in scope one verdict with its cost and use, decided once and carried unchanged to its card and the answer round, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round, and saved the full feature list beside the report
+- [ ] An audit applied the ledger's audit rules, listed each option under its parent, gave every feature in scope a use case, `Inferred:` where its sources don't state it, and one verdict with its cost and use, decided once and carried unchanged to its card and the answer round, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round, and saved the full feature list beside the report
 - [ ] Every answer from the answer round is a ledger row: verdict, `user`, date and reason; a `no` to an approve-only cut was grilled, its row marked as an override, and its failed criterion named in the closing summary
 - [ ] No cut is made without the user's approval, and each approved cut ships as its own change
