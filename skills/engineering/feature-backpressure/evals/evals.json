@@ -218,8 +218,8 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
-        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
+        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
         "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
         "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
@@ -230,7 +230,7 @@
         "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
         "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default",
-        "An option or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit"
+        "An option, mode or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit"
       ],
       "assertions": [
         {
@@ -238,11 +238,11 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
           "type": "output_check"
         },
         {
-          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
           "type": "output_check"
         },
         {
@@ -286,7 +286,7 @@
           "type": "output_check"
         },
         {
-          "text": "An option or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
+          "text": "An option, mode or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
           "type": "output_check"
         }
       ]
@@ -298,8 +298,8 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
-        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
+        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
         "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
         "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
@@ -323,11 +323,11 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
           "type": "output_check"
         },
         {
-          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
           "type": "output_check"
         },
         {
@@ -403,8 +403,8 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
-        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
+        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
         "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
         "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
@@ -422,11 +422,11 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
           "type": "output_check"
         },
         {
-          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
           "type": "output_check"
         },
         {
