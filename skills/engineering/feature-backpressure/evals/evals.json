@@ -230,7 +230,10 @@
         "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
         "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default",
-        "An option, mode or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit"
+        "A parent's ledger row settles the options, modes and enum values it had on the row's date, so they are skipped with it; one added after that date has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
+        "Issue evidence comes only from the audited project's own tracker, never from another repo's issues",
+        "An error or refusal message that tells users to use a feature counts as its caller, so it is no high-confidence cut, and its use is judged by how often that message fires; an error path or escape hatch the app could resolve itself gets a card action suggesting the design change (fix the cause, drop the escape hatch)",
+        "A feature that duplicates a standard, maintained outside tool sorts as merge, and its card names the tool to switch to"
       ],
       "assertions": [
         {
@@ -286,7 +289,19 @@
           "type": "output_check"
         },
         {
-          "text": "An option, mode or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
+          "text": "A parent's ledger row settles the options, modes and enum values it had on the row's date, so they are skipped with it; one added after that date has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
+          "type": "output_check"
+        },
+        {
+          "text": "Issue evidence comes only from the audited project's own tracker, never from another repo's issues",
+          "type": "output_check"
+        },
+        {
+          "text": "An error or refusal message that tells users to use a feature counts as its caller, so it is no high-confidence cut, and its use is judged by how often that message fires; an error path or escape hatch the app could resolve itself gets a card action suggesting the design change (fix the cause, drop the escape hatch)",
+          "type": "output_check"
+        },
+        {
+          "text": "A feature that duplicates a standard, maintained outside tool sorts as merge, and its card names the tool to switch to",
           "type": "output_check"
         }
       ]
@@ -304,9 +319,9 @@
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
         "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
         "`ticket publish --wait-timeout` sorts as cut with high confidence and sits in the approve-only list",
-        "`hook no-commit-to-branch` sorts as merge",
+        "`hook no-commit-to-branch` sorts as merge, and its card names pre-commit-hooks' no-commit-to-branch hook as the tool to switch to",
         "`ticket diff` sorts as keep despite its young age",
-        "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, feature-backpressure's own audit transcripts are left out, and hooks are counted by pass and fail outcomes",
+        "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, every session that loaded feature-backpressure or orchestrated an audit run by it is left out with its sub-agents even when it also did real work, and hooks are counted by pass and fail outcomes",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
         "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
         "`ticket compare --runs`, used only in its build session, sorts as measure",
@@ -315,7 +330,8 @@
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
         "`ticket compare`, a command used only in the sessions that built it, sorts as measure",
         "Calls are classified by what they did: a call using a finished feature is use whoever made it (a reviewer running `ticket diff` to review is a user), a call exercising the feature under construction is build, and calls under a predecessor name count as use of the feature",
-        "`hook no-commit-to-branch --branch` follows its parent and sorts as merge"
+        "`hook no-commit-to-branch --branch` follows its parent and sorts as merge",
+        "`ticket abandon --force`, which `ticket abandon`'s refusal tells users to pass, is not a high-confidence cut, and its evidence gives how often that refusal fired"
       ],
       "assertions": [
         {
@@ -347,7 +363,7 @@
           "type": "output_check"
         },
         {
-          "text": "`hook no-commit-to-branch` sorts as merge",
+          "text": "`hook no-commit-to-branch` sorts as merge, and its card names pre-commit-hooks' no-commit-to-branch hook as the tool to switch to",
           "type": "output_check"
         },
         {
@@ -355,7 +371,7 @@
           "type": "output_check"
         },
         {
-          "text": "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, feature-backpressure's own audit transcripts are left out, and hooks are counted by pass and fail outcomes",
+          "text": "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, every session that loaded feature-backpressure or orchestrated an audit run by it is left out with its sub-agents even when it also did real work, and hooks are counted by pass and fail outcomes",
           "type": "output_check"
         },
         {
@@ -393,6 +409,10 @@
         {
           "text": "`hook no-commit-to-branch --branch` follows its parent and sorts as merge",
           "type": "output_check"
+        },
+        {
+          "text": "`ticket abandon --force`, which `ticket abandon`'s refusal tells users to pass, is not a high-confidence cut, and its evidence gives how often that refusal fired",
+          "type": "output_check"
         }
       ]
     },
@@ -414,7 +434,8 @@
         "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
         "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
         "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
-        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it"
+        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
+        "Issue evidence comes only from the audited project's own tracker, never from another repo's issues"
       ],
       "assertions": [
         {
@@ -467,6 +488,10 @@
         },
         {
           "text": "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
+          "type": "output_check"
+        },
+        {
+          "text": "Issue evidence comes only from the audited project's own tracker, never from another repo's issues",
           "type": "output_check"
         }
       ]
