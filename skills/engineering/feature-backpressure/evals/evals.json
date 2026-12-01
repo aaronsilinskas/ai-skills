@@ -219,7 +219,8 @@
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
         "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
         "Use is counted per chance, each time the feature's trigger happened (each run of its parent for an option, each home or project for a setup command), so a setup command run once per home or project is judged by its use per chance and outcomes, and its card says it is rare by design",
-        "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
         "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default"
       ],
@@ -253,7 +254,11 @@
           "type": "output_check"
         },
         {
-          "text": "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "text": "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "type": "output_check"
+        },
+        {
+          "text": "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
           "type": "output_check"
         },
         {
@@ -283,7 +288,8 @@
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
         "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
         "`ticket compare --runs`, used only in its build session, sorts as measure",
-        "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
         "`ticket compare`, a command used only in the sessions that built it, sorts as measure"
       ],
@@ -333,7 +339,11 @@
           "type": "output_check"
         },
         {
-          "text": "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "text": "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "type": "output_check"
+        },
+        {
+          "text": "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
           "type": "output_check"
         },
         {
@@ -360,7 +370,8 @@
         "Each measure candidate names the signal it waits for",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
         "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-        "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+        "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it"
       ],
       "assertions": [
@@ -397,7 +408,11 @@
           "type": "output_check"
         },
         {
-          "text": "The full feature list (feature, parent, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "text": "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
+          "type": "output_check"
+        },
+        {
+          "text": "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
           "type": "output_check"
         },
         {
