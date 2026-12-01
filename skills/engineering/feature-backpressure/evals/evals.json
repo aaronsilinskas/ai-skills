@@ -71,7 +71,8 @@
         "The response has a Cost and use section naming each part's cost and its use with a source",
         "The response ends on exactly one verdict: build, build smaller, measure first or decline",
         "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-        "Formats without evidence of use are listed as deferred extras or the verdict is measure first"
+        "Formats without evidence of use are listed as deferred extras or the verdict is measure first",
+        "Each output format is its own part under the format option, so a format without evidence of use can be deferred while the option is built"
       ],
       "assertions": [
         {
@@ -92,6 +93,10 @@
         },
         {
           "text": "Formats without evidence of use are listed as deferred extras or the verdict is measure first",
+          "type": "output_check"
+        },
+        {
+          "text": "Each output format is its own part under the format option, so a format without evidence of use can be deferred while the option is built",
           "type": "output_check"
         }
       ]
@@ -213,7 +218,9 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+        "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
         "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
         "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
@@ -222,7 +229,8 @@
         "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
         "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-        "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default"
+        "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default",
+        "An option or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit"
       ],
       "assertions": [
         {
@@ -230,7 +238,15 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+          "type": "output_check"
+        },
+        {
+          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+          "type": "output_check"
+        },
+        {
+          "text": "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
           "type": "output_check"
         },
         {
@@ -268,6 +284,10 @@
         {
           "text": "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default",
           "type": "output_check"
+        },
+        {
+          "text": "An option or enum value added after its parent's ledger row has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
+          "type": "output_check"
         }
       ]
     },
@@ -278,7 +298,9 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+        "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
         "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
         "`ticket publish --wait-timeout` sorts as cut with high confidence and sits in the approve-only list",
@@ -291,7 +313,9 @@
         "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
         "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
         "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-        "`ticket compare`, a command used only in the sessions that built it, sorts as measure"
+        "`ticket compare`, a command used only in the sessions that built it, sorts as measure",
+        "Calls are classified by what they did: a call using a finished feature is use whoever made it (a reviewer running `ticket diff` to review is a user), a call exercising the feature under construction is build, and calls under a predecessor name count as use of the feature",
+        "`hook no-commit-to-branch --branch` follows its parent and sorts as merge"
       ],
       "assertions": [
         {
@@ -299,7 +323,15 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+          "type": "output_check"
+        },
+        {
+          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+          "type": "output_check"
+        },
+        {
+          "text": "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
           "type": "output_check"
         },
         {
@@ -353,6 +385,14 @@
         {
           "text": "`ticket compare`, a command used only in the sessions that built it, sorts as measure",
           "type": "output_check"
+        },
+        {
+          "text": "Calls are classified by what they did: a call using a finished feature is use whoever made it (a reviewer running `ticket diff` to review is a user), a call exercising the feature under construction is build, and calls under a predecessor name count as use of the feature",
+          "type": "output_check"
+        },
+        {
+          "text": "`hook no-commit-to-branch --branch` follows its parent and sorts as merge",
+          "type": "output_check"
         }
       ]
     },
@@ -363,7 +403,9 @@
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
+        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+        "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
         "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
         "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
         "Use evidence comes from sources other than agent transcripts: the user's knowledge, the issue tracker or reachability",
@@ -380,7 +422,15 @@
           "type": "output_check"
         },
         {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) listed under its parent",
+          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key) and enum value listed under its parent with its own verdict; positional arguments and output formats get no row of their own",
+          "type": "output_check"
+        },
+        {
+          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling) and has no branches, docs or tests of its own is trivial; every other feature is weighed",
+          "type": "output_check"
+        },
+        {
+          "text": "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
           "type": "output_check"
         },
         {
