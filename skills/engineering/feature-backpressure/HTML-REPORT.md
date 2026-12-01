@@ -5,11 +5,11 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 ## Order and cap
 
 - **Candidates** are the features whose verdict is cut, merge, shrink or measure, less the high-confidence cuts, which go to the approve-only list.
-- A candidate parent's card carries its options. An option whose parent is keep gets a card of its own, named with its parent (`pr wait --interval`).
-- Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its options'. Spread weighs heaviest: compare seams crossed, then interfaces, then files, then classes and functions, and break a tie on lines.
+- A candidate parent's card carries its children: its options, and the enum values under them. A child whose parent is keep or trivial gets a card of its own, named with its parent (`pr wait --interval`, `export --format xls`).
+- Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its children's. Spread weighs heaviest: compare seams crossed, then interfaces, then files, then classes and functions, and break a tie on lines.
 - Show the top 10 as cards. Close the list with a count of the candidates left out, by verdict, so the user can ask for the next batch.
 - **Approve-only**: every high-confidence cut, outside the cap, after the cards, each named with its parent. One whose parent has a card sits on that card instead.
-- Number the cards and then the approve-only cuts in one sequence, so each answer names its item by number. An option on a parent's card takes a letter after its parent's number (`3a`, `3b`).
+- Number the cards and then the approve-only cuts in one sequence, so each answer names its item by number. A child on a parent's card takes a letter after its parent's number (`3a`, `3b`).
 - Keeps and trivials get no cards: show each as a count.
 - The ledger gets one line: how many rows were skipped as settled, re-checked, and dropped for features that no longer exist.
 
@@ -48,7 +48,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 
 ## Header
 
-The project, the scope audited, the commit, the date, and one line of totals: features found, as parents and options, the count of each verdict, and how many candidates are high-confidence cuts. When the last audit's list was at hand, one more line: features added and gone since it, and each verdict that changed, with the reason. Straight into the cards after it.
+The project, the scope audited, the commit, the date, and one line of totals: features found, as parents, options and enum values, the count of each verdict, and how many candidates are high-confidence cuts. When the last audit's list was at hand, one more line: features added and gone since it, and each verdict that changed, with the reason. Straight into the cards after it.
 
 ## Candidate card
 
@@ -61,7 +61,7 @@ One `<article>` per candidate:
 - **Action**: one sentence. For a cut, what goes; for a merge, what it folds into; for a shrink, which parts go; for a measure, the signal it waits for and where it would come from.
 - **Confidence**: each of its verdict's criteria, marked held or not held.
 - **Value**: the user's rating from the ledger, or "ask".
-- **Options**, on a parent's card: each option whose verdict differs from the parent's as a lettered line, with its use case, verdict, confidence, use and action; the rest as a count. A high-confidence cut among them is answered yes or no, like the approve-only list.
+- **Options**, on a parent's card: each child (option or enum value) whose verdict differs from the parent's as a lettered line, with its use case, verdict, confidence, use and action; the rest as a count. Only a shrink or measure parent has such lines, since the children of a cut or merged parent take its verdict. A high-confidence cut among them is answered yes or no, like the approve-only list.
 
 Prose stays short: one line per field, two sentences at most for the use case. When a card needs a paragraph, the evidence isn't settled yet.
 
@@ -71,17 +71,18 @@ One compact line per high-confidence cut: its number, its name with its parent, 
 
 ## Answer round
 
-The report ends on one round listing every card, lettered option and approve-only cut: a table of number, name and verdict with a few words of why, then the whole reply prefilled with those verdicts in a `<pre>` block (`1 keep  2 measure  3 cut  3a cut ... 12 yes`), for the user to copy, edit and send. Under it, one line on the format: a number, then keep, cut, shrink, merge or measure (yes or no for an approve-only cut), then an optional `: reason`.
+The report ends on one round listing every card, lettered child and approve-only cut: a table of number, name and verdict with a few words of why, then the whole reply prefilled with those verdicts in a `<pre>` block (`1 keep  2 measure  3 cut  3a cut ... 12 yes`), for the user to copy, edit and send. Under it, one line on the format: a number, then keep, cut, shrink, merge or measure (yes or no for an approve-only cut), then an optional `: reason`.
 
 ## Full list
 
-Save every feature in scope, keeps and trivials included, to `feature-audit-<timestamp>.md` beside the report: one Markdown table, one row per feature, each option after its parent.
+Save every feature in scope, keeps and trivials included, to `feature-audit-<timestamp>.md` beside the report: one Markdown table, one row per feature, each child after its parent.
 
 ```markdown
 | Feature | Parent | Use case | Verdict | Confidence | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | `pr wait` | - | An agent that shipped a PR waits on its CI and learns which checks failed. | keep | - | 41 calls in 38 of 52 ticket chances, transcripts |
 | `pr wait --interval` | `pr wait` | Inferred: a user on a rate-limited API polls CI less often. | cut | high | 0 of 41 runs, no caller |
+| `export --format xls` | `export --format` | A user hands an export to someone who opens it in Excel. | cut | medium | 0 of 230 runs; a README example passes it |
 ```
 
 Confidence is `-` for keep and trivial. To diff against the last audit, read the newest earlier `feature-audit-*.md` in the temp directory, or the list the user names, and match rows by Feature.

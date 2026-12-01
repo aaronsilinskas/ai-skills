@@ -6,7 +6,14 @@ argument-hint: "feature proposal to weigh, or a project, module or path to audit
 
 # Feature Backpressure
 
-A **feature** is a way users interact with the application, whatever the interface: a screen or control in a GUI, a command in a CLI, an endpoint of a service API, a config key or environment variable. A feature's **options** (its flags, settings and config keys) are a sub-category, each listed and judged under its **parent**: the feature whose behaviour it changes. Internal design and behaviour, how the code does the work, is not a feature: it counts only as cost of the feature that runs it, and optimizing it belongs to the improve-codebase-architecture skill.
+A **feature** is one unit of the surface users interact with, whatever the interface. The units are commands (hooks included), options, config keys, enum values, GUI screens and controls, service endpoints and environment variables. Internal design and behaviour, how the code does the work, is not a feature: it counts only as cost of the feature that runs it, and optimizing it belongs to the improve-codebase-architecture skill.
+
+Each feature but the top-level ones sits under a **parent**, the feature whose behaviour it changes, and always gets its own row and verdict there:
+
+- A command's or screen's **options** are its flags and settings. A second spelling of one (`-v` for `--verbose`, the `--no-` form of a boolean flag) is an option of its own.
+- A **config key** read by one feature goes under that feature, as one of its options. A key read by many goes under the config file that holds it, itself a parent.
+- An option or config key that takes one of a fixed set of values (an export format of csv, xls or txt) has each value as an **enum value** under it, a feature of its own, so one value can be cut while the option stays.
+- Positional arguments and output format are part of their command, as is a mode chosen by passing or omitting an argument: their cost and use count toward the command, with no row of their own.
 
 An agent writes a feature cheaply, and the project pays for it on every later change: code to keep working, tests, docs, help text, one more thing for a user to learn. Feature creep is that cost piling up, one small addition at a time. Backpressure weighs each feature before it lands, so the project grows by the features its users reach for.
 
@@ -37,7 +44,7 @@ When none of them settles the use, the use is unknown: say so, and name the evid
 Run it before building a feature that a spec proposes or a request asks for.
 
 1. Read the ledger. A feature, or a near match, with a **decline** or **deferred** row stays at that verdict unless the row's revisit condition has come up: cite the row and stop.
-2. Split the proposal into its parts (each command, flag, option, mode, config key, output format), each option under its parent, and name each part's cost.
+2. Split the proposal into its parts, one per feature as defined above, each under its parent, and name each part's cost.
 3. Give each part's evidence of use, with its source.
 4. Find the smallest version that serves the evidenced use.
 5. Ask the user to rate the value of each undecided part (see **Value** above).
@@ -69,18 +76,18 @@ A feature you add while implementing something else, one the issue didn't ask fo
 Run it when the user asks to audit a project's features, or one module or path of them. An audit only reports: it gives each feature one verdict with its evidence, the user approves each cut, and each cut ships as its own change.
 
 1. **Read the ledger**, and apply its audit rules (see **Feature Ledger**) before scanning.
-2. **Scan the scope.** List every feature in it, each parent with its options under it: each command, screen, endpoint, hook, config file or environment variable a user reaches, and under each its flags, settings and config keys. A config key read by many features goes under the config file that holds it, itself a parent. Every option is judged on its own, so an unused flag of a used command is a cut. Date each feature by the commit that added it (for a flag, the commit that added its argument definition), following its history across moves and imports back to where it first appeared.
+2. **Scan the scope.** List every feature in it that a user reaches, by the units and parents defined at the top, each child under its parent, so an unused flag of a used command, or an unused value of a used option, is a cut of its own. Date each feature by the commit that added it (for a flag, the commit that added its argument definition), following its history across moves and imports back to where it first appeared.
    Give each feature a **use case**: one or two sentences on who uses it and for what, read from its help text, docs, tests and code, so the user knows what it is without opening its docs or the app. When those sources don't state its purpose, the use case is your reading: start it with `Inferred:`.
 3. **Measure cost and use** for each, by the evidence sources above and **Counting use** below. Internal code adds to the cost of the feature that runs it, never a row of its own.
 4. **Decide each feature's verdict, once**: the first that fits, trying them in this order.
-   1. **trivial**: its cost is too small to weigh, such as a one-line alias. Count it and move on.
+   1. **trivial**: it adds no surface of its own beyond another name for an existing feature (an alias such as `kz` for `kaizen`, a second spelling of a flag), and has no branches, docs or tests of its own. Count it and move on. Every other feature is weighed, however small.
    2. **cut**: it has a real cost and no evidenced use across its chances.
    3. **merge**: another feature does the same job, in the project or in a tool its users already run (such as a hook in the standard collection of the hook runner the project uses); fold it into that one.
-   4. **shrink**: it is used, but only some of its parts are, such as an option whose values nobody passes; the unused parts go.
+   4. **shrink**: it is used, but only some of its parts are, such as a positional argument, mode or output format of a command that nobody uses; the unused parts go. An unused option or enum value is a cut of its own, not a shrink of its parent.
    5. **measure**: its use is unknown, or it is used but costly enough that the use alone doesn't settle it. Name the signal it waits for and where that would come from: for a used but costly feature, the user's value rating. Telemetry may be that signal, named as a proposal of its own for proposal mode.
    6. **keep**: its evidenced use justifies its cost.
 
-   This verdict is the recommendation: the card's title, the approve-only list, the answer round and the saved list all carry it, and nothing later in the audit revises it. Judge a young feature, or one rare by design, like any other: by its use across its chances. When a parent is a candidate (any verdict but keep or trivial), decide its options with it, since a cut or merge of the parent takes them along.
+   This verdict is the recommendation: the card's title, the approve-only list, the answer round and the saved list all carry it, and nothing later in the audit revises it. Judge a young feature, or one rare by design, like any other: by its use across its chances. When a parent's verdict is cut or merge, each of its children follows it and takes that verdict, since the parent's cut or merge takes them along; under any other parent verdict, each child keeps the verdict it earns on its own.
 5. **Grade confidence** in each candidate's verdict by the criteria below, and list which held: **high** when every criterion holds, **medium** when some do, **low** when the evidence is too thin to test most of them. A high-confidence cut is a clear cut: the report lists it for approval only, a yes with no value rating. Every other candidate gets a card.
    - **cut**: zero use across its chances; no caller in code, docs, scripts or CI; no ledger row naming it groundwork.
    - **merge**: the other feature does the whole job; its users already run it; no caller depends on a difference between the two.
@@ -97,10 +104,11 @@ The audit is done when every feature in scope has its use case and one verdict w
 
 Count what shows a feature serving someone, not what touches it:
 
-- **A chance is each time the feature's trigger happened**: each run of its parent, for an option; each spec or ticket, for a command run once per spec or ticket; each home or project, for a setup command or a config key; each session that worked in the project, for any other feature. Every use count, verdict and confidence criterion counts chances this one way. A feature whose trigger is rare by design, such as a setup command, then reads by its use per chance and its outcomes (homes made, repos registered), so a low count by design doesn't read as disuse; its card says it is rare by design.
-- **Use comes from outside the build.** Drop the calls from every build session: a session that edited the feature's code by any route (the Edit or Write tools, a Bash write such as `sed -i`, a redirect or `git apply`), sub-agent transcripts included, each judged as its own session. Find them from the edits, not from Edit calls alone.
+- **A chance is each time the feature's trigger happened**: each run of its parent, for an option or enum value; each spec or ticket, for a command run once per spec or ticket; each home or project, for a setup command or a config key; each session that worked in the project, for any other feature. Every use count, verdict and confidence criterion counts chances this one way. A feature whose trigger is rare by design, such as a setup command, then reads by its use per chance and its outcomes (homes made, repos registered), so a low count by design doesn't read as disuse; its card says it is rare by design.
+- **Classify each call by what it did, not by who made it.** A call that uses a finished feature to get a job done is **use**, whoever made it: a reviewer running `ticket diff` to review a branch is a user of `ticket diff`. A call that exercises the feature under construction is **build**, and is dropped: a run that tries, tests or verifies an edit to that feature's own code, whether the session that made the edit or a sub-agent checking it ran it. Find those edits by every route (the Edit or Write tools, a Bash write such as `sed -i`, a redirect or `git apply`), not from Edit calls alone.
+- **Use under a predecessor name counts.** A call of a feature under an earlier name (a renamed command, tool, script or hook), found by following its history as the scan dates it, is use of the feature, classified the same way.
 - **Audits are not use.** Drop the transcripts of feature-backpressure's own audit runs, whose greps and dry runs touch every feature.
-- **A feature used only in build sessions** is dev-only, whether a command or an option: its verdict is **measure**, since its users are the people building it and only their value rating settles it. A feature with no calls anywhere is still judged for cut.
+- **A feature with build calls and no use** is dev-only, whether a command or an option: its verdict is **measure**, since its users are the people building it and only their value rating settles it. A feature with no calls anywhere is still judged for cut.
 - **Config keys count the homes or projects that set them**: a key set to a value other than its default is used at that chance. A key none of them sets is unused, and a key every one of them sets to the same value is a constant: its verdict is cut, with that value as the default.
 - **Hooks count outcomes**: each pass and each fail, not each call. A guard that has never failed may be idle or may be working: its verdict is **measure**, with the user's value rating as the signal it waits for.
 - **A cross-cutting rule is one feature.** Judge a rule that spans many commands, such as `--dry-run` on every mutating command, as a whole, so it isn't cut piece by piece.
@@ -133,6 +141,7 @@ The ledger stays current by these rules:
 - The change that acts on a verdict (a cut, a shrink, a merge, a deferred extra built) updates its row in the same commit.
 - Proposal mode rewrites a deferred row as **build** when it adds that extra back.
 - An audit skips settled rows until their revisit condition comes up, re-checks any row dated before its feature's last commit, and drops the rows for features that no longer exist.
+- A row's verdict covers its feature as it stood on the row's date. An option or enum value added after that date has no row, so the audit judges it like any other feature, and the parent's row is re-checked, since it now predates the parent's last commit.
 - Only a hard-to-reverse decision with a real trade-off also gets an ADR: call the Skill tool with "domain-modeling" to write it, and point the row's reason at it.
 
 ## Checklist
@@ -142,6 +151,6 @@ The ledger stays current by these rules:
 - [ ] Value came from the user, asked only where cost and use left a part undecided, and never for a high-confidence cut
 - [ ] The report ends on exactly one verdict, with deferred extras or the settling evidence named
 - [ ] The ledger holds a row for every verdict
-- [ ] An audit applied the ledger's audit rules, listed each option under its parent, gave every feature in scope a use case, `Inferred:` where its sources don't state it, and one verdict with its cost and use, decided once and carried unchanged to its card and the answer round, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round, and saved the full feature list beside the report
+- [ ] An audit applied the ledger's audit rules, listed each option and enum value under its parent with its own verdict, following a cut or merged parent, gave every feature in scope a use case, `Inferred:` where its sources don't state it, and one verdict with its cost and use, decided once and carried unchanged to its card and the answer round, graded each candidate's confidence with the criteria that held, ranked its report's cards by cost alone, capped at 10 with a count of the rest, listed high-confidence cuts for approval only outside the cap, and ended on one answer round, and saved the full feature list beside the report
 - [ ] Every answer from the answer round is a ledger row: verdict, `user`, date and reason; a `no` to an approve-only cut was grilled, its row marked as an override, and its failed criterion named in the closing summary
 - [ ] No cut is made without the user's approval, and each approved cut ships as its own change
