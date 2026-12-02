@@ -126,7 +126,16 @@ _To be written: `projects/README.md` and one page per project, the home's own in
 
 ### Settings
 
-_To be written: the rules every part of `.claude/settings.json` follows (each part confirmed on its own, edited in place, shape findings)._
+`.claude/settings.json` holds two parts of this skill's, **Folder access** and the **git stash deny rule**, and both follow these file rules:
+
+- Each part is proposed and confirmed on its own.
+  Show its proposal as a diff of the file, or as the file's whole content when the file is absent.
+- A part the file already holds is in step and proposes nothing, so a rerun after this section's writes proposes nothing for it.
+- On confirmation, edit the file in place: change only the part's entries, and keep every other key and entry, in order.
+  When the file is absent, create it with two-space JSON indent and a trailing newline.
+  With both parts confirmed, write them in the order below, the second editing the file the first left.
+- A file that is not a JSON object, or whose `permissions` is not an object, or whose `deny` or `additionalDirectories` is not a list, is a finding: say which, propose no edit for either part, and list it in the end report as left for the user.
+  An absent `permissions`, `deny` or `additionalDirectories` is no finding: the part that needs it adds it.
 
 #### Folder access
 
@@ -134,11 +143,22 @@ _To be written: `permissions.additionalDirectories` holding exactly the register
 
 #### git stash deny rule
 
-_To be written: `git stash` denied in `permissions.deny`, since every worktree of a repo shares one stash._
+Every worktree of a repo shares one stash, so a bare `git stash pop` in one session can take another session's work.
+The rule is two entries in `permissions.deny`: `"Bash(git stash*)"` and `"Bash(git -C * stash*)"`.
+
+The part is in step when `deny` holds both, each as that exact string.
+Otherwise propose appending each missing entry after the entries already there, leaving every other entry where it is.
+
+Done when `permissions.deny` holds both entries, or the user declined the part, or the file's shape is a finding.
 
 ### `.gitignore`
 
-_To be written: `.claude/worktrees/` ignored, so agent worktrees stay out of `git status`._
+Agent worktrees live in `.claude/worktrees/`, and ignoring that folder keeps them out of `git status`.
+
+`.gitignore` ignores it when a line, its leading and trailing `/` and whitespace stripped, is `.claude/worktrees`; then this section is in step and proposes nothing.
+Otherwise propose appending `.claude/worktrees/` on its own line, after a newline if the file lacks a final one, or creating `.gitignore` with that one line, and show the diff or the new file.
+
+Done when `.gitignore` holds a line that ignores `.claude/worktrees`, or the user declined the section.
 
 ### Workflow labels
 
