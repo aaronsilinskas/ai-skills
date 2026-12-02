@@ -23,3 +23,4 @@ Read the notes file for the work in hand:
 - Building a ticket or a docs change (`implement`): [implement.md](implement.md).
 - Running `implement-spec`, as orchestrator: [implement-spec.md](implement-spec.md).
 - Issue-tracker work (creating, reading or linking issues, `triage`, `to-idea`, `wayfinder`): [issue-conventions.md](issue-conventions.md).
+- Sizing a change, or running `to-spec`, `grill-with-docs`, `to-tickets` or the spec workflow: [workflows.md](workflows.md).
