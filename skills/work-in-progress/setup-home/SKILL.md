@@ -63,7 +63,7 @@ Record what you find as a state, never as a failed command:
 - A `CLAUDE.md` with no `AGENTS.md`, an `AGENTS.md` with no `CLAUDE.md`, or both files, is a layout **Home rules** handles.
 - A file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and listed under **Left for you**.
 
-Read with commands macOS and Linux share: the Read tool for a whole file, `grep -n '<pattern>' <file>` to find lines, `sed -n '<first>,<last>p' <file>` for a range, and `sed -n '<first>,<last>p' <file> | od -c` when whitespace or line endings matter.
+Read with commands macOS and Linux share: the Read tool for a whole file, `grep -n '<pattern>' <file>` to find lines, `sed -n '<first>,<last>p' <file>` for a range, and `sed -n l <file>` when trailing spaces or line endings matter.
 Build every diff from the file as read in this run.
 
 Done when you know the tracker's class and each section's current state and what it would propose.
