@@ -306,7 +306,7 @@ def init_home(
     ``_steps`` in order, reports the leak check's findings as to-dos and prints what is left for
     the user. With *dry_run*, prints the checks and every file in full instead. The marker
     records the running version as the synced version, which the synced files are rendered
-    for, so the new home's first command does not warn."""
+    for."""
     user_home = Path(env.get("HOME") or Path.home()).resolve()
     root = Path(
         run_or_refuse(
