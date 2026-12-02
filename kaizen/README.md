@@ -75,8 +75,7 @@ Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or 
 ### Specs and tickets
 
 `kaizen spec start <N>` pushes a spec's integration branch, `spec-<N>`, to `origin` at once.
-`kaizen spec start <N> --local` creates it only as a local branch instead, so a spec's tickets can start before anything is pushed.
-`kaizen ticket start --spec`, `ticket diff` and `ticket compare` use the local branch while `origin` lacks it, and the spec's first `kaizen spec integrate` pushes it and deletes the local copy.
+`kaizen ticket start --spec`, `ticket diff`, `spec integrate`, `spec ship` and `spec status` read it only on `origin`.
 
 `kaizen ticket diff <worktree> --base` prints the commit to review a ticket from: the merge base of its base branch and `HEAD`, a SHA that stays put while other tickets integrate.
 

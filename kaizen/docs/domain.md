@@ -41,7 +41,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
   `KEYS` is the one table of the keys a page may set, read by the README's **Keys** section, `project add`'s prompts and its `--help`.
 - `shared/ticket_worktree.py`: the **ticket worktree**: `TicketWorktree`, worked out from a worktree's path and branch, and the git operations a command runs on it.
 - `shared/branch.py`: the branch names (an **integration branch**, its tickets' branches, a lone ticket's branch, a **docs change**'s branch, and the `spec-<N>-domain-docs` branch of a **domain-docs PR**) and the merge subject that **integrates** a ticket.
-  `find_integration_branch` says where a started spec's integration branch is, preferring `origin`'s over a local copy.
+  `origin_has_branch` says whether a spec's integration branch is started, since it is only ever on `origin`.
   It also fast-forwards the **main checkout** after a finish and fetches one branch from `origin` into a checkout.
 - `shared/leak.py`: the **leak check**, for every command that pushes, opens a PR or publishes an issue (ADR 0002).
   `leak_check` searches a checkout's tracked files, a commit's tree or the index; `leak_check_text` searches text about to be sent to GitHub.

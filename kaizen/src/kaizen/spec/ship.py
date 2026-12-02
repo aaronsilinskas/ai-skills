@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kaizen.shared.branch import (
-    find_integration_branch,
     integrated_issues,
     integration_branch,
+    origin_has_branch,
     remote_default_branch,
 )
 from kaizen.shared.command_records import HomeCommand
@@ -46,18 +46,10 @@ def ship(
     checkout = project.main_checkout
     say(f"{project.name} project at {checkout}")
     branch = integration_branch(spec)
-    found = find_integration_branch(checkout, spec, run)
-    if found is None:
+    if not origin_has_branch(checkout, branch, run):
         raise RefusalError(
             f"origin has no {branch}: spec #{spec} was never started",
             f"start it with `kaizen spec start {spec}` and integrate its tickets first",
-        )
-    if not found.on_origin:
-        raise RefusalError(
-            f"origin has no {branch}: spec #{spec} was started with --local and nothing is"
-            " integrated yet",
-            f"integrate its tickets first with `kaizen spec integrate <ticket-worktree>`, whose"
-            f" first run pushes {branch}",
         )
     say(f"origin has {branch}")
     default = remote_default_branch(checkout, run)

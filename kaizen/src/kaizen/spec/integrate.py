@@ -19,13 +19,11 @@ from kaizen.shared.leak import leak_check
 from kaizen.shared.registry import NO_CHECK
 from kaizen.shared.ticket_worktree import (
     TicketWorktree,
-    local_base,
     refuse_nothing_ahead,
     refuse_uncommitted,
     resolve_ticket_worktree,
 )
 from kaizen.shared.worktree import refuse_hook_inside, scratch_worktree
-from kaizen.spec.common import refuse_checked_out
 
 CHECK_OUTPUT_LINES = 30
 """How much of a failing check's output the refusal shows: enough for pytest's summary."""
@@ -56,9 +54,7 @@ def integrate(
         fix="commit them (or discard them) so the integration holds everything you tested",
     )
     say("worktree is clean")
-    # A spec started with --local has its integration branch only in the clone until this push.
-    local_ref = local_base(ticket, run)
-    base = local_ref or f"origin/{target}"
+    base = f"origin/{target}"
     ahead = refuse_nothing_ahead(
         ticket, base, run, fix="commit the ticket's work before integrating it"
     )
@@ -73,19 +69,13 @@ def integrate(
     say(f"check command: {check}")
     checkout = project.main_checkout
     refuse_hook_inside(checkout, ticket.path, run)
-    if local_ref:
-        refuse_checked_out(checkout, target, run, rerun=f"kaizen spec integrate {ticket.path}")
 
     if dry_run:
         say(f"would fetch origin in {checkout}")
         say(f"would merge {ticket.branch} into {base} in a scratch worktree")
         say("would skip the check (none declared)" if check == NO_CHECK else f"would run {check}")
         say("would run the leak check")
-        if local_ref:
-            say(f"would push the merge to {target}, creating it on origin")
-            say(f"would delete the local {target}, which origin then holds")
-        else:
-            say(f"would push the merge to {target}")
+        say(f"would push the merge to {target}")
         say(f"would remove worktree {ticket.path} and local branch {ticket.branch}")
         return
 
@@ -102,11 +92,7 @@ def integrate(
         leak_check(scratch, home, run, public=project.public)
         say("leak check found nothing")
         _push(scratch, target, run)
-        say(f"pushed the merge to {target}" + (", creating it on origin" if local_ref else ""))
-    if local_ref:
-        # Force-delete is safe: the merge just pushed has the local branch's tip as a parent.
-        run(["git", "-C", checkout, "branch", "-D", target])
-        say(f"deleted the local {target}, which origin now holds")
+        say(f"pushed the merge to {target}")
     run(["git", "-C", checkout, "worktree", "remove", str(ticket.path)])
     say(f"removed worktree {ticket.path}")
     # Force-delete is safe: the branch is merged into the integration branch just pushed.
@@ -124,10 +110,7 @@ def add_parser(subparsers: Subparsers) -> None:
             "runs from an interpreter inside the ticket worktree), run the project's check "
             "command there and the leak check, push the merge to spec-<N>, and remove "
             "the ticket worktree and its local branch. The ticket branch is never pushed, and "
-            "neither the main checkout nor the ticket worktree is changed by the merge. For a spec "
-            "started with `kaizen spec start --local`, whose spec-<N> is still only local, the "
-            "merge is into that local branch, the push creates spec-<N> on origin, and the local "
-            "spec-<N> is then deleted (refused first if a checkout has it checked out)."
+            "neither the main checkout nor the ticket worktree is changed by the merge."
         ),
     )
     parser.add_argument(

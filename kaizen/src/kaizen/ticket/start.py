@@ -7,10 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kaizen.shared.branch import (
-    IntegrationBranch,
     docs_branch,
-    find_integration_branch,
     integration_branch,
+    origin_has_branch,
     remote_default_branch,
     spec_ticket_branch,
 )
@@ -77,18 +76,16 @@ def start(
         ticket_issue = open_issue(project.github, issue, run)
         say(f"issue #{issue} is open: {ticket_issue.title}")
         if spec is not None:
-            found = _refuse_outside_spec(project.github, checkout, spec, issue, run)
-            where = "on origin" if found.on_origin else "local only (started with --local)"
+            _refuse_outside_spec(project.github, checkout, spec, issue, run)
             say(
                 f"issue #{issue} is a sub-issue of spec #{spec}, whose integration branch is"
-                f" {where}"
+                " on origin"
             )
-            base = found.ref
+            base = f"origin/{integration_branch(spec)}"
             _refuse_pending_blockers(
                 checkout,
                 IssueRef(project.github, issue),
                 spec,
-                found,
                 ignore_blockers,
                 home.registry,
                 run,
@@ -188,9 +185,8 @@ def add_parser(subparsers: Subparsers) -> None:
         description=(
             "Read the issue, fetch the project, and add the ticket worktree on a "
             "fix-<issue>-<slug> branch from origin's default branch (with --spec, on a "
-            "spec ticket branch from the spec's integration branch, origin's or, while origin "
-            "lacks it, the local one `kaizen spec start --local` made, refusing a ticket with an "
-            "open blocker not yet integrated into it unless --ignore-blockers; that check "
+            "spec ticket branch from the spec's integration branch on origin, refusing a ticket "
+            "with an open blocker not yet integrated into it unless --ignore-blockers; that check "
             "fetches the integration branch alone, also on --dry-run). Prints the worktree "
             "path and the issue's title, body and comments. With no issue, add the "
             "ticket worktree for a docs change, which touches no code, on a docs-<slug> branch "
@@ -256,30 +252,24 @@ def _command(args: argparse.Namespace, run: Runner, home: Home) -> None:
     )
 
 
-def _refuse_outside_spec(
-    github: str, checkout: str, spec: int, issue: int, run: Runner
-) -> IntegrationBranch:
-    """Spec *spec*'s integration branch; refuses an issue outside the spec or a spec not started."""
+def _refuse_outside_spec(github: str, checkout: str, spec: int, issue: int, run: Runner) -> None:
+    """Refuses an issue outside spec *spec*, or a spec whose integration branch origin lacks."""
     if issue not in {sub.number for sub in spec_sub_issues(github, spec, run)}:
         raise RefusalError(
             f"issue #{issue} is not a sub-issue of spec #{spec} in {github}",
             "check the issue and spec numbers, or add the issue to the spec's sub-issues",
         )
-    found = find_integration_branch(checkout, spec, run)
-    if found is None:
+    if not origin_has_branch(checkout, integration_branch(spec), run):
         raise RefusalError(
-            f"origin has no {integration_branch(spec)}, spec #{spec}'s integration branch,"
-            " and neither does the main checkout's clone",
-            f"run `kaizen spec start {spec}` (or `--local`) first, or check the spec number",
+            f"origin has no {integration_branch(spec)}, spec #{spec}'s integration branch",
+            f"run `kaizen spec start {spec}` first, or check the spec number",
         )
-    return found
 
 
 def _refuse_pending_blockers(
     checkout: str,
     ticket: IssueRef,
     spec: int,
-    found: IntegrationBranch,
     ignore_blockers: bool,
     projects_dir: Path,
     run: Runner,
@@ -287,7 +277,7 @@ def _refuse_pending_blockers(
 ) -> None:
     """Refuses a ticket whose open blocker is not yet integrated into the spec, the rule that
     keeps a ticket off `kaizen spec status`'s frontier; with *ignore_blockers*, says so instead."""
-    integrated = fetch_integrated_issues(checkout, spec, found, run)
+    integrated = fetch_integrated_issues(checkout, spec, run)
     blockers = ticket_blockers(ticket, integrated, projects_dir, run)
     branch = integration_branch(spec)
     if not blockers.waiting:

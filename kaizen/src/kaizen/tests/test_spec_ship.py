@@ -166,10 +166,11 @@ def test_ship_refuses_a_spec_whose_integration_branch_origin_lacks(tmp_path):
     assert not shell.ran("fetch")
 
 
-def test_ship_refuses_a_spec_started_with_local_whose_branch_is_not_pushed_yet(tmp_path):
+def test_ship_refuses_a_spec_whose_branch_only_the_clone_has(tmp_path):
     shell = _shell(tmp_path, heads="", local="abc123\n")
 
-    _refused(tmp_path, shell, r"started with --local(.|\n)*`kaizen spec integrate")
+    _refused(tmp_path, shell, r"origin has no spec-25: spec #25 was never started")
+    assert not shell.ran("for-each-ref")
     assert not shell.ran("fetch")
 
 
