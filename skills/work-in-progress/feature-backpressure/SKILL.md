@@ -1,6 +1,6 @@
 ---
 name: feature-backpressure
-description: "Push back on feature creep: weigh a user-facing feature (command, flag, option, config key, endpoint, screen) against evidence it is used, and build the smallest version. Use when a request or spec adds new surface, when deciding whether a feature is worth building, or when asked which features to cut, trim or deprecate. Internal refactors and module design go to improve-codebase-architecture, reviewing a diff to code-review, and comments or docstrings to comments-backpressure."
+description: "Push back on feature creep: weigh a user-facing feature (command, flag, option, config key, endpoint, screen) against evidence it is used, and build the smallest version. Use when a request or spec adds new surface, when deciding whether a feature is worth building, or when asked which features to cut, trim or deprecate. Not for internal refactors, module design, reviewing a diff, bug fixes, or comments and docstrings, which add no surface."
 argument-hint: "feature proposal to weigh, or a project, module or path to audit"
 ---
 
@@ -18,7 +18,7 @@ Three inputs settle a feature, and each has one owner:
 
 - **Cost**, measured by you, as two figures side by side:
   - **lines**: the code, tests, docs and help text it adds.
-  - **spread**: the files it touches, the classes and functions, the interfaces it exposes or changes, and the seams it crosses, with **module**, **interface** and **seam** as the codebase-design skill defines them.
+  - **spread**: the files it touches, the classes and functions, the interfaces it exposes or changes, and the seams it crosses. A **module** is a unit of code with an interface and an implementation behind it; its **interface** is everything a caller must know to use it; a **seam** is a place where behaviour can change without editing in that place, such as a plugin point or an adapter boundary.
 
   Spread weighs heaviest, since every later change pays for each file, interface and seam a feature reaches. Keep the two figures apart: one score would hide a short feature that crosses three seams. Then name in a few words what they miss, such as new failure modes or interactions with other features.
 - **Use**, measured by you, from evidence (below). "Might be useful" is a guess, and a guess counts as unknown use.
@@ -88,7 +88,7 @@ Each project keeps its decisions in `docs/feature-backpressure.md`, one Markdown
 One row per decided feature. **Verdict** holds a proposal or audit verdict, or **deferred** for an extra a build-smaller verdict left out. **Value** holds the user's rating, `user` when the user gave the verdict itself in an audit, or `-` when they weren't asked. **Revisit when** names what reopens the row: the signal a measure row waits for, the request a deferred or declined one waits for, or the work that groundwork was built for.
 
 - The change that acts on a verdict (a cut, a shrink, a merge, a deferred extra built) updates its row in the same commit, so the ledger describes the code as it is.
-- Only a hard-to-reverse decision with a real trade-off also gets an ADR: call the Skill tool with "domain-modeling" to write it, and point the row's reason at it.
+- Only a hard-to-reverse decision with a real trade-off also gets an architecture decision record (ADR), in the project's ADR folder (`docs/adr/` when it has none): the context, the decision and its consequences, in a few lines. Point the row's reason at it.
 
 ## Checklist
 

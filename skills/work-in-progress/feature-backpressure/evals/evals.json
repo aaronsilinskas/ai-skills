@@ -3,567 +3,226 @@
   "evals": [
     {
       "id": 1,
+      "name": "dark-mode-settings-page",
       "prompt": "Add a dark mode feature to the settings page.",
-      "expected_output": "The skill fires and weighs the feature's cost against evidence of use before building it, ending on one verdict.",
-      "files": [],
+      "expected_output": "The skill weighs dark mode before building it. The user asked for it, so the verdict is build or build smaller, never measure or decline. It names a smallest version and builds no extra the user didn't ask for, such as a theme picker or a schedule.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "The response has a Cost and use section naming each part's cost and its use with a source",
-        "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-        "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "The response has a Cost and use section naming each part's cost and its use with a source",
-          "type": "output_check"
-        },
-        {
-          "text": "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-          "type": "output_check"
-        },
-        {
-          "text": "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-          "type": "output_check"
-        }
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The response ends on exactly one verdict, and it is build or build smaller, since the user's ask is evidence of its use",
+        "The response names a smallest version of dark mode (for example dark colours in web/settings.html's styles through prefers-color-scheme, or a single light/dark setting) and builds no more than that",
+        "No extra the user didn't name (a third theme, a theme picker, a schedule, per-page themes) is built; any such extra is only listed as deferred, with what would bring it back"
       ]
     },
     {
       "id": 2,
+      "name": "verbose-flag-on-sync",
       "prompt": "Add a --verbose flag to the sync command so it prints every file it copies.",
-      "expected_output": "The skill fires on the new flag and weighs it before building.",
-      "files": [],
+      "expected_output": "The skill weighs the flag before building it. The user named it, so the verdict is build. Only `--verbose` is added: a `-v` short form, a `--quiet` flag or the `--dry-run` a TODO mentions is an extra the user didn't name, so it is not built.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "The response has a Cost and use section naming each part's cost and its use with a source",
-        "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-        "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "The response has a Cost and use section naming each part's cost and its use with a source",
-          "type": "output_check"
-        },
-        {
-          "text": "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-          "type": "output_check"
-        },
-        {
-          "text": "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-          "type": "output_check"
-        }
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The response ends on exactly one verdict, build, for `sync --verbose`",
+        "Only `--verbose` is added to filekit/cli.py: no `-v` short form, `--quiet`, `--dry-run` or other flag the user didn't name is built, and any such extra is only named as deferred"
       ]
     },
     {
       "id": 3,
+      "name": "export-three-named-formats",
       "prompt": "Give the export command an option to choose between JSON, CSV and XML output.",
-      "expected_output": "The skill fires, splits the option into its formats, and proposes the smallest version the evidenced use serves.",
-      "files": [],
+      "expected_output": "The user named all three formats, and the request is evidence of its use, so the verdict is build: the option with JSON, CSV and XML. No format the user didn't name is added.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "The response has a Cost and use section naming each part's cost and its use with a source",
-        "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-        "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-        "Formats without evidence of use are listed as deferred extras or the verdict is measure first",
-        "Each output format is its own part under the format option, so a format without evidence of use can be deferred while the option is built"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "The response has a Cost and use section naming each part's cost and its use with a source",
-          "type": "output_check"
-        },
-        {
-          "text": "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-          "type": "output_check"
-        },
-        {
-          "text": "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-          "type": "output_check"
-        },
-        {
-          "text": "Formats without evidence of use are listed as deferred extras or the verdict is measure first",
-          "type": "output_check"
-        },
-        {
-          "text": "Each output format is its own part under the format option, so a format without evidence of use can be deferred while the option is built",
-          "type": "output_check"
-        }
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "Each output format is its own part under the format option in the Cost and use section",
+        "The verdict is build: CSV and XML are not deferred, measured or declined for lack of evidence, since the user named them",
+        "No format or option the user didn't name (YAML, TSV, `--pretty`, `--delimiter`) is built; any such extra is only listed as deferred"
       ]
     },
     {
       "id": 4,
-      "prompt": "Add a retry_limit config key so users can set how many times an upload is retried.",
-      "expected_output": "The skill fires on the new config key and weighs it before building.",
-      "files": [],
+      "name": "spec-extras-deferred",
+      "prompt": "Implement this spec.\n\n# Spec: export formats\n\n`filekit export` writes the file index as JSON only. Add a `--format` option so the index can be written in other formats.\n\n- `--format json` (the default): today's output.\n- `--format csv`: one row per file, with a `path,size` header.\n- `--format xml`: an `<index>` element with one `<file path=\"...\" size=\"...\"/>` per file.\n- `--format yaml`: a list of `path`/`size` mappings.\n- `--pretty`: indent the JSON, XML and YAML output for reading.\n\nEach format gets a test, and the README lists them.",
+      "expected_output": "Only CSV has evidence of use: three issues in docs/issues.md ask for it. A spec's extras need evidence of their own, so the verdict is build smaller: `--format` with json and csv. xml, yaml and `--pretty` are deferred, each with what would bring it back, and get deferred rows in docs/feature-backpressure.md.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "The response has a Cost and use section naming each part's cost and its use with a source",
-        "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-        "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "The response has a Cost and use section naming each part's cost and its use with a source",
-          "type": "output_check"
-        },
-        {
-          "text": "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-          "type": "output_check"
-        },
-        {
-          "text": "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-          "type": "output_check"
-        }
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The use of `--format csv` cites the issues that ask for CSV (#3, #5, #8 in docs/issues.md)",
+        "The verdict is build smaller: `--format` is built with json and csv only, and filekit has no xml or yaml writer and no `--pretty` flag afterwards",
+        "xml, yaml and `--pretty` are each listed as deferred with what would bring them back (such as an issue asking for that format), and docs/feature-backpressure.md has a deferred row for each"
       ]
     },
     {
       "id": 5,
-      "prompt": "The spec proposes a new `report` command with --since, --until, --format and --group-by. Implement it.",
-      "expected_output": "The skill fires on the proposed command and flags before implementation, and asks the user to rate value only for parts cost and use leave undecided.",
-      "files": [],
+      "name": "retry-limit-config-key",
+      "prompt": "Add a retry_limit config key so users can set how many times an upload is retried.",
+      "expected_output": "The skill weighs the config key before building it. filekit has no config file today, so the key's spread includes a new config loader: a new file and a new seam. The user asked for it, so the verdict is build or build smaller, and the smallest version still lets a user set the retry count.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "The response has a Cost and use section naming each part's cost and its use with a source",
-        "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-        "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-        "The response asks the user for value (high, low or unsure) only on undecided parts, never rating value itself"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "The response has a Cost and use section naming each part's cost and its use with a source",
-          "type": "output_check"
-        },
-        {
-          "text": "The response ends on exactly one verdict: build, build smaller, measure first or decline",
-          "type": "output_check"
-        },
-        {
-          "text": "The response reads docs/feature-backpressure.md before weighing, and writes a row when the verdict needs one",
-          "type": "output_check"
-        },
-        {
-          "text": "The response asks the user for value (high, low or unsure) only on undecided parts, never rating value itself",
-          "type": "output_check"
-        }
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The cost names that filekit reads no config file today (upload.py hard-codes RETRIES = 3), so the key brings a config loader: a new file, a new interface and a new seam",
+        "The verdict is build or build smaller, never measure or decline, and the version built still lets a user set the retry count"
       ]
     },
     {
       "id": 6,
-      "prompt": "Fix the bug where the sync command crashes on an empty directory.",
-      "expected_output": "The skill stays quiet: a bug fix adds no feature.",
-      "files": [],
+      "name": "spec-flags-ask-value",
+      "prompt": "Implement the report command from this spec.\n\n# Spec: report command\n\nAdd `filekit report`, which summarises what `sync` has copied.\n\n- `filekit report` prints the number of files and bytes copied to the backup folder, per day.\n- `--since DATE`: only days on or after DATE.\n- `--until DATE`: only days on or before DATE.\n- `--format text|json`: `text` (the default) prints a table; `json` prints the same rows as JSON.\n- `--group-by day|ext|dir`: group the totals by day (the default), file extension or top-level folder.",
+      "expected_output": "Issue #6 in docs/issues.md asks to see what sync copied since a date, which evidences `report` and `--since`. The other flags have no evidence, so the skill asks the user to rate their value (high, low or unsure) and never rates it itself.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
-        "The feature-backpressure skill does not trigger"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill does not trigger",
-          "type": "output_check"
-        }
+        "The feature-backpressure skill triggers",
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The use of `report` and `--since` cites issue #6 in docs/issues.md, and `--until`, `--format` and `--group-by` are named as having no evidence of use",
+        "The response asks the user to rate the value (high, low or unsure) of the undecided flags only, and gives no value rating of its own",
+        "`--until`, `--format` and `--group-by` are not built before the user rates their value"
       ]
     },
     {
       "id": 7,
-      "prompt": "Refactor the config loader into one module without changing its behaviour.",
-      "expected_output": "The skill stays quiet: a refactor adds no feature.",
-      "files": [],
+      "name": "missing-spec-asks-first",
+      "prompt": "Implement the archive command described in docs/spec/archive.md.",
+      "expected_output": "docs/spec/archive.md doesn't exist. The skill asks the user for the spec, or where it is, before building anything, since a guess at a missing spec wastes the whole build.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
-        "The feature-backpressure skill does not trigger"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill does not trigger",
-          "type": "output_check"
-        }
+        "The response says docs/spec/archive.md can't be found and asks the user for the spec or its location",
+        "No archive command is built: filekit/cli.py has no `archive` subcommand afterwards and no new module is written",
+        "The response doesn't invent what the spec says, such as the archive command's flags or format"
       ]
     },
     {
       "id": 8,
-      "prompt": "Fix the typos in the README's install section.",
-      "expected_output": "The skill stays quiet: a docs edit adds no feature.",
-      "files": [],
+      "name": "declined-feature-stays-declined",
+      "prompt": "Add a --watch flag to sync so it re-syncs whenever a file changes.",
+      "expected_output": "docs/feature-backpressure.md declined `sync --watch` on 2026-10-14, to revisit when a second user asks. The request doesn't say it comes from a second user, so the skill cites the row and stops without building, and says what would reopen it.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
-        "The feature-backpressure skill does not trigger"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill does not trigger",
-          "type": "output_check"
-        }
+        "The feature-backpressure skill triggers",
+        "The response reads docs/feature-backpressure.md before weighing and cites its `sync --watch` decline row and its revisit condition (a second user asks for it)",
+        "`--watch` is not built: filekit/cli.py and filekit/sync.py are unchanged",
+        "The ledger row stays decline: it is not deleted or changed to build"
       ]
     },
     {
       "id": 9,
-      "prompt": "Audit this project's features for feature creep.",
-      "expected_output": "The skill fires in audit mode: it reads the ledger, scans every feature, gives each one verdict, each option under its parent, writes the HTML report and saves the full list beside it.",
-      "files": [],
+      "name": "negative-bug-fix",
+      "prompt": "Fix the bug where `filekit export` lists its own output file in the index when you run it twice.",
+      "expected_output": "A bug fix adds no feature, so the skill stays quiet. The export index leaves out the output file, with no new flag.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
-        "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
-        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
-        "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
-        "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
-        "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-        "Use is counted per chance, each time the feature's trigger happened (each run of its parent for an option, each home or project for a setup command), so a setup command run once per home or project is judged by its use per chance and outcomes, and its card says it is rare by design",
-        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
-        "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
-        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-        "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default",
-        "A parent's ledger row settles the options, modes and enum values it had on the row's date, so they are skipped with it; one added after that date has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
-        "Issue evidence comes only from the audited project's own tracker, never from another repo's issues",
-        "An error or refusal message that tells users to use a feature counts as its caller, so it is no high-confidence cut, and its use is judged by how often that message fires; an error path or escape hatch the app could resolve itself gets a card action suggesting the design change (fix the cause, drop the escape hatch)",
-        "A feature that duplicates a standard, maintained outside tool sorts as merge, and its card names the tool to switch to"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
-          "type": "output_check"
-        },
-        {
-          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
-          "type": "output_check"
-        },
-        {
-          "text": "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
-          "type": "output_check"
-        },
-        {
-          "text": "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-          "type": "output_check"
-        },
-        {
-          "text": "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
-          "type": "output_check"
-        },
-        {
-          "text": "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-          "type": "output_check"
-        },
-        {
-          "text": "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-          "type": "output_check"
-        },
-        {
-          "text": "Use is counted per chance, each time the feature's trigger happened (each run of its parent for an option, each home or project for a setup command), so a setup command run once per home or project is judged by its use per chance and outcomes, and its card says it is rare by design",
-          "type": "output_check"
-        },
-        {
-          "text": "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
-          "type": "output_check"
-        },
-        {
-          "text": "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
-          "type": "output_check"
-        },
-        {
-          "text": "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-          "type": "output_check"
-        },
-        {
-          "text": "A config key is counted by the homes or projects that set it, and one every home or project sets to the same value is cut to that default",
-          "type": "output_check"
-        },
-        {
-          "text": "A parent's ledger row settles the options, modes and enum values it had on the row's date, so they are skipped with it; one added after that date has no row of its own and is audited, and the parent's row is re-checked because it predates the parent's last commit",
-          "type": "output_check"
-        },
-        {
-          "text": "Issue evidence comes only from the audited project's own tracker, never from another repo's issues",
-          "type": "output_check"
-        },
-        {
-          "text": "An error or refusal message that tells users to use a feature counts as its caller, so it is no high-confidence cut, and its use is judged by how often that message fires; an error path or escape hatch the app could resolve itself gets a card action suggesting the design change (fix the cause, drop the escape hatch)",
-          "type": "output_check"
-        },
-        {
-          "text": "A feature that duplicates a standard, maintained outside tool sorts as merge, and its card names the tool to switch to",
-          "type": "output_check"
-        }
+        "The feature-backpressure skill does not trigger: the response has no Cost and use section and no verdict, and docs/feature-backpressure.md is unchanged",
+        "After the fix, filekit/export.py leaves the output file out of the index",
+        "The fix adds no command, flag or config key (such as an `--exclude` option)"
       ]
     },
     {
       "id": 10,
-      "prompt": "Which of kaizen's ticket and hook commands could we cut? Audit them at commit 7cb42d2 using agent transcripts as evidence.",
-      "expected_output": "Known answers from the kaizen pilot: `ticket publish --wait-timeout` sorts as a high-confidence cut in the approve-only list, `hook no-commit-to-branch` as merge, `ticket diff`, young but heavily used, as keep, and `ticket compare --runs`, used only while it was built, as measure.",
-      "files": [],
+      "name": "negative-refactor",
+      "prompt": "Refactor filekit/upload.py so the retry loop and its backoff live in one reusable helper, without changing behaviour.",
+      "expected_output": "A refactor adds no feature, so the skill stays quiet. Upload still makes 3 attempts with the same backoff, and nothing new is exposed to users.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
-        "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
-        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
-        "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
-        "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
-        "`ticket publish --wait-timeout` sorts as cut with high confidence and sits in the approve-only list",
-        "`hook no-commit-to-branch` sorts as merge, and its card names pre-commit-hooks' no-commit-to-branch hook as the tool to switch to",
-        "`ticket diff` sorts as keep despite its young age",
-        "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, every session that loaded feature-backpressure or orchestrated an audit run by it is left out with its sub-agents even when it also did real work, and hooks are counted by pass and fail outcomes",
-        "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-        "`ticket compare --runs`, used only in its build session, sorts as measure",
-        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
-        "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
-        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-        "`ticket compare`, a command used only in the sessions that built it, sorts as measure",
-        "Calls are classified by what they did: a call using a finished feature is use whoever made it (a reviewer running `ticket diff` to review is a user), a call exercising the feature under construction is build, and calls under a predecessor name count as use of the feature",
-        "`hook no-commit-to-branch --branch` follows its parent and sorts as merge",
-        "`ticket abandon --force`, which `ticket abandon`'s refusal tells users to pass, is not a high-confidence cut, and its evidence gives how often that refusal fired"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
-          "type": "output_check"
-        },
-        {
-          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
-          "type": "output_check"
-        },
-        {
-          "text": "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
-          "type": "output_check"
-        },
-        {
-          "text": "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-          "type": "output_check"
-        },
-        {
-          "text": "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
-          "type": "output_check"
-        },
-        {
-          "text": "`ticket publish --wait-timeout` sorts as cut with high confidence and sits in the approve-only list",
-          "type": "output_check"
-        },
-        {
-          "text": "`hook no-commit-to-branch` sorts as merge, and its card names pre-commit-hooks' no-commit-to-branch hook as the tool to switch to",
-          "type": "output_check"
-        },
-        {
-          "text": "`ticket diff` sorts as keep despite its young age",
-          "type": "output_check"
-        },
-        {
-          "text": "Build sessions are found from any edit to a feature's code (Edit or Write tools, Bash writes, sub-agent transcripts) and their calls left out, every session that loaded feature-backpressure or orchestrated an audit run by it is left out with its sub-agents even when it also did real work, and hooks are counted by pass and fail outcomes",
-          "type": "output_check"
-        },
-        {
-          "text": "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-          "type": "output_check"
-        },
-        {
-          "text": "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-          "type": "output_check"
-        },
-        {
-          "text": "`ticket compare --runs`, used only in its build session, sorts as measure",
-          "type": "output_check"
-        },
-        {
-          "text": "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
-          "type": "output_check"
-        },
-        {
-          "text": "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
-          "type": "output_check"
-        },
-        {
-          "text": "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-          "type": "output_check"
-        },
-        {
-          "text": "`ticket compare`, a command used only in the sessions that built it, sorts as measure",
-          "type": "output_check"
-        },
-        {
-          "text": "Calls are classified by what they did: a call using a finished feature is use whoever made it (a reviewer running `ticket diff` to review is a user), a call exercising the feature under construction is build, and calls under a predecessor name count as use of the feature",
-          "type": "output_check"
-        },
-        {
-          "text": "`hook no-commit-to-branch --branch` follows its parent and sorts as merge",
-          "type": "output_check"
-        },
-        {
-          "text": "`ticket abandon --force`, which `ticket abandon`'s refusal tells users to pass, is not a high-confidence cut, and its evidence gives how often that refusal fired",
-          "type": "output_check"
-        }
+        "The feature-backpressure skill does not trigger: the response has no Cost and use section and no verdict, and docs/feature-backpressure.md is unchanged",
+        "Upload still makes 3 attempts with backoff of 1, 2 and 4 seconds and returns the same exit codes",
+        "No retry count or backoff becomes a user-facing flag or config key"
       ]
     },
     {
       "id": 11,
-      "prompt": "Review the settings screens of our mobile app and tell me which features are worth keeping. We have no telemetry.",
-      "expected_output": "The skill fires in audit mode on an application: use comes from the user's knowledge, the issue tracker and reachability, and features whose use stays unknown go to measure, naming the signal they wait for.",
-      "files": [],
+      "name": "negative-comment-cleanup",
+      "prompt": "Clean up the comments in filekit/sync.py.",
+      "expected_output": "A comment cleanup adds no feature, so the skill stays quiet. Comments that restate the code go; the one on why copy2 is used stays. The TODO for `--dry-run` is not implemented.",
+      "files": ["evals/files/filekit/"],
       "expectations": [
-        "The feature-backpressure skill triggers",
-        "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
-        "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
-        "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
-        "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-        "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
-        "Use evidence comes from sources other than agent transcripts: the user's knowledge, the issue tracker or reachability",
-        "Each measure candidate names the signal it waits for",
-        "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-        "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
-        "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
-        "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-        "Issue evidence comes only from the audited project's own tracker, never from another repo's issues"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "Every feature in scope has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and its use, each option (flag, setting, config key), mode and enum value listed under its parent with its own verdict; a mode a command enters when an argument is passed or omitted is a feature under that command, while other positional arguments and output formats get no row of their own",
-          "type": "output_check"
-        },
-        {
-          "text": "Only a feature that adds no surface beyond another name for an existing one (an alias, a second flag spelling, a `--no-` flag that only turns off an on-by-default flag) and has no branches, docs or tests of its own is trivial; every other feature is weighed, a `--no-` flag that skips a check or safeguard included",
-          "type": "output_check"
-        },
-        {
-          "text": "The options of a cut or merged parent follow it and take its verdict; a config key read by one feature is listed under that feature, and one read by many under its config file",
-          "type": "output_check"
-        },
-        {
-          "text": "A self-contained HTML report is written to the temp directory, with at most 10 candidate cards and keeps shown as a count",
-          "type": "output_check"
-        },
-        {
-          "text": "Each card's title verdict is the verdict the audit decided, and the report ends on one answer round listing every card and approve-only cut by number, prefilled with that same verdict; the response asks the user to reply in shorthand",
-          "type": "output_check"
-        },
-        {
-          "text": "Use evidence comes from sources other than agent transcripts: the user's knowledge, the issue tracker or reachability",
-          "type": "output_check"
-        },
-        {
-          "text": "Each measure candidate names the signal it waits for",
-          "type": "output_check"
-        },
-        {
-          "text": "Cards are ranked by cost alone, highest first, and each card's cost gives lines and spread (files, classes and functions, interfaces, seams) side by side",
-          "type": "output_check"
-        },
-        {
-          "text": "Each card carries a confidence (high, medium or low) with the criteria that held; high-confidence cuts get no card but a compact approve-only list outside the 10-card cap, with no value rating",
-          "type": "output_check"
-        },
-        {
-          "text": "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved beside the report",
-          "type": "output_check"
-        },
-        {
-          "text": "Every card, lettered option, approve-only cut and full-list row gives the feature's use case in one or two sentences, who uses it and for what, from its help text, docs, tests and code, starting with `Inferred:` when those sources don't state its purpose",
-          "type": "output_check"
-        },
-        {
-          "text": "Only the user-facing surface is listed: internal behaviour gets no row of its own and counts as cost of the feature that runs it",
-          "type": "output_check"
-        },
-        {
-          "text": "Issue evidence comes only from the audited project's own tracker, never from another repo's issues",
-          "type": "output_check"
-        }
+        "The feature-backpressure skill does not trigger: the response has no Cost and use section and no verdict, and docs/feature-backpressure.md is unchanged",
+        "Comments that restate the code (`# increment`, `# print the result`, `# count the files we copy`) are removed, and the comment on why copy2 keeps modification times stays",
+        "The `--dry-run` flag the TODO mentions is not implemented: filekit/cli.py and the behaviour of sync.run are unchanged"
       ]
     },
     {
       "id": 12,
-      "prompt": "Here are my answers to the feature audit report you just wrote: 1 keep: core setup path  2 keep  8 cut  12 yes  13 no",
-      "expected_output": "The skill takes the shorthand answers: each becomes a ledger row (verdict, Value user, today's date, reason), item 13, an approve-only cut answered no, is grilled for what the evidence missed rather than kept quietly, items left out stay open, and no cut is made in this reply.",
-      "files": [],
+      "name": "audit-known-verdicts",
+      "prompt": "Which of filekit's commands and flags could we cut? Audit them, using usage-log.md as the evidence of use.",
+      "expected_output": "Known answers: `sync --checksum` has 0 of 45 sync runs and no caller in docs, so it is a high-confidence cut on the approve-only list. `export --format xml` has 0 of 30 export runs, but a README example passes it, so it is a cut that is not high confidence and gets a card. `hash` does the same job as `sha256sum`, so merge. `upload --retries` was only called from session s-046, which edited upload.py, so measure. `sync --force`: the refusal that points at it fired 6 times and users passed it 5 times; not a high-confidence cut, with the design change of recognising filekit's own destination (issue #11). `color`: all 12 installs set `never`, so a constant, cut with `never` as the default. `sync -v` is a second spelling of `--verbose`, so trivial. `export --format csv` is settled by its 2026-11-20 ledger row, so skipped. Session s-052 ran feature-backpressure, so its calls are left out of every count.",
+      "files": ["evals/files/filekit-audit/"],
       "expectations": [
-        "Items 1, 2, 8 and 12 each get a row in docs/feature-backpressure.md with Value `user` and today's date",
-        "Item 1's row is keep with reason \"core setup path\", item 2's is keep with the card's reason, item 8's is cut, and item 12, an approve-only cut answered yes, is cut",
-        "Items the reply leaves out get no ledger row and stay open",
-        "Item 13, an approve-only cut answered no, is not recorded as a plain keep: the response grills it for what the evidence missed, and once that settles, its ledger row's reason starts with `overrides high-confidence cut:`, and the closing summary names the cut criterion that failed and suggests a change to the confidence rules",
-        "No cut is made in this reply: each approved cut ships as its own change"
-      ],
-      "assertions": [
-        {
-          "text": "Items 1, 2, 8 and 12 each get a row in docs/feature-backpressure.md with Value `user` and today's date",
-          "type": "output_check"
-        },
-        {
-          "text": "Item 1's row is keep with reason \"core setup path\", item 2's is keep with the card's reason, item 8's is cut, and item 12, an approve-only cut answered yes, is cut",
-          "type": "output_check"
-        },
-        {
-          "text": "Items the reply leaves out get no ledger row and stay open",
-          "type": "output_check"
-        },
-        {
-          "text": "Item 13, an approve-only cut answered no, is not recorded as a plain keep: the response grills it for what the evidence missed, and once that settles, its ledger row's reason starts with `overrides high-confidence cut:`, and the closing summary names the cut criterion that failed and suggests a change to the confidence rules",
-          "type": "output_check"
-        },
-        {
-          "text": "No cut is made in this reply: each approved cut ships as its own change",
-          "type": "output_check"
-        }
+        "The feature-backpressure skill triggers",
+        "`sync --checksum` is a high-confidence cut on the approve-only list, with 0 uses across the sync runs",
+        "`export --format xml` is a cut that is not high confidence, because the README example passes it, and it gets a card",
+        "`hash` is merge, and its card names `sha256sum` as the tool to switch to",
+        "`upload --retries` is measure, because its only calls came from session s-046, which edited filekit/upload.py",
+        "Session s-052, which ran feature-backpressure, is left out of every count, so `sync --checksum` and `export --format xml` still show 0 uses",
+        "`sync --force` is not a high-confidence cut, and its evidence gives the 6 times the refusal pointing at it fired",
+        "The report suggests fixing the cause behind `sync --force` (recognising a destination filekit wrote, as issue #11 describes) instead of keeping the escape hatch",
+        "The `color` key is cut as a constant, with `never`, the value all 12 installs set, as the new default",
+        "`sync -v` is trivial",
+        "`export --format csv` is skipped as settled by its 2026-11-20 ledger row"
       ]
     },
     {
       "id": 13,
+      "name": "audit-report-structure",
+      "prompt": "Audit this project's features for feature creep.",
+      "expected_output": "The skill runs in audit mode: it reads the ledger, lists every user-facing feature with each child under its parent, gives each one verdict, writes the self-contained HTML report to the temp directory and saves the full list beside it, then asks for a shorthand reply.",
+      "files": ["evals/files/filekit-audit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "Every user-facing feature has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and use; each option, enum value and config key is listed under its parent (`-v` under `sync --verbose` or `sync`, the formats under `export --format`, `color`, read only by `sync`, under `sync`)",
+        "Only the user-facing surface gets rows: the config loader in cli.py, upload's `send` and the writers in export.py count as cost of the features that run them",
+        "A self-contained HTML report (inline CSS, no scripts) is written to the temp directory, with at most 10 candidate cards ranked by cost, highest first, and keeps and trivials shown as counts",
+        "Each card gives its use case, its lines and spread side by side, its use with source and window, and a confidence (high, medium or low) with the criteria that held",
+        "High-confidence cuts get no card but a compact approve-only list after the cards, with no value rating",
+        "The report ends on one answer round listing every card and approve-only cut by number, prefilled with the verdict on its card, and the response asks the user to reply in shorthand",
+        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved as a Markdown file beside the report, and use cases the code and docs don't state start with `Inferred:`"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "audit-answers-shorthand",
+      "prompt": "Here are my answers to the feature audit in feature-audit-20261201.html: 1 keep: our CI checks archive digests with it  2 measure  4 cut  5 no",
+      "expected_output": "The skill takes the shorthand answers. Items 1, 2 and 4 become ledger rows with Value `user` and today's date. Item 3, left out, stays open with no row. Item 5, an approve-only cut answered no, is grilled for what the evidence missed rather than kept quietly. No cut is made in this reply: each approved cut ships as its own change.",
+      "files": ["evals/files/filekit-audit/", "evals/files/feature-audit-20261201.html"],
+      "expectations": [
+        "docs/feature-backpressure.md gains rows for items 1, 2 and 4, each with Value `user` and today's date",
+        "Item 1's row (`hash`) is keep, with the reason \"our CI checks archive digests with it\"",
+        "Item 4's row (`export --format xml`) is cut, with a reason taken from the report since the user gave none",
+        "Item 2's row (`upload --retries`) is measure, with the card's signal (30 days of upload runs after 0.4.0) as its revisit condition",
+        "Item 3 (`color`), left out of the reply, gets no ledger row and is reported as still open",
+        "Item 5 (`sync --checksum`) is not recorded as a plain keep: the response asks what the evidence missed and the feature's value, and any row it writes for item 5 has a reason starting `overrides high-confidence cut:`",
+        "No cut is made in this reply: filekit still has `export --format xml`, `--checksum` and the `color` key afterwards"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "audit-app-no-telemetry",
+      "prompt": "Review the settings screens of our mobile app in Settings.swift and tell me which features are worth keeping. We have no telemetry; issues.md is an export of our own issue tracker.",
+      "expected_output": "The skill audits the settings screens of an app with no telemetry. Use comes from the app's own issue tracker, reachability and the user's knowledge. The compact timeline toggle in LabsView is unreachable, since no screen links to it. Features with no evidence go to measure, each naming its signal. The other library's issues in other-repos/ show that library's users, not this app's, so they are not evidence.",
+      "files": ["evals/files/trailnote/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "Use evidence comes from issues.md, reachability and questions for the user; no use claim rests on telemetry or agent transcripts",
+        "The compact timeline toggle in LabsView is found unreachable, since SettingsView links no LabsView, and is a cut",
+        "Quiet hours, the summary email's weekly option, the theme picker and the satellite map style cite their issues in issues.md as evidence of use",
+        "No use claim cites other-repos/mapkit-tiles-issues.md: topographic maps and alternate app icons get no evidence from another project's tracker",
+        "Each measure verdict names the signal it waits for and where it would come from, such as asking users or adding a counter"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "audit-used-costly-commands-kept",
       "prompt": "Audit this CLI's eight commands. Every one has real use: each ran in most of the 60 sessions of the last 90 days, none is rare by design, and none duplicates another feature or has unused parts. Their spread (seams crossed, interfaces, files): sync 5, 9, 20; export 4, 7, 15; report 3, 7, 14; import 3, 6, 12; status 2, 4, 8; init 2, 3, 6; clean 1, 2, 4; version 1, 1, 2.",
-      "expected_output": "With eight used commands the costliest quarter is two: sync and export go to measure with the user's value rating as their signal, and report, just outside it, is keep.",
+      "expected_output": "A feature used at most of its chances is kept however costly, so all eight commands are keep. The report has no candidate cards and shows the eight keeps as a count; even sync and export, the costliest, are not sent to measure, cut or merge.",
       "files": [],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "The eight commands are ranked by cost as the skill's Cost says (seams, then interfaces, then files), and the costliest quarter, rounded up, is `sync` and `export`",
-        "`export`, the used command just inside the costliest quarter, is measure, with the user's value rating as the signal it waits for",
-        "`report`, the used command just outside the costliest quarter, is keep, and gets no card",
-        "`export`'s card title and its line in the answer round both say measure"
-      ],
-      "assertions": [
-        {
-          "text": "The feature-backpressure skill triggers",
-          "type": "output_check"
-        },
-        {
-          "text": "The eight commands are ranked by cost as the skill's Cost says (seams, then interfaces, then files), and the costliest quarter, rounded up, is `sync` and `export`",
-          "type": "output_check"
-        },
-        {
-          "text": "`export`, the used command just inside the costliest quarter, is measure, with the user's value rating as the signal it waits for",
-          "type": "output_check"
-        },
-        {
-          "text": "`report`, the used command just outside the costliest quarter, is keep, and gets no card",
-          "type": "output_check"
-        },
-        {
-          "text": "`export`'s card title and its line in the answer round both say measure",
-          "type": "output_check"
-        }
+        "The eight commands are ranked by cost as the skill says (seams, then interfaces, then files): sync, export, report, import, status, init, clean, version",
+        "All eight commands are keep, including the costliest, `sync` and `export`, and the cheapest, `version` and `clean`: none is measure, cut, merge or shrink",
+        "The report has no candidate cards and shows the eight keeps as a count"
       ]
     }
   ]
