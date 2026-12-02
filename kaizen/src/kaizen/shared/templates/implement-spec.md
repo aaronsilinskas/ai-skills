@@ -44,8 +44,7 @@ The skill's "merges the integration branch tip into its own branch before report
 Each implementer brief also:
 
 - points to the **Seams** note in `docs/agents/implement.md`, which settles the seams `tdd` asks the user to confirm, since an implementer cannot reach the user;
-- points to the **Comparing against the base** and **A failing test outside the change** notes there, which settle a failing test on the ticket and its base,
-  and to its **Review findings** note;
+- points to the **Comparing against the base** and **A failing test outside the change** notes there, which settle a failing test on the ticket and its base, and to **Review findings**;
 - says to read repo files in its ticket worktree, as **The main checkout is not the integration base** above explains;
 - allows the `--dry-run` form of any `kaizen` command, which runs only queries, and any dry-run recipe the home overlay gives.
 

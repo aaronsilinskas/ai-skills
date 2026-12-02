@@ -78,7 +78,7 @@ uv tool install ./kaizen
 kaizen's version comes from git: a build at a `kaizen-vX.Y.Z` tag is that release, and a build from any later commit is a dev version past it, such as `0.1.1.dev3+g<sha>`.
 `kaizen home sync` refuses to record a dev version.
 To check a template change against a real home, run `kaizen home sync --dry-run --allow-dev` from a local build in that home.
-It prints each synced file it would write and its diff against the home's copy, rendered for the home's recorded synced version, and writes nothing.
+It prints each synced file it would write and its diff against the home's copy, and writes nothing.
 
 ### Release
 

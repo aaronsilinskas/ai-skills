@@ -1,5 +1,6 @@
 """Tests for the **synced files**: what ``render`` writes for a fixture home."""
 
+import re
 from pathlib import Path
 
 from kaizen.shared.home import REGISTRY, Home
@@ -11,25 +12,22 @@ ROOT = Path("/fixture/home")
 
 LABELS = "docs/agents/workflow-labels.md"
 
-DROPPED = (
+DROPPED_NAMES = (
     "ticket compare",
     "`compare`",
-    "--runs",
-    "spec start --local",
-    "--local",
-    "--ignore-blockers",
     "PR footer",
     "pr_footer",
     "[[workflow_labels]]",
     "auto_merge_comment_only",
     "comment-only",
-    "--wait-timeout",
-    "--interval",
-    "--log",
-    "kaizen home sync",
 )
-"""What this release drops, and the command it stops telling homes to run: after the final sync,
-a home's copies name none of them."""
+"""What this release drops, by name."""
+
+DROPPED_FLAGS = ("--runs", "--local", "--ignore-blockers", "--wait-timeout", "--interval", "--log")
+"""The options this release drops, each matched as a whole flag."""
+
+SYNC_INSTRUCTION = "kaizen home sync"
+"""The command the final sync's docs stop telling a home to run."""
 
 
 def _home() -> Home:
@@ -75,12 +73,16 @@ def test_the_synced_line_leaves_the_home_free_to_edit_its_copy():
     assert [line for line in first_lines if "don't edit" in line] == []
 
 
+def _mentions(text: str) -> list[str]:
+    names = [name for name in (*DROPPED_NAMES, SYNC_INSTRUCTION) if name in text]
+    flags = [flag for flag in DROPPED_FLAGS if re.search(re.escape(flag) + r"(?![\w-])", text)]
+    return names + flags
+
+
 def test_no_synced_file_names_what_the_release_drops_or_home_sync():
     rendered = _render(_home())
 
-    found = [(path, name) for path, text in rendered.items() for name in DROPPED if name in text]
-
-    assert found == []
+    assert {path: _mentions(text) for path, text in rendered.items() if _mentions(text)} == {}
 
 
 def test_the_implement_doc_compares_against_the_base_in_a_temporary_worktree():

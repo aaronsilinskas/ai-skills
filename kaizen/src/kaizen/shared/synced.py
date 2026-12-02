@@ -2,9 +2,9 @@
 this module for one home; and the **managed settings**, the one part of a home's Claude Code
 settings that syncing owns.
 
-``SYNCED_FILES`` is the manifest, so adding a synced file or moving one is a change to data. A
-template renders from the home's marker facts and home settings only, through ``Home``: each
-``{{name}}`` in it is replaced by the fact of that name, and a name with no fact is an error.
+``SYNCED_FILES`` is the manifest, so adding a synced file or moving one is a change to data. Each
+``{{name}}`` in a template is replaced by the fact of that name, and a name with no fact is an
+error.
 """
 
 import re
