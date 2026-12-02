@@ -78,6 +78,9 @@ Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or 
 `kaizen spec start <N> --local` creates it only as a local branch instead, so a spec's tickets can start before anything is pushed.
 `kaizen ticket start --spec`, `ticket diff` and `ticket compare` use the local branch while `origin` lacks it, and the spec's first `kaizen spec integrate` pushes it and deletes the local copy.
 
+`kaizen ticket start <project> <issue> --spec <N>` warns about each open blocker not yet integrated into `spec-<N>`, naming it, and starts the ticket anyway.
+`kaizen spec status <N>` leaves such a ticket off its frontier.
+
 `kaizen ticket diff <worktree> --base` prints the commit to review a ticket from: the merge base of its base branch and `HEAD`, a SHA that stays put while other tickets integrate.
 
 ### A home's CI
