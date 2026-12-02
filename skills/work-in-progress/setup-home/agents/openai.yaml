@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Home"
+  short_description: "Set up or audit a kaizen home"
+policy:
+  allow_implicit_invocation: false

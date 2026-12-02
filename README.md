@@ -46,6 +46,7 @@ These skills are still being vetted, and their behaviour may change.
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
+| [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Sets up a kaizen home, or audits an existing one: the home marker, settings entries, hook entries, workflow labels and the pointers in its agent docs. It reads the whole home first, presents each finding with a recommended answer, and writes only what you confirm. Run it after `/setup-matt-pocock-skills`. |
 
 ## Install options
 
