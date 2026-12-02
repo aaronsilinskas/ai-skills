@@ -1,5 +1,7 @@
 # Home sync overwrites synced files, and the home's git history keeps local edits
 
+_Superseded by ADR 0005: kaizen stops syncing home docs after a final sync._
+
 Synced files are kaizen's.
 `kaizen home sync` re-renders them and overwrites any local edit, and the home's git history is the record of what changed.
 A home's own rules go in the home overlay, which sync never touches.
