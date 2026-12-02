@@ -130,7 +130,7 @@ Every write goes through the command or script its section names, never a tool o
 Just before each write, test the file again by its content, not only its presence, so a write the home already holds is skipped:
 
 - a file written whole from a seed: build the confirmed draft in a `mktemp` file, from the seed as below, and compare with `cmp -s "$draft" <file>`; equal means held;
-- an edit made by a script: its section's read, run again, which prints `ok` for held settings entries, `linked` for a held README link, and `in step` for a held `.gitignore` line, `## Home` section or CLAUDE.md import.
+- an edit made by a script: its section's read, run again, which prints `ok` for held settings entries or workflow labels, `linked` for a held README link, and `in step` for a held `.gitignore` line, workflow-labels doc, `## Home` section or CLAUDE.md import.
 
 A file the read found absent that now exists with other content, such as a half-finished earlier write, is neither skipped nor overwritten: leave it, and list it under **Left for you**.
 
