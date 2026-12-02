@@ -24,7 +24,7 @@ This is a prompt-driven skill, not a script: explore, present what you found, co
 - **Add a project**, `/setup-home add <path>`: registers one more project, as **Add-project mode** says.
 
 **Reruns.** Every write is idempotent: each section's in-step test is the state its own write leaves, and each write is skipped when the home already holds it.
-So a rerun straight after a full run reports every section **in step**, proposes nothing and writes nothing, and its end report says "Nothing written".
+So a rerun straight after a full run reports every section **in step**, proposes nothing and writes nothing, and its end report says "Nothing written", with the commit block of **End report** while the setup files are still uncommitted.
 A rerun after a partial run, stopped partway or with parts declined, proposes only what is left, and a finding stays a finding, never a proposal, until the user fixes it.
 **Add-project mode** follows the same rule: a rerun for a project it registered reports the project in step.
 
@@ -555,19 +555,26 @@ Otherwise the report holds the parts below, in this order; leave out a part with
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, a command it built wrong, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
-- **Commit through a PR**: when the run wrote a file, the writes are uncommitted, and the files it created are untracked.
-  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with the commands in a code block the user can copy, naming every file the run wrote in place of a placeholder.
-  For example, after a run that wrote the registry and the labels doc:
+- **Commit through a PR**: whenever any of the home's **setup files** is uncommitted or untracked, so on a run that wrote nothing too, such as a rerun after a full run that was never committed.
+  The setup files are the ones this skill writes and the output of `/setup-matt-pocock-skills`, its `## Agent skills` block and its `docs/agents/` files; this command lists the pending ones:
+
+  ```sh
+  git status --porcelain --untracked-files=all -- projects .claude/settings.json .gitignore AGENTS.md CLAUDE.md docs/agents
+  ```
+
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with the commands in a code block the user can copy, naming every file that command lists in place of a placeholder.
+  When it lists files of `/setup-matt-pocock-skills`, such as an untracked `docs/agents/issue-tracker.md`, the block stages them too: say so, and say why, which is that they belong to the home, since every session started in it reads them.
+  For example, after a first run that wrote the registry and the labels doc, in a home where that skill's docs are untracked too:
 
   ```sh
   git switch -c setup-home
-  git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md
+  git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md docs/agents/issue-tracker.md docs/agents/domain.md
   git commit -m "Set up the home"
   ```
 
   Then push the branch and open the PR, such as with `gh pr create --fill`.
   On a branch other than the default one, leave out the `git switch`.
-- **Skill installs**: on a run that wrote a file, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
+- **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
 - **Restart**: when the run changed `.claude/settings.json`, tell the user that the new folder access and deny rule apply from the next session started in the home, since a session reads its settings once, at its start.
