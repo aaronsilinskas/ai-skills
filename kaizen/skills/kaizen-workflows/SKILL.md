@@ -21,3 +21,4 @@ A home with no overlay follows these notes as written.
 Read the notes file for the work in hand:
 
 - Issue-tracker work (creating, reading or linking issues, `triage`, `to-idea`, `wayfinder`): [issue-conventions.md](issue-conventions.md).
+- Sizing a change, or running `to-spec`, `grill-with-docs` or `to-tickets`: [workflows.md](workflows.md).
