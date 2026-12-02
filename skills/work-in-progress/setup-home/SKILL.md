@@ -88,6 +88,7 @@ Each row's **State** is one value:
 - A part with items in more than one state, such as labels both missing and differing, takes the first of **missing**, **differs** and **finding** that it holds, and its Notes count each, such as "7 missing, 4 differ".
 - A part that is in step because there is nothing for it to hold, though its file is absent, says so in its Notes, so it doesn't read as the file holding it.
   For example, **Folder access** with no `.claude/settings.json` and no project registered besides the home: "in step", with the Notes "`.claude/settings.json` is absent; no project to open yet".
+  With the file present and no project besides the home, the Notes are "no project registered besides the home, so `additionalDirectories` holds none".
 
 Send the filled summary as a message in a turn that asks no question: the turn holds no question tool call, and ends on a line saying the questions follow when the user replies.
 The one exception is a summary with nothing to ask, every row in step, skipped or a finding: it ends on a line saying there is nothing to ask, and the end report of step 7 follows in the same turn.
@@ -109,8 +110,7 @@ With more than four to ask, send each later batch only once the user has answere
   The user confirms only what they have read, so a one-line description of a file or a command is a summary, not a draft.
   When the question tool gives an option a preview, put the draft there: Claude Code's `AskUserQuestion` shows an option's `preview` as monospace Markdown, so the recommended option's preview holds the draft.
   Otherwise send the draft in a message just before the question.
-- Build a draft that is a whole file, such as one written from a seed, in a file of its own from `mktemp`, such as `draft=$(mktemp)`, never in the home: show that file's content for a new file, or `diff -u <file> "$draft"` for an existing one.
-  A script's `--print` writes its draft to stdout, so its diff needs no draft file.
+- Take each file's draft from its section's `--print` command, which writes it to stdout and leaves the home alone: show that output for a new file, or pipe it to `diff -u <file> -` for an existing one.
 
 Done when every section or part not in step has been asked with its full draft.
 
@@ -127,22 +127,12 @@ Done when every presented section is confirmed, as drafted or as the user edited
 Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them.
 Every write goes through the command or script its section names, never a tool of your own choosing such as `jq` or an editor, so each run writes the same bytes; only an edit the user made to a draft is applied by hand.
 
-Just before each write, test the file again by its content, not only its presence, so a write the home already holds is skipped:
-
-- a file written whole from a seed: build the confirmed draft in a `mktemp` file, from the seed as below, and compare with `cmp -s "$draft" <file>`; equal means held;
-- an edit made by a script: its section's read, run again, which prints `ok` for held settings entries or workflow labels, `linked` for a held README link, and `in step` for a held `.gitignore` line, workflow-labels doc, `## Home` section or CLAUDE.md import.
+Just before each write, test the file again by its content, not only its presence, so a write the home already holds is skipped: run its section's read again, which prints `ok` for held settings entries or workflow labels, `linked` for a held README link, and `in step` for a held registry page or README, `.gitignore` line, workflow-labels doc, `## Home` section or CLAUDE.md import.
 
 A file the read found absent that now exists with other content, such as a half-finished earlier write, is neither skipped nor overwritten: leave it, and list it under **Left for you**.
 
-Write each file that has a seed from it, with only the placeholders filled, using `sed` on the seed file rather than typing the content out, so the written file can't drift from the seed.
-For example, with `seeds` set to the absolute path of this skill's `seeds/` folder:
-
-```sh
-sed -e "s|<placeholder>|$value|g" "$seeds/<seed file>" > <file>
-```
-
-A seed with nothing to fill is copied with `cp "$seeds/<seed file>" <file>`; `sed` with no expression would read the seed's path as its script.
-An edit the user made to a draft is applied to the filled file after the `sed` or `cp`.
+Each script writes a file that has a seed from it, with only the placeholders filled, so the written file can't drift from the seed.
+An edit the user made to a draft is applied to the file after its script writes it.
 
 Done when every confirmed section's files are written or skipped as already held, and each of its commands has run or failed with its message recorded for the end report.
 
@@ -216,7 +206,13 @@ The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): o
 It holds two sets: Matt Pocock's skills (marker `setup-matt-pocock-skills`) and the engineering skills of `aaronsilinskas/ai-skills` (marker `to-idea`); the user grows it by adding rows, and the check reads the markers from it.
 A set is a whole: check only its marker skill, and offer only the whole set's install, never one of its skills on its own.
 
-First read the markers from the seed list, then look each one up in the skills this session lists, the list of available skills in your context: each marker found there is a present set.
+First read the markers from the seed list; this prints one per line:
+
+```sh
+sed -nE 's/^\| [^|]+ \| `([^`]+)` \|.*/\1/p' "<this skill's folder>/seeds/prerequisite-skills.md"
+```
+
+Then look each one up in the skills this session lists, the list of available skills in your context: each marker found there is a present set.
 Then run this, with `seeds` set to the absolute path of this skill's `seeds/` folder and `listed` to the markers you found in that list, space-separated, such as `listed="setup-matt-pocock-skills to-idea"`; `listed` is empty only when the session lists none of them.
 It looks for the other markers in the skills folders, and prints one line per missing prerequisite, in the order the report lists them, the skill sets first in the seed list's order, or `ok` when nothing is missing:
 
@@ -303,83 +299,60 @@ This skill writes three keys, in this order:
 - `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
 
 Other tools add keys of their own as more lines in the same block; this skill reads only its three, so a page with extra keys is in step while those three are.
-A page is **readable** when its first line is `---`, a later line is `---`, every line between them is blank, a `#` comment or a `key: value` line, and it sets `path`, `github` as `owner/repo`, and `public` as `true` or `false`.
+A page is **readable** when its first line is `---`, a later line is `---`, every line between them is blank, a `#` comment or a `key: value` line, and it sets `path` absolute or from `~`, `github` as `owner/repo`, and `public` as `true` or `false`.
 That is the format kaizen's registry parser reads, so a home this skill set up is one kaizen accepts.
 
-**A project's facts**, read from its checkout `<dir>` (the root, for the home):
+**One script.** Every read, preview and write of this section goes through `scripts/registry.sh`, run from the root; its commands below each print the lines they name, and nothing else.
+`<dir>` is a project's folder, the root when left out, quoted so the shell keeps a leading `~`.
 
-- Its `path`: `git -C <dir> rev-parse --show-toplevel`, then written from `~` as above.
-- Its GitHub repo, parsed from `origin` in the same pipeline that reads it, so the URL is never printed: an HTTPS remote can carry a token.
+- `sh "<this skill's folder>/scripts/registry.sh" facts "<dir>"` prints a project's **facts**, its page's values, as `path: `, `github: `, `public: ` and `name: ` lines: `path` in the form above, `github` and `public` from `gh repo view`, and `name`, the **page name**, the repo part of the `owner/repo` its `origin` names.
+  It parses the remote URL in the pipeline that reads it and never prints it, since an HTTPS remote can carry a token.
+  A folder that isn't a git checkout, an `origin` that isn't GitHub's, or a `gh repo view` that fails exits 1 and prints `registry.sh:` and the reason.
+- `pages` prints one line per page, every `projects/*.md` but `README.md`, in name order, or `none`, with no `projects/` folder too.
+- `page --check "<dir>"` prints the project's page state; `page --print "<dir>"` its draft; `page "<dir>"` writes it.
+- `readme --check` prints the README's state; `readme --print` its draft; `readme` writes it.
 
-  ```sh
-  git -C <dir> remote get-url origin | sed -nE 's#/$##; s#\.git$##; s#^(git@github\.com:|ssh://git@github\.com(:[0-9]+)?/|https://([^@/]+@)?github\.com/)([^/]+/[^/]+)$#\4#p'
-  ```
+**Read**, in calls of this section's own:
 
-  It prints `owner/repo`, or nothing for a remote that isn't GitHub's.
-  The **page name** is its repo part, after the `/`.
-- Its `github` and `public`: `gh repo view <owner>/<repo> --json nameWithOwner,visibility -q '.nameWithOwner + " " + .visibility'`, with the `owner/repo` from `origin`.
+```sh
+sh "<this skill's folder>/scripts/registry.sh" pages
+sh "<this skill's folder>/scripts/registry.sh" page --check
+sh "<this skill's folder>/scripts/registry.sh" readme --check
+```
 
-**Read.**
-
-- `projects/README.md`, or its absence, and the page links in its `## Pages` list, the lines `- [<page name>](<page name>.md)`.
-- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, and whether a closing `---` ends it.
-  This prints the lines up to the closing `---`, then `[closed]`, or the whole page, then `[unclosed]`, when no later line is `---`:
-
-  ```sh
-  awk 'NR > 1 && /^---$/ { closed = 1; exit } { print } END { print (closed ? "[closed]" : "[unclosed]") }' <page>
-  ```
-
-  Class it readable or not, and name what is wrong with an unreadable one: an `[unclosed]` page is unreadable, its frontmatter having no closing `---`.
-- For each readable page, `gh repo view <its github> --json nameWithOwner,visibility`, as above.
-  The page **agrees** with GitHub when `nameWithOwner` equals its `github`, ignoring letter case as GitHub does, and its `public` matches the visibility.
-- The home's facts, as above.
-- The **home's page**: the readable page whose `path` names the root, once a leading `~` is expanded to `$HOME`.
-  A new home has none.
+- `pages` classes each page: `readable: <name>: path <path>, github <github>, public <public>`, then `; the home's page` for the readable page whose `path` names the root, then GitHub's answer from `gh repo view`: `agrees with GitHub` when its `nameWithOwner` equals the page's `github`, ignoring letter case as GitHub does, and its visibility matches `public`; `differs from GitHub, which says github <owner/repo>, public <true or false>`; or `GitHub:` and gh's message when it can't reach the repo.
+  An unreadable page prints `unreadable: <name>:` and what is wrong with it.
+- `page --check` prints `in step: <name>` when a readable page names the root, the **home's page**; `missing: projects/<page name>.md` on a new home; or `taken: projects/<page name>.md` and the path it names, or why it is unreadable, a **taken page name**.
+- `readme --check` prints `absent`; or `missing: <page name>` for each page with no link in the `## Pages` list, the lines `- [<page name>](<page name>.md)`, the home's page included while `page --check` prints `missing`; then `no page: <page name>` for each link to a page that doesn't exist; or `in step`.
 
 **Propose**, in two parts, each with its own summary row, proposed and confirmed on its own, so the user can take one without the other:
 
-- **Page**: with no home's page, and `projects/<page name>.md` absent, [seeds/project-page.md](seeds/project-page.md) as that page, with `<path>`, `<github>`, `<public>` and `<name>` filled from the home's facts, shown in full.
-  It is in step when a readable page names the root.
+- **Page**: when `page --check` prints `missing`, the home's page from [seeds/project-page.md](seeds/project-page.md), with its placeholders filled from the home's facts, which `page --print` prints in full.
+  It is in step when `page --check` prints `in step`.
 - **README link**: every page's link in the README's `## Pages` list, the page the **Page** part proposes included.
-  - No `projects/README.md`: [seeds/registry-readme.md](seeds/registry-readme.md) as the README, with `<name>` replaced by the home's page name, shown in full; it already links the home's page.
-  - A page with no link in the `## Pages` list: the link line, inserted among the links in name order, shown as a diff of the README.
-    With no `## Pages` heading, the diff appends a `## Pages` section holding the links at the README's end.
+  `readme --print` prints the README as the write would leave it: with no `projects/README.md`, [seeds/registry-readme.md](seeds/registry-readme.md) holding every link, shown in full; otherwise the README with each missing link inserted among the links in name order, or a `## Pages` section holding them appended when it has none, shown as its diff, `sh "<this skill's folder>/scripts/registry.sh" readme --print | diff -u projects/README.md -`.
+  It is in step when `readme --check` prints `in step`, or only `no page:` lines.
 
-  It is in step when the README exists and every page has its link.
+Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a `no page:` link in **README link**'s and the rest in **Page**'s:
 
-Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a link with no page in **README link**'s and the rest in **Page**'s:
-
-- an unreadable page, naming what is wrong with it;
-- a readable page that doesn't agree with GitHub, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
-- a **taken page name**: no page names the root, but `projects/<page name>.md` exists and names another path; the user renames one of the two projects;
-- a link in `## Pages` to a page that doesn't exist.
+- an `unreadable:` page, naming what is wrong with it;
+- a readable page that `differs from GitHub`, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
+- a **taken page name**: `page --check` prints `taken:`; the user renames one of the two projects;
+- a `no page:` link, to a page that doesn't exist.
 
 An existing page is never rewritten, whatever its state: the page is the user's once written.
 The section is in step when both parts are and it has no finding.
 
-**Write.** After confirmation, `mkdir -p projects`, then write each confirmed part, the page first, each only while the file is still absent, as step 6 says: an existing page is never rewritten.
-Set `page_path` with its `~` quoted, as `page_path="~/<rest>"`, so the shell keeps the `~`; zsh ties a variable called `path` to `PATH`, hence the longer name.
-The page:
+**Write.** After confirmation, write each confirmed part, the page first:
 
 ```sh
-sed -e "s|<path>|$page_path|g" -e "s|<github>|$github|g" -e "s|<public>|$public|g" -e "s|<name>|$name|g" "$seeds/project-page.md" > "projects/$name.md"
+sh "<this skill's folder>/scripts/registry.sh" page
+sh "<this skill's folder>/scripts/registry.sh" readme
 ```
 
-The README link part links only pages that exist once the **Page** part is written or declined, so a declined page gets no link.
-Write an absent README from its seed, the first command when the home's page exists and the second, which drops the seed's link line, when it doesn't:
-
-```sh
-sed -e "s|<name>|$name|g" "$seeds/registry-readme.md" > projects/README.md
-sed -e '/^- \[<name>\]/d' "$seeds/registry-readme.md" > projects/README.md
-```
-
-Then add each other missing link to the README in place with this script, one run per page name; it inserts `- [<page name>](<page name>.md)` among the `## Pages` links in name order, ignoring letter case, or appends a `## Pages` section holding it when the README has none, and prints what it did:
-
-```sh
-sh "<this skill's folder>/scripts/registry-link.sh" <page name>
-```
-
-The same script reads and previews: `--check <page name>` prints `linked` or `missing`, and the link's diff for the proposal is `sh "<this skill's folder>/scripts/registry-link.sh" --print <page name> | diff -u projects/README.md -`.
+Each tests again before it writes, so a held write is skipped: `page` writes only while `page --check` would print `missing`, and prints `wrote: projects/<page name>.md`, or `already held:` and the page; on a taken page name it writes nothing and exits 1.
+`readme` creates an absent README from its seed, then links each page that exists, so a declined page gets no link; it prints `created projects/README.md`, then `added the <page name> link` for each link, or `already held: projects/README.md`.
+It creates `projects/` when absent.
 
 Done when the README exists, a readable page names the root and every page has its link, or the user declined what is missing, and every finding is recorded for the end report.
 
@@ -411,7 +384,7 @@ It writes the whole file back as JSON, one entry per line, so a hand-formatted f
 
 #### Folder access
 
-`permissions.additionalDirectories` opens each registered project's folder to sessions started in the home, so it holds exactly the **registered folders**: the `path` of each readable page in `projects/`, one this run proposes included, except the home's page.
+`permissions.additionalDirectories` opens each registered project's folder to sessions started in the home, so it holds exactly the **registered folders**: the `path` of each `readable:` line that **Project registry**'s `registry.sh pages` printed, except the home's page, and of a page this run proposes.
 On a new home, or one whose only page is its own, that set is empty.
 
 The list and the registered folders compare as folders, a leading `~` expanded to `$HOME` and a trailing `/` dropped on both sides.
@@ -636,7 +609,7 @@ It runs the **Process** steps, scoped to those three parts, and writes them as *
 
 1. Run the **Prerequisites** check, as in a full run.
 2. With no path after `add`, ask the user for the project's folder.
-3. A home with no registry yet, where `projects/README.md` is absent or the **New home** check prints `new home`, can't take a project: tell the user to run `/setup-home` first, and stop.
+3. A home with no registry yet, where `[ -f projects/README.md ] && echo present || echo absent` prints `absent` or the **New home** check prints `new home`, can't take a project: tell the user to run `/setup-home` first, and stop.
 
 **Refusals.** Each of these ends the run with the reason, and writes nothing:
 
@@ -667,16 +640,23 @@ else
 fi
 ```
 
-Then read the project's facts from its folder, as **Project registry** says: its `path`, its `owner/repo` from `origin`, and its `github` and `public` from `gh repo view`.
-An empty `owner/repo`, or a `gh repo view` that fails, is the fourth refusal.
+Then read the project's facts, passing the path as given, quoted so the shell keeps a leading `~`:
+
+```sh
+sh "<this skill's folder>/scripts/registry.sh" facts "<the path>"
+```
+
+An exit 1, an `origin` that isn't GitHub's or a `gh repo view` that fails, is the fourth refusal, with the reason it printed.
 
 **Explore** only the three parts, not the other sections, and skip reading the issue tracker: no part here depends on it.
 
-- The **project's page** is the readable page whose `path` names the project's folder, once a leading `~` is expanded to `$HOME`.
+- The **project's page** is the readable page whose `path` names the project's folder.
+  `sh "<this skill's folder>/scripts/registry.sh" page --check "<the path>"` prints `in step: <name>` for it, `missing: projects/<page name>.md` when there is none, or `taken:` for a **taken page name**.
+- Its **README link**: `sh "<this skill's folder>/scripts/registry-link.sh" --check <name>` prints `linked` or `missing`, with the name `page --check` printed when in step, and the facts' `name` otherwise.
 - **Registered**: the project's page exists, the README links it, and `permissions.additionalDirectories` names its folder.
   A registered project is **in step**: say so, and write nothing.
-- No project's page, and `projects/<page name>.md` exists naming another path: a **taken page name**, a finding with no write, as **Project registry** lists it; the run writes nothing for this project.
-- Otherwise each part missing is proposed, each in its own question: the **Page** from [seeds/project-page.md](seeds/project-page.md), its **README link** line, and its folder's entry appended to `permissions.additionalDirectories` for **Folder access**, or the settings file's shape as a finding.
+- A taken page name is a finding with no write, as **Project registry** lists it; the run writes nothing for this project.
+- Otherwise each part missing is proposed, each in its own question with its draft: the **Page**, from [seeds/project-page.md](seeds/project-page.md), which `registry.sh page --print "<the path>"` prints; its **README link** line, whose diff is `sh "<this skill's folder>/scripts/registry-link.sh" --print <name> | diff -u projects/README.md -`; and its folder's entry appended to `permissions.additionalDirectories` for **Folder access**, or the settings file's shape as a finding.
   As in a full run, the link is written only when the page exists or its part was confirmed.
 - **Folder access** reads only this project's folder: pass `settings.sh dirs` the one `path` its page writes, and ignore every `extra:` line, which names another project's entry, the full run's to audit.
   The folder is held when the read prints no `missing:` line.
@@ -684,6 +664,16 @@ An empty `owner/repo`, or a `gh repo view` that fails, is the fourth refusal.
 The **summary**'s first line, in place of the tracker line, is `Project: <github> at <path>`, with the project's `github` and its `path` as its page writes it, such as `Project: acme/widgets at ~/<folder>`.
 Its table has one row per part: Project registry's **Page** and **README link**, and Settings' **Folder access**.
 The project's page agreeing with GitHub, and every other page and settings entry, are the full run's to audit: the summary leaves them out, and this mode proposes no change to them.
+
+**Write** each confirmed part in this order, each command printing what it did as **Project registry** and **Settings** say:
+
+```sh
+sh "<this skill's folder>/scripts/registry.sh" page "<the path>"
+sh "<this skill's folder>/scripts/registry-link.sh" <name>
+sh "<this skill's folder>/scripts/settings.sh" add-dir "<path>"
+```
+
+`<path>` is the facts' `path`.
 
 **The project's repo is read only.** This mode runs only `git -C <folder>` reads and `gh repo view` against it: it writes no file there and creates no label, since a project's own setup belongs to that project.
 
@@ -724,7 +714,13 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   gh pr create --fill
   ```
 
-  On a branch other than the default one, leave out the `git switch`.
+  On a branch other than the default one, leave out the `git switch`; this prints which, from the current branch and the repo's default one:
+
+  ```sh
+  branch=$(git branch --show-current)
+  default=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)
+  if [ -n "$branch" ] && [ "$branch" != "$default" ]; then echo "leave out the git switch: on $branch"; else echo "keep the git switch: on ${branch:-a detached HEAD}"; fi
+  ```
   In **Add-project mode**, the branch and message name the project, such as `git switch -c register-<page name>` and `git commit -m "Register <page name>"`.
 - **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked, say what each choice means and leave it to the user.
   This lists each untracked one, a folder on one line rather than file by file:
