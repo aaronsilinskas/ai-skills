@@ -9,18 +9,21 @@
 #   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
 #      a. No em-dash (U+2014) in any git-tracked file outside .claude/skills/,
 #         which holds Matt's installed copies that this repo doesn't own.
-#      b. Every skills/<bucket>/<skill>/SKILL.md has a `description:` that
-#         parses as a YAML scalar (quote it when it contains ": ").
+#      b. Every skill, each skills/<bucket>/<skill>/SKILL.md and each
+#         kaizen-only kaizen/skills/<skill>/SKILL.md, has a `description:`
+#         that parses as a YAML scalar (quote it when it contains ": ").
+#         Checks c to e cover the same skills.
 #      c. Every skill has agents/openai.yaml, and its
 #         `allow_implicit_invocation` matches `disable-model-invocation`:
 #         false for a user-invoked skill, absent or true otherwise.
 #      d. No user-invoked skill calls another user-invoked skill through the
-#         Skill tool. User-invoked names come from skills/ and from the
-#         upstream skills installed under .claude/skills/.
+#         Skill tool. User-invoked names come from skills/, kaizen/skills/
+#         and the upstream skills installed under .claude/skills/.
 #      e. Every skill's frontmatter `name:` equals its directory name.
 #   2. Wiring parity:
 #      a. Every skills/<bucket>/<skill> directory appears exactly once in a
 #         README bucket table, and the README lists no skill that isn't on disk.
+#         kaizen/skills/ gets no row: the README's tables list general skills.
 #      b. Every plugins/<plugin> has one .claude-plugin/marketplace.json entry,
 #         at the version its .claude-plugin/plugin.json gives, and one row in
 #         the README's plugin table; neither lists a plugin that isn't on disk.
@@ -146,7 +149,9 @@ def yaml_scalar_problem(value: str) -> Optional[str]:
         return 'contains " #" unquoted, which starts a comment; quote it'
     return None
 
-skills = sorted(os.path.dirname(p) for p in glob.glob("skills/*/*/SKILL.md"))
+# The general skills, and the kaizen-only skills that the general install skips.
+SKILL_FILES = glob.glob("skills/*/*/SKILL.md") + glob.glob("kaizen/skills/*/SKILL.md")
+skills = sorted(os.path.dirname(p) for p in SKILL_FILES)
 problems = []
 check = sys.argv[1]
 
@@ -179,7 +184,7 @@ elif check == "openai-yaml":
 
 elif check == "user-calls":
     user_names = set()
-    for path in glob.glob("skills/*/*/SKILL.md") + glob.glob(".claude/skills/*/SKILL.md"):
+    for path in SKILL_FILES + glob.glob(".claude/skills/*/SKILL.md"):
         fields = frontmatter(path)
         if user_invoked(fields):
             user_names.add(fields.get("name") or os.path.basename(os.path.dirname(path)))
