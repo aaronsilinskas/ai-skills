@@ -12,7 +12,7 @@ The terms (**home**, **home marker**, **hook entry**, **workflow labels**, **hom
 This is a prompt-driven skill, not a script: explore, present what you found, confirm with the user, then write.
 
 **Reruns.** Every write is idempotent: each section's in-step test is the state its own write leaves, and each write is skipped when the home already holds it.
-So a rerun straight after a full run reports every section **in step**, proposes nothing and ends with an empty **Written** list; a label that differs is still reported, as a report, never a proposal.
+So a rerun straight after a full run reports every section **in step**, proposes nothing and ends with an empty **Written** list.
 A rerun after a partial run, stopped partway or with parts declined, proposes only what is left, whichever path it takes: a run stopped before the marker write is still a new home, and one stopped after it is an audit, which runs the same sections.
 
 It builds on the output of `/setup-matt-pocock-skills`, which is user-invoked.
@@ -259,11 +259,13 @@ The section is in step when the config holds every seed entry and the git hook i
 
 ### Workflow labels
 
-The home's repo holds every workflow label, and `docs/agents/workflow-labels.md` lists them with the role each marks.
+The home's repo holds every workflow label, as its seed has it, and `docs/agents/workflow-labels.md` lists them with the role each marks.
 The label set is [seeds/workflow-labels.json](seeds/workflow-labels.json), a copy of kaizen's own set, the one `kaizen project labels` creates in a project's repo.
 `kaizen issue publish` refuses a label the repo lacks, so each workflow label the workflows apply must exist there.
 The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
 This section never touches `triage-labels.md`, which keeps its mapping of the triage roles.
+
+Two parts, each proposed and confirmed on its own: the **labels** and the **doc**.
 
 **Read.** Take the repo from `origin` with `gh repo view --json nameWithOwner -q .nameWithOwner`, then list its labels:
 
@@ -277,31 +279,45 @@ Compare each seed label with the label of the same name, colours lowercased:
 - **differs**: the colour or description is not the seed's;
 - **in step**: both match.
 
-The labels that come out missing are the **missing set**; record it, since the write works from it.
+Record the labels that come out missing, the **missing set**, and those that differ, the **differing set**, each with its current colour and description: the preview and the write work from them.
 
 Read `docs/agents/workflow-labels.md` and compare it with the seed, byte for byte.
 
-**Propose.**
+**Propose the labels.** The labels part is in step when both sets are empty.
+Otherwise ask one question whose preview holds a table like this one, then the commands:
 
-- For each label in the missing set, the command that creates it from the seed:
-  `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`.
-- Each label that differs, with its colour and description beside the seed's, as a report only.
-  Labels are shared by the whole repo, so the user edits these by hand if they want them changed.
-- The seed as `workflow-labels.md`'s content when the file is missing, or its diff against the file when they differ.
-  On an existing home that file is a frozen copy from kaizen's last sync, and the diff shows how it moves to the seed.
+| Label | Change | Current colour | Seed colour | Current description | Seed description |
+| ----- | ------ | -------------- | ----------- | ------------------- | ---------------- |
+| `idea` | create | | `c5def5` | | Idea captured to revisit later |
+| `spec` | update | `ededed` | `5319e7` | Spec | Published, grilled spec ready for to-tickets |
 
-Report the section **in step** when no label is missing and the file matches the seed; a label that differs is still reported, without asking.
+One row per label in the two sets, the creates first; a create's current cells stay empty.
+Below the table, each command as it will run:
 
-**Write.** After confirmation, run one create command per label in the missing set, built from that set and its seed entries, so the creates cover exactly the labels the Read step found missing.
-Never pass `--force` to `gh label create`: it edits a label already there.
-When a create fails, report it with gh's message and carry on with the rest.
+- for each label in the missing set, `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`;
+- for each label in the differing set, `gh label edit <name> -R <owner/repo> --color <color> --description "<description>"`, with the seed's colour and description.
 
-Then verify once: run the Read step's `gh label list` again and check that each label in the missing set is now there.
-Off a terminal `gh label create` prints nothing on success, so this list is the only sign the creates took; report a label still absent as a failed create.
+The differing labels get one yes/no, never a question per label: "Update these N labels to the seed's colour and description?"
+When the part has only creates, or only updates, the options are **Yes** (recommended) and **No**.
+When it has both, the options are **Create and update** (recommended), **Create only** and **Neither**, so the update stays its own yes/no.
+Labels are shared by the whole repo, so the table shows exactly what each update replaces.
+On a declined update, the end report notes it once, as one line naming the labels left as they are.
 
-Then write the file from the seed.
+**Propose the doc.** The doc part is in step when the file matches the seed.
+Otherwise ask its own question, whose preview holds the seed as the file's content when it is missing, or its diff against the file when they differ.
+On an existing home that file is a frozen copy from kaizen's last sync, and the diff shows how it moves to the seed.
 
-Done when every seed label exists in the repo, as the verifying list shows, `docs/agents/workflow-labels.md` matches its seed, and each label that differs has been reported.
+**Write the labels.** After confirmation, run one create command per label in the missing set and, when the updates were confirmed, one edit command per label in the differing set, each built from its set and the seed, so the commands cover exactly the labels the Read step found.
+Never pass `--force` to `gh label create`: an existing label changes only through a confirmed `gh label edit`.
+When a command fails, report it with gh's message and carry on with the rest.
+
+Then verify with exactly one more run of the Read step's `gh label list`, after every create and edit, and read its output directly.
+Check that each created label is now there, and that each updated label now has the seed's colour and description.
+Off a terminal `gh label create` and `gh label edit` print nothing on success, so this list is the only sign they took; report a label it shows wrong as a failed command.
+
+**Write the doc.** After confirmation, write the file from the seed.
+
+Done when every seed label exists in the repo, each differing label is updated or its update declined, as the one verifying list shows, and `docs/agents/workflow-labels.md` matches its seed or its part was declined.
 
 ### Doc pointers and overlay
 
@@ -431,7 +447,7 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 
 - **Written**: each file created or changed, and each command run, such as a `gh label create` or `pre-commit install`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; labels are part of **Workflow labels**, never an entry of their own.
-- **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a label whose colour or description differs, a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `code_paths` key, its `check` key when the page has none (with the check candidates found, or `check: none` when there were none), a `kaizen project add` command for each project to register, and each leak finding or refusal left.
+- **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `code_paths` key, its `check` key when the page has none (with the check candidates found, or `check: none` when there were none), a `kaizen project add` command for each project to register, and each leak finding or refusal left.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
