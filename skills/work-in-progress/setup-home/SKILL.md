@@ -450,7 +450,7 @@ A pass prints on stdout and a refusal on stderr, and both end with a `kaizen: ex
 - Any other refusal, such as a registry page kaizen can't parse: show it with the fix it names, propose no write, and list it in the end report as left for the user.
 
 **Propose.** Put each finding to the user in plain words, one question per finding: what the text is, the file and line it sits on, why it points outside the home, and the fix you recommend, first, with the alternatives beside it.
-Name the fix by what it does to the file, such as "replace `~/work/other` with `~/<dir>`", rather than by the rule or the table below, which are for choosing it.
+Name the fix by what it does to the file, such as "replace `<a folder outside this home>` with `~/<dir>`", rather than by the rule or the table below, which are for choosing it.
 Read the line around the match before choosing.
 
 | Fix | When it fits | What it writes |
