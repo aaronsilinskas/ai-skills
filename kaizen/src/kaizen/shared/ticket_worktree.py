@@ -10,7 +10,6 @@ from kaizen.shared.branch import (
     parse_ticket_branch,
     remote_default_branch,
 )
-from kaizen.shared.comment_only import FileChange
 from kaizen.shared.common import RefusalError, Runner, run_or_refuse
 from kaizen.shared.registry import (
     Project,
@@ -140,34 +139,6 @@ def changed_paths(ticket: TicketWorktree, run: Runner) -> list[str]:
         ["git", "-C", str(ticket.path), "diff", "--name-only", "--no-renames", f"{base}...HEAD"]
     )
     return changed.splitlines()
-
-
-def file_changes(ticket: TicketWorktree, run: Runner) -> list[FileChange]:
-    """Each file the ticket's diff against the default branch changes, with its source at the
-    merge base and at ``HEAD``. Renames count as a deletion and an addition, as in
-    ``changed_paths``; refuses a file git cannot show."""
-    worktree = str(ticket.path)
-    upstream = f"origin/{ticket.default_branch}"
-    statuses = run(
-        ["git", "-C", worktree, "diff", "--name-status", "--no-renames", f"{upstream}...HEAD"]
-    )
-    base = run(["git", "-C", worktree, "merge-base", upstream, "HEAD"]).strip()
-
-    def source(ref: str, path: str) -> str:
-        return run_or_refuse(
-            ["git", "-C", worktree, "show", f"{ref}:{path}"],
-            run,
-            f"could not read {path} at {ref}",
-            "check the worktree's git objects, then ship again",
-        )
-
-    changes = []
-    for line in statuses.splitlines():
-        status, _, path = line.partition("\t")
-        old = None if status == "A" else source(base, path)
-        new = None if status == "D" else source("HEAD", path)
-        changes.append(FileChange(path, old, new))
-    return changes
 
 
 def refuse_code_changes(ticket: TicketWorktree, changed: list[str]) -> None:

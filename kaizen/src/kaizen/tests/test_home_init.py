@@ -197,12 +197,14 @@ def test_the_commented_pr_footer_line_uncommented_sets_the_default_footer(tmp_pa
     assert find_home(root, {}).pr_footer == FOOTER
 
 
-def test_the_marker_names_the_comment_only_switch_and_its_default(tmp_path):
+def test_the_marker_leaves_out_the_dropped_comment_only_switch(tmp_path):
     root = _repo(tmp_path)
 
     _init(tmp_path, root)
 
-    assert "# auto_merge_comment_only = true\n" in (root / "kaizen.toml").read_text()
+    marker = (root / "kaizen.toml").read_text()
+    assert "auto_merge_comment_only" not in marker
+    assert "comment-only" not in marker
 
 
 def test_the_marker_says_its_own_path_may_be_widened_to_a_parent_folder(tmp_path):

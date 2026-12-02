@@ -76,6 +76,9 @@ Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or 
 
 `kaizen spec start <N>` pushes a spec's integration branch, `spec-<N>`, to `origin` at once.
 
+`kaizen ticket start <project> <issue> --spec <N>` warns about each open blocker not yet integrated into `spec-<N>`, naming it, and starts the ticket anyway.
+`kaizen spec status <N>` leaves such a ticket off its frontier.
+
 `kaizen ticket diff <worktree> --base` prints the commit to review a ticket from: the merge base of its base branch and `HEAD`, a SHA that stays put while other tickets integrate.
 
 ### A home's CI

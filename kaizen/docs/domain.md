@@ -54,8 +54,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/pr.py`: the GitHub PR steps the ship and finish commands share.
 - `shared/worktree.py`: worktree listing, adding a **ticket worktree**, the **scratch worktree** a command adds and removes in one run, and the guard against removing a worktree the pre-commit hook runs from.
 - `shared/command.py`: runs a project's shell command and maps the ticket's and base's outcomes to one of `kaizen ticket compare`'s verdicts.
-- `shared/python_comments.py`: the one reader of a Python source's comments, for the comment hooks and the comment-only check.
-- `shared/comment_only.py`: the check that a change only deletes or shrinks Python comments and docstrings, which lets `ticket ship` auto-merge a comment-only ticket.
+- `shared/python_comments.py`: the one reader of a Python source's comments, for the comment hooks.
 
 ## Command groups
 
@@ -65,6 +64,7 @@ One module per command; each group's `--help` lists them.
   `ticket/common.py` holds the group's gh queries and its refusal of a closed issue.
 - `spec/`: publish a spec, and start, integrate, ship, finish or report the status of its integration branch.
   `spec/common.py` reads a spec's sub-issues and each ticket's blockers.
+  An open blocker not yet integrated keeps a ticket off `spec status`'s frontier, and `ticket start --spec` warns about it but starts the ticket.
 - `project/`: `project add`, which registers a project with the home, `project leak-check`, and `project labels`.
 - `issue/`: `issue show`, `issue link` and `issue publish`, built on the issue graph.
 - `pr/`: `pr wait`, which waits for a PR's checks and exits by their outcome.

@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import NamedTuple
 
 from kaizen.shared.command_records import HomeCommand
-from kaizen.shared.comment_only import comment_only_problems
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, push_rejected
 from kaizen.shared.home import Home
 from kaizen.shared.leak import leak_check
@@ -27,7 +26,6 @@ from kaizen.shared.registry import Project
 from kaizen.shared.ticket_worktree import (
     TicketWorktree,
     changed_paths,
-    file_changes,
     refuse_code_changes,
     refuse_nothing_ahead,
     refuse_spec_ticket,
@@ -62,10 +60,9 @@ def ship(
     """Push the ticket branch, then open its PR or update the open one; every check runs first.
 
     A docs change (no issue) gets no ``Closes`` line, and is refused if it touches code. Its PR
-    gets auto-merge when every path it changes is under the project's ``auto_merge_paths``.
-    A ticket closing an issue gets it when the home's and the project's ``auto_merge_comment_only``
-    are both on and the change is comment-only (``kaizen.shared.comment_only``). Where a ship could
-    have enabled auto-merge but does not, it turns auto-merge off on the open PR.
+    gets auto-merge when every path it changes is under the project's ``auto_merge_paths``;
+    when it no longer qualifies, ship turns auto-merge off on its open PR. A ticket closing an
+    issue never gets auto-merge.
     """
     text = read_body(body_file)
     ticket = resolve_ticket_worktree(worktree, run, home.registry)
@@ -93,10 +90,10 @@ def ship(
     else:
         open_issue_title(project.github, issue, run)
         say(f"issue #{issue} is open")
-        auto_merge = _comment_only_auto_merge(ticket, home, run)
+        auto_merge = _AutoMerge(False, "no auto-merge: a ticket closing an issue waits for review")
     reusable = open_pr(project.github, branch, run)
     stale = (
-        (issue is None or project.auto_merge_comment_only)
+        issue is None
         and reusable is not None
         and not auto_merge.enabled
         and auto_merge_on(reusable, run)
@@ -155,13 +152,9 @@ def add_parser(subparsers: Subparsers) -> None:
             "'Closes' line, and "
             "is refused when its diff against the default branch touches the project's "
             "code_paths. When every path in a docs change is under the project's "
-            "auto_merge_paths, enables auto-merge on its PR (gh pr merge --auto --merge). "
-            "A ticket closing an issue gets auto-merge when the project sets "
-            "auto_merge_comment_only, the home's marker does not set it to false, and every "
-            "changed file is an existing Python file whose "
-            "code (its syntax tree without docstrings) is unchanged, with the comment and "
-            "docstring text across the change no longer than before. When such a ticket no "
-            "longer qualifies, ship turns auto-merge off on its open PR. Prints whether "
+            "auto_merge_paths, enables auto-merge on its PR (gh pr merge --auto --merge); when "
+            "such a change no longer qualifies, ship turns auto-merge off on its open PR. A "
+            "ticket closing an issue never gets auto-merge. Prints whether "
             "auto-merge is on and why, and the PR URL. Refuses a spec's "
             "ticket worktree (spec-<N>-fix-<issue>-<slug>), which `kaizen spec integrate` takes."
         ),
@@ -191,23 +184,6 @@ def _auto_merge(project: Project, changed: list[str]) -> _AutoMerge:
         listed = ", ".join(outside)
         return _AutoMerge(False, f"no auto-merge: outside auto_merge_paths ({entries}): {listed}")
     return _AutoMerge(True, f"auto-merge: every changed path is under auto_merge_paths ({entries})")
-
-
-def _comment_only_auto_merge(ticket: TicketWorktree, home: Home, run: Runner) -> _AutoMerge:
-    """Whether a ticket closing an issue gets auto-merge, and the line saying why."""
-    if not home.auto_merge_comment_only:
-        return _AutoMerge(False, "no auto-merge: the home turns the comment-only check off")
-    if not ticket.project.auto_merge_comment_only:
-        return _AutoMerge(False, "no auto-merge: a ticket closing an issue waits for review")
-    changes = file_changes(ticket, run)
-    if not changes:
-        return _AutoMerge(False, "no auto-merge: the diff changes no path")
-    problems = comment_only_problems(changes)
-    if problems:
-        return _AutoMerge(False, "no auto-merge: not comment-only: " + "; ".join(problems))
-    return _AutoMerge(
-        True, "auto-merge: the change only deletes or shrinks comments and docstrings"
-    )
 
 
 def _push(ticket: TicketWorktree, run: Runner) -> None:
