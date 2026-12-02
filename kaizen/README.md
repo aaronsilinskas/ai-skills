@@ -46,6 +46,18 @@ Run it again without `--dry-run` to make the home; it ends with a checklist of t
 Register each project the home works on from its main checkout with `kaizen project add <name>`.
 It detects what it can, such as the GitHub repo from `origin`, asks for the rest when run in a terminal, and has a flag for every field, so an agent can run it without prompts.
 
+## The workflow skill
+
+`kaizen-workflows` is a sidecar skill: it carries a home's rules for running Matt Pocock's workflow skills (`to-spec`, `to-tickets`, `implement`, `implement-spec`, `triage` and `to-idea`) without editing them.
+It is work in progress, still being vetted, and its rules may change.
+`npx skills add aaronsilinskas/ai-skills` leaves it out, so install it by URL from the home's root:
+
+```sh
+npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skills/kaizen-workflows
+```
+
+`npx skills update` updates it from the same URL.
+
 ## Upgrade
 
 Install without a version pin.
