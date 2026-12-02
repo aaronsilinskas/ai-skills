@@ -39,6 +39,14 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | --- | --- | --- |
 | [air-quality-data](skills/misc/air-quality-data/SKILL.md) | You or model | Fetches and compares live AQI and pollutant readings (PM2.5, PM10) from EPA AirNow, PurpleAir, IQAir and OpenAQ through bundled scripts. |
 
+### Work in progress
+
+These skills are still being vetted, and their behaviour may change.
+
+| Skill | Invoked by | What it does |
+| --- | --- | --- |
+| [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
+
 ## Install options
 
 - **Keep it current** by running the same two `npx skills add` commands again, in the same order. `npx skills update` also works, because each skill updates from the source it came from.
