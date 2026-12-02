@@ -110,25 +110,35 @@ Each section reads, proposes and writes only its own files, after confirmation.
 Check every prerequisite before any other section, then report all the missing ones together.
 The check tests presence only: it never reads a version, a lock file or a lock hash, so an upstream update or the install layout never fails it.
 
+This skill never installs a skill.
+How a home installs its skills is the home's choice: project or user scope, copied or linked, vendored with a lock file, or a plugin.
+An install by this skill would make that choice for the home, so it reports each missing skill with a command the user runs, or adapts to the home's own method.
+
 | Prerequisite | Present when | Fix when missing |
 | --- | --- | --- |
 | `kaizen` | `command -v kaizen` finds it | `uv tool install kaizen-kit` |
-| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills` |
+| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills`, after installing it when the session doesn't list it: `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/setup-matt-pocock-skills` |
 | A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
-| Each skill on the seed list | `<skill>` is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The fix the seed list gives for that skill |
+| Each skill on the seed list | The session already lists it among its skills, however it was installed, a plugin's skill (`<plugin>:<skill>`) included; otherwise `<skill>` is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The install command the seed list gives for that skill |
 
-The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill the home needs, with its install command.
-It starts with `kaizen-workflows` and `to-idea`, and the user grows it by adding rows; the check reads the names from it.
+The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill the home needs, with its source and install command.
+It holds `kaizen-workflows`, the workflow skills it refines (`to-spec`, `to-tickets`, `implement`, `implement-spec`, `triage` and `grill-with-docs`) and `to-idea`; the user grows it by adding rows, and the check reads the names from it.
 
-Run this from the root, with `seeds` set to the absolute path of this skill's `seeds/` folder; it prints one line per missing prerequisite:
+Run this from the root, with `seeds` set to the absolute path of this skill's `seeds/` folder; it prints one line per missing prerequisite, and one line for all the missing output of `/setup-matt-pocock-skills`:
 
 ```sh
 seeds=<this skill's seeds/ folder>
 command -v kaizen >/dev/null || echo "missing: kaizen on the PATH"
-grep -qs '^## Agent skills' AGENTS.md CLAUDE.md || echo "missing: the ## Agent skills block"
-for f in issue-tracker triage-labels domain; do
-  [ -f "docs/agents/$f.md" ] || echo "missing: docs/agents/$f.md"
+block=
+for f in AGENTS.md CLAUDE.md; do
+  [ -f "$f" ] && grep -q '^## Agent skills' "$f" && block=1
 done
+mp=
+[ -n "$block" ] || mp="the ## Agent skills block"
+for f in issue-tracker triage-labels domain; do
+  [ -f "docs/agents/$f.md" ] || mp="${mp:+$mp, }docs/agents/$f.md"
+done
+[ -z "$mp" ] || echo "missing, from /setup-matt-pocock-skills: $mp"
 url=$(git remote get-url origin 2>/dev/null)
 repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//')
 if [ -z "$url" ]; then
@@ -146,7 +156,14 @@ sed -nE 's/^\| `([^`]+)` \|.*/\1/p' "$seeds/prerequisite-skills.md" | while read
 done
 ```
 
-When anything is missing, list every missing prerequisite with its fix from the table, in one message.
+A `missing skill:` line names a skill the folder check didn't find; drop each one whose skill the session already lists.
+
+When anything is missing, list every missing prerequisite in one message, one row per distinct fix:
+
+- the output of `/setup-matt-pocock-skills` is one row, naming each missing file and the block;
+- each missing skill is its own row, with its name, its source and its install command from the seed list in a code block the user can copy.
+
+Close with an ask that names each missing skill, such as "Install `to-spec` and `kaizen-workflows`, then run `/setup-matt-pocock-skills`".
 Then stop: run no other section and write nothing, and tell the user to run this skill again once the fixes are in.
 
 Done when nothing is missing, or the user has the full list of what is missing and its fixes and the run has stopped.
