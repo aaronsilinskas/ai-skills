@@ -14,7 +14,8 @@ A user may run several homes whose work must not mix.
 _Avoid_: workspace, hub
 
 **Home marker**:
-The file at a home's root, `kaizen.toml`, that declares it a home and holds its facts for kaizen: where its project registry is, what its leak check treats as its own or allowed, and its home settings.
+The file at a home's root, `kaizen.toml`, that declares it a home and holds its facts for kaizen: what its leak check treats as its own or allowed, and its home settings.
+Its project registry is always the `projects/` folder beside it.
 _Avoid_: config file, kaizen config
 
 **Project**:
@@ -26,7 +27,7 @@ The machine-readable facts about each project (where it lives, its GitHub repo, 
 _Avoid_: project config, project list
 
 **Workflow labels**:
-The GitHub labels the workflows and skills apply to issues (the triage roles, `idea`, `spec` and the `wayfinder:*` labels), which every project's repo holds with the colour and description its home sets.
+The GitHub labels the workflows and skills apply to issues (the triage roles, `idea`, `spec` and the `wayfinder:*` labels), which every project's repo holds with the colour and description kaizen sets.
 GitHub's default labels and Dependabot's are not among them.
 _Avoid_: triage labels (for the whole set), standard labels
 
@@ -69,7 +70,7 @@ _Avoid_: agent worktree, scratch worktree (that is a command's temporary worktre
 
 **Base**:
 The branch a ticket is built on and compared against: its spec's integration branch, or else the project's remote default branch.
-`kaizen ticket compare` runs against its tip, and `kaizen ticket diff --base` prints its merge base with the ticket, the commit to review from, which stays put while the base moves on.
+`kaizen ticket diff --base` prints its merge base with the ticket, the commit to review from, which stays put while the base moves on.
 _Avoid_: upstream, parent branch, target branch
 
 **Docs change**:
@@ -79,7 +80,7 @@ _Avoid_: docs ticket, issue-less ticket, docs PR
 
 **Integration branch**:
 The branch that collects every ticket of one spec, so that a single PR merges the whole spec into the project's default branch.
-It lives on `origin`, except that a spec started with `kaizen spec start --local` keeps it as a local branch until its first integration pushes it.
+It lives on `origin`.
 _Avoid_: feature branch, spec branch
 
 **Integrate**:
@@ -88,7 +89,7 @@ The ticket's branch is never pushed; only the integration branch is.
 _Avoid_: land, merge in
 
 **Scratch worktree**:
-A temporary worktree that one command creates and removes in the same run, such as the one an integration happens in, or the one holding a ticket's base for a comparison.
+A temporary worktree that one command creates and removes in the same run, such as the one an integration happens in.
 Nobody edits it by hand.
 _Avoid_: merge worktree, integration worktree, base worktree
 
@@ -131,7 +132,7 @@ _Avoid_: hook config (that is the whole file), hook manifest
 
 **Synced version**:
 The kaizen release a home was last synced with, recorded in its home marker by `kaizen home sync` and `kaizen home init`.
-Every command compares it with the running release, and the synced files show it in the home's CI step.
+Every command refuses to run on a release older than it, since the home's synced files may describe commands that release lacks.
 _Avoid_: pin, home version
 
 **Local build**:

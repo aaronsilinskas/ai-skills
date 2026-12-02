@@ -1,5 +1,7 @@
 # kaizen's version comes from the global install, not a per-home pin
 
+_The warning to run `kaizen home sync` on a newer install is superseded by ADR 0005; the refusal of an older install stands._
+
 kaizen is installed once per machine, and every home runs that install as bare `kaizen`.
 A home records only its **synced version**, the release it was last synced with.
 Each command compares the two.
