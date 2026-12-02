@@ -94,7 +94,62 @@ Stub: the prerequisite check fills this section.
 
 ### Home marker and settings
 
-Stub: the home marker, settings entries and `.gitignore` fill this section.
+Three parts, each proposed and confirmed on its own: the settings entries, the `.gitignore` line and, on a new home, the home marker.
+A part the home already holds is in step and proposes nothing, so a rerun after this section's writes proposes nothing for it.
+
+The **home path** is the root as a home writes it into its own files: `~/<path from your user directory>` when the root is under `$HOME`, so it holds no user name, and absolute otherwise.
+Compute it from `git rev-parse --show-toplevel` and `$HOME`.
+The home's **GitHub repo** is the `owner/repo` that `git remote get-url origin` names, in SSH or HTTPS form, without `.git`.
+Never print that URL itself: an HTTPS remote can carry a token.
+
+#### Settings entries
+
+`.claude/settings.json` holds three entries of this skill's:
+
+- `env.KAIZEN_HOME` set to the home path, so sessions started in the home find it;
+- the git stash deny rule, `"Bash(git stash*)"` and `"Bash(git -C * stash*)"` in `permissions.deny`, since every worktree of a repo shares one stash;
+- `permissions.additionalDirectories` holding exactly the registered projects' directories: the `path:` in the frontmatter of each page in `projects/` (its `README.md` aside), except the page whose path is the home's root.
+  On a new home with no `projects/` folder, that set is empty.
+
+Compare each entry with the file, and propose only what is missing or wrong:
+
+- `KAIZEN_HOME` absent: add it.
+  Set to the home's root in another form, such as absolute: propose the home path in its place.
+  Set to any other root: propose the home path in its place, without printing the old value, which may be another home's root.
+- A deny entry absent: append it after the entries already there.
+- A registered directory absent from `additionalDirectories`: append it, from `~` when it is under `$HOME`.
+  An entry naming no registered project: propose removing it, one line each, since the user may decline any of them.
+  An entry naming a registered directory in another form, such as absolute for a `~` path, matches it and stays.
+
+Show the proposal as a diff of the file, or its whole content when the file is absent.
+On confirmation, edit the file in place: change only those entries, and keep every other key and entry, in order.
+When the file is absent, create it with two-space JSON indent and a trailing newline.
+A file that is not a JSON object, or whose `env` or `permissions` is not an object, or whose `deny` or `additionalDirectories` is not a list, is a finding: say which, propose no edit, and list it in the end report as left for the user.
+
+Done when the file holds all three entries, or the user declined what it lacks.
+
+#### `.gitignore`
+
+The ticket worktrees folder is `.claude/worktrees/`.
+`.gitignore` ignores it when a line, its leading and trailing `/` and whitespace stripped, is `.claude/worktrees`; then this part is in step.
+Otherwise propose appending `.claude/worktrees/` on its own line, after a newline if the file lacks a final one, or creating `.gitignore` with that one line.
+
+#### Home marker
+
+On a new home, propose `kaizen.toml` at the root from [seeds/home-marker.toml](seeds/home-marker.toml), with `<owner>/<repo>` replaced by the home's GitHub repo and `<home path>` by the home path, and `allow` left empty.
+Show the filled file in full.
+On an audit the marker exists: this part proposes nothing.
+
+Write the marker after this section's other writes, so a run stopped partway leaves no marker and a rerun still takes the new-home path.
+
+After writing it, run `kaizen project leak-check` from the root, which reads the marker before anything else.
+
+- A refusal naming `kaizen.toml` is a finding: the marker is not well formed.
+  Show the refusal and propose the fix it names.
+- Any other result means the marker parsed.
+  A refusal about the `projects/` folder, or about the home not being a registered project, belongs to the registry, which this section does not write; leave it to the **Leak check** section and the end report.
+
+Done when the marker exists and its leak check shows no refusal naming `kaizen.toml`, or the user declined the marker.
 
 ### Hook entries
 
