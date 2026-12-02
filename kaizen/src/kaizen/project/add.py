@@ -191,13 +191,6 @@ FIELDS = (
         default=lambda path: "",
     ),
     Field(
-        "auto_merge_comment_only",
-        "--auto-merge-comment-only or --no-auto-merge-comment-only",
-        "true/false",
-        _bool_problem,
-        default=lambda path: "false",
-    ),
-    Field(
         "worktree_links",
         "--worktree-links",
         "comma-separated paths",
@@ -485,11 +478,6 @@ def add_parser(subparsers: Subparsers) -> None:
         "--private", dest="public", action="store_const", const="false", help="it is private"
     )
     parser.add_argument(
-        "--auto-merge-comment-only",
-        action=argparse.BooleanOptionalAction,
-        help=_SUMMARY["auto_merge_comment_only"],
-    )
-    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="print the page, the README change and the settings change; write nothing",
@@ -499,8 +487,6 @@ def add_parser(subparsers: Subparsers) -> None:
 
 def _given(args: argparse.Namespace) -> dict[str, str]:
     given = {field.key: getattr(args, field.key) for field in FIELDS}
-    if args.auto_merge_comment_only is not None:
-        given["auto_merge_comment_only"] = str(args.auto_merge_comment_only).lower()
     return {key: value for key, value in given.items() if value is not None}
 
 

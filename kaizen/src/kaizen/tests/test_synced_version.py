@@ -115,23 +115,6 @@ def test_sync_prints_the_version_it_records(tmp_path, capsys):
     assert f"recorded synced version 1.3.0 in {MARKER}\n" in out
 
 
-def test_the_synced_doc_shows_the_homes_ci_step_with_the_recorded_version(tmp_path):
-    home = _synced(tmp_path, "4.5.6")
-
-    workflows = (home / "docs/agents/workflows.md").read_text()
-
-    step = "`uvx --refresh-package kaizen-kit --from kaizen-kit==4.5.6 kaizen home sync --check`"
-    assert step in workflows
-
-
-def test_the_synced_doc_names_the_upgrade_that_moves_a_pinned_install(tmp_path):
-    home = _synced(tmp_path, "4.5.6")
-
-    workflows = (home / "docs/agents/workflows.md").read_text()
-
-    assert "an older one refuses until `uv tool install kaizen-kit@latest` runs" in workflows
-
-
 def test_sync_refuses_to_record_a_running_version_that_is_not_x_y_z(tmp_path, capsys):
     home = _synced(tmp_path, "1.2.3")
     before = _marker(home)
@@ -157,17 +140,14 @@ def test_a_command_in_a_home_synced_by_the_running_version_does_not_warn(tmp_pat
     assert _warnings(capsys.readouterr().err) == []
 
 
-def test_a_newer_install_warns_once_naming_both_versions_and_runs_the_command(tmp_path, capsys):
+def test_a_newer_install_runs_the_command_without_a_warning(tmp_path, capsys):
     home = _synced(tmp_path, "1.2.3")
     capsys.readouterr()
 
     assert _kaizen(home, "home", "sync", "--check", version="1.10.0") == 0
 
     captured = capsys.readouterr()
-    assert _warnings(captured.err) == [
-        "warning: kaizen 1.10.0 is newer than this home's synced version 1.2.3:"
-        " run `kaizen home sync`"
-    ]
+    assert _warnings(captured.err) == []
     assert "in step" in captured.out
 
 
@@ -196,7 +176,7 @@ def test_sync_refuses_on_an_older_install_and_writes_nothing(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("recorded", [None, "1.0.0"])
-def test_sync_itself_does_not_warn_to_run_sync(tmp_path, capsys, recorded):
+def test_sync_on_a_newer_install_or_unversioned_home_does_not_warn(tmp_path, capsys, recorded):
     home = _home(tmp_path, recorded)
 
     assert _kaizen(home, "home", "sync", version="1.2.3") == 0
@@ -204,14 +184,15 @@ def test_sync_itself_does_not_warn_to_run_sync(tmp_path, capsys, recorded):
     assert _warnings(capsys.readouterr().err) == []
 
 
-def test_a_home_with_no_recorded_version_warns_to_sync(tmp_path, capsys):
-    home = _home(tmp_path, None)
+@pytest.mark.parametrize("recorded", [None, "1.0.0"], ids=["no-version", "newer-install"])
+def test_an_ordinary_command_on_a_newer_install_or_unversioned_home_does_not_warn(
+    tmp_path, capsys, recorded
+):
+    home = _home(tmp_path, recorded)
 
     _kaizen(home, "spec", "status", "7")
 
-    assert _warnings(capsys.readouterr().err) == [
-        f"warning: this home's {MARKER} records no synced version: run `kaizen home sync`"
-    ]
+    assert _warnings(capsys.readouterr().err) == []
 
 
 @pytest.mark.parametrize("running", ["1.2.3.dev0", "1.2", "local"])
@@ -352,9 +333,7 @@ def test_a_local_build_dry_run_prints_each_diff_and_writes_nothing(tmp_path, cap
     assert _tree(home) == before
 
 
-def test_a_local_build_dry_run_renders_for_the_recorded_version_so_only_templates_differ(
-    tmp_path, capsys
-):
+def test_a_local_build_dry_run_of_unchanged_templates_reports_nothing_changed(tmp_path, capsys):
     home = _synced(tmp_path, "1.2.3")
     capsys.readouterr()
 

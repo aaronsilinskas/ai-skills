@@ -12,8 +12,6 @@ from kaizen.shared.common import RefusalError
 from kaizen.shared.home import Home
 from kaizen.spec.publish import publish, split_spec
 from kaizen.tests.ticket_shell import (
-    FOOTER,
-    HOME_FOOTER,
     RELAY,
     TILDE,
     cli_home,
@@ -247,20 +245,17 @@ def _publish_in_home(tmp_path: Path, settings: str) -> str:
     return pr[pr.index("--body") + 1]
 
 
-def test_a_marker_without_pr_footer_ends_the_domain_docs_pr_body_with_the_default_footer(
-    tmp_path,
-):
-    assert _publish_in_home(tmp_path, "") == f"{DOCS_PR_BODY}\n{FOOTER}\n"
+def test_the_domain_docs_pr_body_has_no_footer(tmp_path):
+    assert _publish_in_home(tmp_path, "") == DOCS_PR_BODY
 
 
-def test_the_homes_footer_ends_the_domain_docs_pr_body(tmp_path):
-    body = _publish_in_home(tmp_path, f'pr_footer = "{HOME_FOOTER}"\n')
-
-    assert body == f"{DOCS_PR_BODY}\n{HOME_FOOTER}\n"
-
-
-def test_an_empty_footer_leaves_the_domain_docs_pr_body_without_a_footer_line(tmp_path):
-    assert _publish_in_home(tmp_path, 'pr_footer = ""\n') == DOCS_PR_BODY
+@pytest.mark.parametrize(
+    "setting",
+    ['pr_footer = "Opened by a bot"\n', 'pr_footer = ""\n', "pr_footer = 3\n"],
+    ids=["a footer", "empty", "not a string"],
+)
+def test_a_marker_still_setting_pr_footer_publishes_without_adding_it(tmp_path, setting):
+    assert _publish_in_home(tmp_path, setting) == DOCS_PR_BODY
 
 
 ONE_CONTEXT_MAP = "# Glossary Map\n\n## Contexts\n\n- [Ctx](./ctx/GLOSSARY.md): a context\n"

@@ -1,7 +1,6 @@
 """Tests for home discovery: ``find_home`` over fixture homes built in ``tmp_path``."""
 
 import pwd
-import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,10 +8,9 @@ import pytest
 
 from kaizen.shared.common import RefusalError
 from kaizen.shared.home import find_home, fresh_home, fresh_marker
-from kaizen.shared.labels import Label
 from kaizen.shared.version import Version
 
-MARKER_TEXT = 'registry = "projects"\n[leak]\nown = ["acme/home", "/fixture/acme"]\n'
+MARKER_TEXT = '[leak]\nown = ["acme/home", "/fixture/acme"]\n'
 
 
 def _home(root: Path, marker: str = MARKER_TEXT, name: str = "kaizen.toml") -> Path:
@@ -32,6 +30,26 @@ def test_a_marker_at_the_start_directory_is_the_home(tmp_path):
     assert (home.leak_allow_paths, home.leak_allow_repos) == ((), ())
 
 
+@pytest.mark.parametrize(
+    "registry",
+    ['registry = "projects"\n', 'registry = "elsewhere"\n', "registry = 3\n", 'registry = ""\n'],
+    ids=["projects", "another folder", "not a string", "empty"],
+)
+def test_a_marker_setting_registry_to_any_value_finds_the_registry_in_projects(tmp_path, registry):
+    root = _home(tmp_path / "home", registry + MARKER_TEXT)
+
+    assert find_home(root, {}).registry == root.resolve() / "projects"
+
+
+def test_a_home_without_a_projects_folder_is_refused_naming_it(tmp_path):
+    root = tmp_path / "home"
+    root.mkdir()
+    (root / "kaizen.toml").write_text(MARKER_TEXT)
+
+    with pytest.raises(RefusalError, match=r"registry folder(.|\n)*projects(.|\n)*fix:"):
+        find_home(root, {})
+
+
 def test_the_leak_allowlist_holds_the_paths_and_repos_the_marker_allows(tmp_path):
     tilde_path = "~" + "/tool-settings"
     marker = MARKER_TEXT + f'allow = ["{tilde_path}", "/opt/tool", "acme/archived"]\n'
@@ -42,14 +60,11 @@ def test_the_leak_allowlist_holds_the_paths_and_repos_the_marker_allows(tmp_path
     assert home.leak_allow_repos == ("acme/archived",)
 
 
-def test_an_unset_comment_only_switch_leaves_the_comment_only_check_on(tmp_path):
-    assert find_home(_home(tmp_path), {}).auto_merge_comment_only is True
+@pytest.mark.parametrize("value", ["true", "false", '"no"'])
+def test_a_marker_setting_the_dropped_comment_only_switch_is_accepted(tmp_path, value):
+    root = _home(tmp_path, f"auto_merge_comment_only = {value}\n" + MARKER_TEXT)
 
-
-def test_the_marker_turns_the_comment_only_check_off(tmp_path):
-    root = _home(tmp_path, "auto_merge_comment_only = false\n" + MARKER_TEXT)
-
-    assert find_home(root, {}).auto_merge_comment_only is False
+    assert find_home(root, {}).root == root.resolve()
 
 
 def test_the_marker_is_found_from_a_subdirectory(tmp_path):
@@ -120,35 +135,24 @@ def test_kaizen_home_naming_a_directory_without_a_marker_is_refused(tmp_path):
 @pytest.mark.parametrize(
     ("marker", "reason"),
     [
-        ("registry = \n", "is not valid TOML"),
-        ("[leak]\nown = []\n", "missing 'registry'"),
-        ('registry = "projects"\n', "missing 'leak.own'"),
-        ("registry = 3\n[leak]\nown = []\n", "'registry' must be a string"),
-        ('registry = "projects"\nleak = 1\n', "'leak' must be a table"),
-        ('registry = "projects"\n[leak]\nown = "x"\n', "'leak.own' must be a list"),
-        ('registry = "projects"\n[leak]\nown = [""]\n', "'leak.own' must be a list"),
-        ('registry = "nope"\n[leak]\nown = []\n', "registry folder"),
-        ('registry = "projects"\n[leak]\nown = []\nallow = "x"\n', "'leak.allow'"),
-        ('registry = "projects"\n[leak]\nown = []\nallow = ["x"]\n', "'leak.allow'"),
-        ('registry = "projects"\n[leak]\nown = []\nallow = ["/"]\n', "holds the home"),
-        (
-            'auto_merge_comment_only = "no"\nregistry = "projects"\n[leak]\nown = []\n',
-            "'auto_merge_comment_only' must be true or false",
-        ),
+        ("leak = \n", "is not valid TOML"),
+        ("", "missing 'leak.own'"),
+        ("leak = 1\n", "'leak' must be a table"),
+        ('[leak]\nown = "x"\n', "'leak.own' must be a list"),
+        ('[leak]\nown = [""]\n', "'leak.own' must be a list"),
+        ('[leak]\nown = []\nallow = "x"\n', "'leak.allow'"),
+        ('[leak]\nown = []\nallow = ["x"]\n', "'leak.allow'"),
+        ('[leak]\nown = []\nallow = ["/"]\n', "holds the home"),
     ],
     ids=[
         "bad toml",
-        "no registry",
         "no leak patterns",
-        "registry not a string",
         "leak not a table",
         "leak.own not a list",
         "empty leak pattern",
-        "registry folder missing",
         "leak.allow not a list",
         "allowed entry neither a path nor a repo",
         "allowed path holds the home",
-        "comment-only switch not a boolean",
     ],
 )
 def test_a_malformed_marker_is_refused_naming_the_marker(tmp_path, marker, reason):
@@ -156,61 +160,6 @@ def test_a_malformed_marker_is_refused_naming_the_marker(tmp_path, marker, reaso
 
     with pytest.raises(RefusalError, match=rf"kaizen\.toml(.|\n)*{reason}"):
         find_home(root, {})
-
-
-def test_an_unset_workflow_labels_setting_gives_the_eleven_default_labels(tmp_path):
-    home = find_home(_home(tmp_path / "home"), {})
-
-    assert len(home.workflow_labels) == 11
-    assert home.workflow_labels[0] == Label(
-        "needs-triage", "fbca04", "Maintainer needs to evaluate this issue"
-    )
-
-
-_LABEL = '\n[[workflow_labels]]\nname = "triage"\ncolor = "fbca04"\ndescription = "Look"\n'
-
-
-@pytest.mark.parametrize(
-    ("marker", "reason"),
-    [
-        ("workflow_labels = 1\n" + MARKER_TEXT, "'workflow_labels' must be one or more"),
-        ("workflow_labels = []\n" + MARKER_TEXT, "'workflow_labels' must be one or more"),
-        (MARKER_TEXT + _LABEL.replace('color = "fbca04"\n', ""), "entry 1 needs a string 'color'"),
-        (MARKER_TEXT + _LABEL.replace('"Look"', "3"), "entry 1 needs a string 'description'"),
-        (MARKER_TEXT + _LABEL.replace('"triage"', '""'), "entry 1 has an empty 'name'"),
-        (MARKER_TEXT + _LABEL.replace("fbca04", "#fbca04"), "entry 1's 'color' '#fbca04' must be"),
-        (MARKER_TEXT + _LABEL.replace("fbca04", "fbca0"), "entry 1's 'color' 'fbca0' must be"),
-        (MARKER_TEXT + _LABEL + 'colour = "x"\n', "entry 1 has an unknown key 'colour'"),
-        (MARKER_TEXT + _LABEL + _LABEL.replace("fbca04", "000000"), "names 'triage' twice"),
-    ],
-    ids=[
-        "not tables",
-        "empty set",
-        "missing field",
-        "field not a string",
-        "empty name",
-        "colour with #",
-        "colour too short",
-        "unknown key",
-        "duplicate name",
-    ],
-)
-def test_a_malformed_workflow_label_is_refused_naming_the_marker_and_the_fix(
-    tmp_path, marker, reason
-):
-    root = _home(tmp_path / "home", marker)
-    refusal = (
-        rf"kaizen\.toml is malformed: [^\n]*{re.escape(reason)}[^\n]*\n  fix: fix .*kaizen\.toml"
-    )
-
-    with pytest.raises(RefusalError, match=refusal):
-        find_home(root, {})
-
-
-def test_a_configured_colour_is_read_lowercased(tmp_path):
-    root = _home(tmp_path / "home", MARKER_TEXT + _LABEL.replace("fbca04", "FBCA04"))
-
-    assert find_home(root, {}).workflow_labels == (Label("triage", "fbca04", "Look"),)
 
 
 def test_fresh_home_is_the_home_find_home_reads_from_the_fresh_marker(tmp_path):

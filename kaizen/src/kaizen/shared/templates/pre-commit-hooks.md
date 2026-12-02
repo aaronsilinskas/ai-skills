@@ -3,7 +3,7 @@
 `kaizen` ships the pre-commit hooks every home and project uses, as `kaizen hook` commands.
 A project's `.pre-commit-config.yaml` runs them through short `repo: local` entries with `language: system`, so they need only `kaizen` on the PATH.
 
-The hook config is the home's or project's own file: `kaizen home init` writes these entries into a new home once, and `kaizen home sync` never edits it.
+The hook config is the home's or project's own file: `kaizen home init` writes these entries into a new home once.
 To add the hooks to a project or a home that `home init` did not set up, copy the item below into its `repos:` list as it stands, then run `pre-commit install`.
 
 ```yaml

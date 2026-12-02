@@ -9,6 +9,7 @@ from kaizen.shared.command_records import InstallCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, unified_diff
 from kaizen.shared.home import (
     MARKER,
+    REGISTRY,
     SETTINGS,
     Home,
     SettingsError,
@@ -66,7 +67,7 @@ def changes(home: Home, version: Version) -> list[Change]:
     *version*. Reads only; refuses, before anything is written, on a path that is not a file and
     on settings that can't take the managed settings."""
     found = []
-    for relative, synced in render(home, version).items():
+    for relative, synced in render(home).items():
         current = _current(home.root, relative)
         if current != synced.encode():
             found.append(Change(relative, _text(current), synced))
@@ -133,8 +134,7 @@ def sync_home(
     synced version, one line each, or says nothing changed; then names a newer release when
     there is one. With *dry_run*, prints each change's diff instead and writes nothing.
 
-    With *preview*, for a local build, it is a dry run rendered for *home*'s recorded synced
-    version, so the diffs show only template changes.
+    With *preview*, for a local build, it is a dry run.
 
     Refuses: a running version that is not ``X.Y.Z``, which no home's CI could install, unless
     *preview*; and a *preview* of a home that records no synced version."""
@@ -189,8 +189,8 @@ def _recorded_version(home: Home, command: str, fix: str) -> Version:
 def check_home(home: Home, *, say: Say = print) -> None:
     """Prints each invalid registry page of *home* with its problem, then each of its
     ``changes`` as a diff, and refuses, naming them all, when there is any. Writes nothing, and
-    renders for the synced version *home* records, the release its CI installs; refuses when it
-    records none. The marker itself was validated when *home* was found."""
+    refuses when *home* records no synced version. The marker itself was validated when *home*
+    was found."""
     invalid = invalid_pages(home.registry)
     for problem in invalid:
         say(f"invalid: {problem.refusal}")
@@ -246,24 +246,22 @@ def add_parser(subparsers: Subparsers) -> None:
             "With --dry-run it prints each change as a diff and writes nothing.\n\n"
             "With --dry-run --allow-dev, a local build, whose version is not X.Y.Z, previews "
             "what it would sync: this is the way to check a template change against a real home "
-            "before release. It renders for the home's recorded synced version, so the diffs "
-            "show only template changes, prints each change as a diff, and writes nothing: no "
+            "before release. It prints each change as a diff, and writes nothing: no "
             "synced file, no settings merge and no synced version. It makes no network call, and "
             "refuses when the marker records no synced version. --allow-dev without --dry-run "
             "is refused as preview-only, and a release build ignores it.\n\n"
-            "With --check it compares instead, rendering for the home's recorded synced version, "
-            "which is the release a home's CI runs it with: it passes when nothing would change, "
+            "With --check it compares instead: it passes when nothing would change, "
             "and otherwise prints each difference and fails, naming every file, with the fix "
             f'"{CHECK_FIX}". It also fails when the marker records no synced version. It writes '
             "nothing and makes no network call, so a home's CI can run it.\n\n"
             "--check also validates the home marker and every registry page, as the commands "
-            f"that read them do: {MARKER} must parse as TOML, hold its required keys and name a "
-            "registry folder that exists, or the run is refused before anything else; each page "
-            "(every .md in the registry folder but README.md) must parse as every command that "
-            "reads it parses it: a frontmatter block of key: value lines, its required keys "
-            "present and every key well formed, as the registry folder's README lists them. "
-            "It lists each invalid page "
-            "with its problem beside the differing files, so one run shows everything, and "
+            f"that read them do: {MARKER} must parse as TOML and hold its required keys, and the "
+            f"home must have its {REGISTRY}/ registry folder, or the run is refused before "
+            "anything else; each page (every .md in the registry folder but README.md) must "
+            "parse as every command that reads it parses it: a frontmatter block of key: value "
+            "lines, its required keys present and every key well formed, as the registry "
+            "folder's README lists them. It lists each invalid page with its problem beside the "
+            "differing files, so one run shows everything, and "
             f'fails with the fix "{PAGE_FIX}".'
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -285,9 +283,7 @@ def add_parser(subparsers: Subparsers) -> None:
         help="with --dry-run, preview a local build's synced files and diffs against the home, "
         "to check a template change before release; a release build ignores it",
     )
-    parser.set_defaults(
-        command=InstallCommand(_command, records_version=lambda args: not args.check)
-    )
+    parser.set_defaults(command=InstallCommand(_command))
 
 
 def _command(args: argparse.Namespace, run: Runner, home: Home, install: Install) -> None:

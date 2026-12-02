@@ -5,7 +5,6 @@ git and gh are replaced by a recording runner and the registry by a temporary ``
 directory, so no repo, network or real project page is touched.
 """
 
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -14,8 +13,6 @@ from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
 from kaizen.tests.conftest import Kaizen
 from kaizen.tests.ticket_shell import (
-    FOOTER,
-    HOME_FOOTER,
     RELAY,
     TILDE,
     Reply,
@@ -55,7 +52,7 @@ def _setup(tmp_path: Path, public: bool = True) -> tuple[Path, Path, Path]:
     return projects, worktree, body
 
 
-def _shell(show: Reply = "", **overrides: str | BaseException) -> ShipShell:
+def _shell(**overrides: str | BaseException) -> ShipShell:
     answers: dict[tuple[str, ...], Reply] = {
         ("rev-parse", "--abbrev-ref", "HEAD"): overrides.get("branch", f"{BRANCH}\n"),
         ("ls-remote",): REMOTE_HEAD,
@@ -66,10 +63,7 @@ def _shell(show: Reply = "", **overrides: str | BaseException) -> ShipShell:
         ("grep",): overrides.get("leaks", failed("git grep")),
         ("diff", "--no-color"): overrides.get("added", ""),
         ("diff", "--name-only"): overrides.get("changed", "docs/setup.md\nREADME.md\n"),
-        ("diff", "--name-status"): overrides.get("statuses", "M\tengine/maths.py\n"),
         ("pr", "view"): overrides.get("auto_merge", AUTO_MERGE_OFF),
-        ("merge-base",): overrides.get("merge_base", "abc123\n"),
-        ("show",): show,
         ("push",): overrides.get("push", ""),
     }
     return ShipShell(NEW_PR, answers)
@@ -113,17 +107,18 @@ def test_ship_prepends_closes_to_a_body_that_does_not_close_the_issue(tmp_path):
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
-    assert shell.bodies == [f"Closes #1358\n\nWrites the state once per Reboot.\n\n{FOOTER}\n"]
+    assert shell.bodies == ["Closes #1358\n\nWrites the state once per Reboot.\n"]
 
 
-def test_ship_ends_the_body_with_the_claude_code_attribution_line(tmp_path):
+def test_ship_sends_a_body_that_already_closes_the_issue_as_written(tmp_path):
     projects, worktree, body = _setup(tmp_path)
     body.write_text("Writes the state once.\n\nCloses #1358\n")
     shell = _shell()
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
-    assert shell.bodies == [f"Writes the state once.\n\nCloses #1358\n\n{FOOTER}\n"]
+    assert shell.bodies == ["Writes the state once.\n\nCloses #1358\n"]
+    assert body.read_text() == "Writes the state once.\n\nCloses #1358\n"
 
 
 def test_ship_writes_the_amended_body_outside_the_ticket_worktree(tmp_path):
@@ -135,29 +130,6 @@ def test_ship_writes_the_amended_body_outside_the_ticket_worktree(tmp_path):
     (body_file,) = shell.body_files
     assert not body_file.resolve().is_relative_to(worktree.resolve())
     assert not body_file.exists()
-
-
-def test_ship_adds_no_second_attribution_line_to_a_body_already_ending_with_it(tmp_path):
-    projects, worktree, body = _setup(tmp_path)
-    body.write_text(f"Writes the state once.\n\n{FOOTER}\n")
-    shell = _shell()
-
-    ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
-
-    assert shell.bodies == [f"Closes #1358\n\nWrites the state once.\n\n{FOOTER}\n"]
-
-
-def test_ship_passes_a_body_that_already_closes_the_issue_and_ends_with_attribution_as_is(
-    tmp_path,
-):
-    projects, worktree, body = _setup(tmp_path)
-    body.write_text(f"Writes the state once.\n\nCloses #1358\n\n{FOOTER}\n")
-    shell = _shell()
-
-    ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
-
-    assert shell.bodies == [f"Writes the state once.\n\nCloses #1358\n\n{FOOTER}\n"]
-    assert body.read_text() == f"Writes the state once.\n\nCloses #1358\n\n{FOOTER}\n"
 
 
 def _refused(tmp_path, shell, match, worktree=None):
@@ -260,7 +232,7 @@ def test_a_body_closing_a_different_issue_still_gets_closes_for_this_one(tmp_pat
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
-    assert shell.bodies == [f"Closes #1358\n\nCloses #13580\n\n{FOOTER}\n"]
+    assert shell.bodies == ["Closes #1358\n\nCloses #13580\n"]
 
 
 def test_reshipping_pushes_the_new_commits_and_reuses_the_open_pr(tmp_path):
@@ -291,17 +263,7 @@ def test_reshipping_updates_the_open_prs_title_and_body_from_the_arguments(tmp_p
         "--title",
         TITLE,
     ]
-    assert shell.bodies == [f"Closes #1358\n\nWrites the state once per Reboot.\n\n{FOOTER}\n"]
-
-
-def test_reshipping_adds_no_second_attribution_line_to_the_updated_body(tmp_path):
-    projects, worktree, body = _setup(tmp_path)
-    body.write_text(f"Writes the state once.\n\n{FOOTER}\n")
-    shell = _shell(prs=OPEN_PRS)
-
-    ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
-
-    assert shell.bodies == [f"Closes #1358\n\nWrites the state once.\n\n{FOOTER}\n"]
+    assert shell.bodies == ["Closes #1358\n\nWrites the state once per Reboot.\n"]
 
 
 def test_reshipping_writes_the_updated_body_outside_the_ticket_worktree(tmp_path):
@@ -395,7 +357,7 @@ def test_a_body_using_any_github_closing_keyword_gets_no_extra_closes_line(tmp_p
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
-    assert shell.bodies == [f"Writes the state once.\n\n{line}\n\n{FOOTER}\n"]
+    assert shell.bodies == [f"Writes the state once.\n\n{line}\n"]
 
 
 @pytest.mark.parametrize("dry_run", [False, True])
@@ -448,13 +410,13 @@ def test_shipping_a_docs_change_pushes_its_branch(tmp_path):
     assert shell.ran("push") == [["git", "-C", str(worktree), "push", "-u", "origin", DOCS_BRANCH]]
 
 
-def test_the_pr_body_of_a_docs_change_has_no_closes_line_and_ends_with_the_attribution(tmp_path):
+def test_the_pr_body_of_a_docs_change_is_the_body_file_with_no_closes_line(tmp_path):
     projects, worktree, body = _docs_setup(tmp_path)
     shell = _docs_shell()
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
-    assert shell.bodies == [f"Writes the state once per Reboot.\n\n{FOOTER}\n"]
+    assert shell.bodies == ["Writes the state once per Reboot.\n"]
 
 
 def test_shipping_a_docs_change_reads_no_issue(tmp_path):
@@ -492,7 +454,7 @@ def test_reshipping_a_docs_change_updates_its_pr_body_with_no_closes_line(tmp_pa
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
-    assert shell.bodies == [body.read_text().rstrip() + f"\n\n{FOOTER}\n"]
+    assert shell.bodies == [body.read_text()]
 
 
 def test_ship_compares_a_docs_change_with_the_default_branch_counting_renames_as_both_paths(
@@ -731,151 +693,29 @@ def test_a_dry_run_reship_says_it_would_turn_auto_merge_off_and_changes_nothing(
     assert lines[-1] == f"would turn off auto-merge on the open PR: {OPEN_PR}"
 
 
-SOURCE = '''def double(x):
-    """Return twice *x*, explained at some length."""
-    return x * 2  # Multiply rather than add.
-'''
-CUT = SOURCE.replace(", explained at some length", "").replace("  # Multiply rather than add.", "")
-FIXED = CUT.replace("x * 2", "x + x")
-
-
-def _sources(head: str, base: str = SOURCE) -> Reply:
-    """A ``git show <ref>:engine/maths.py`` reply: *base* at the merge base, *head* at HEAD."""
-    sources = {"abc123:engine/maths.py": base, "HEAD:engine/maths.py": head}
-
-    def show(cmd: list[str]) -> str:
-        if cmd[-1] not in sources:
-            raise failed("git show")
-        return sources[cmd[-1]]
-
-    return show
-
-
-def _comment_only_ship(tmp_path: Path, head: str, **overrides: str) -> tuple[ShipShell, list[str]]:
-    """Ships a ticket closing an issue, changing ``engine/maths.py`` from ``SOURCE`` to *head*, for
-    a project that auto-merges comment-only changes; returns the shell and the printed lines."""
-    projects, worktree, body = _setup(tmp_path)
-    _declare(projects, "auto_merge_comment_only", "true")
-    shell = _shell(show=_sources(head), **overrides)
-    lines: list[str] = []
-    ship(worktree, TITLE, body, shell, home=home_for(projects), say=lines.append)
-    return shell, lines
-
-
-def test_a_ticket_closing_an_issue_with_a_comment_only_change_gets_auto_merge(tmp_path):
-    shell, _ = _comment_only_ship(tmp_path, CUT)
-
-    assert shell.ran("pr", "merge") == [["gh", "pr", "merge", "--auto", "--merge", NEW_PR]]
-
-
-def test_ship_says_a_comment_only_change_auto_merges(tmp_path):
-    _, lines = _comment_only_ship(tmp_path, CUT)
-
-    assert "auto-merge: the change only deletes or shrinks comments and docstrings" in lines
-
-
-def test_a_ticket_closing_an_issue_that_changes_code_gets_no_auto_merge(tmp_path):
-    shell, _ = _comment_only_ship(tmp_path, FIXED)
-
-    assert not shell.ran("pr", "merge")
-
-
-def test_ship_names_what_kept_a_change_from_being_comment_only(tmp_path):
-    _, lines = _comment_only_ship(tmp_path, FIXED)
-
-    assert "no auto-merge: not comment-only: engine/maths.py: code changed" in lines
-
-
-def test_ship_refuses_a_comment_only_check_that_cannot_read_a_changed_file(tmp_path):
-    projects, worktree, body = _setup(tmp_path)
-    _declare(projects, "auto_merge_comment_only", "true")
-    shell = _shell(show=failed("git show", "fatal: bad object"))
-
-    with pytest.raises(RefusalError, match=r"engine/maths\.py"):
-        ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
-
-    assert not shell.ran("push")
-
-
-def test_reshipping_a_ticket_closing_an_issue_leaves_auto_merge_alone_without_the_opt_in(
-    tmp_path,
+@pytest.mark.parametrize(
+    ("marker_value", "page_value"), [("true", "true"), ("false", "false"), ('"no"', "yes")]
+)
+def test_ship_opens_a_comment_only_ticket_without_auto_merge_whatever_the_dropped_key_says(
+    tmp_path, marker_value, page_value
 ):
+    projects, worktree, body = _setup(tmp_path)
+    _declare(projects, "auto_merge_comment_only", page_value)
+    write_marker(tmp_path, f"auto_merge_comment_only = {marker_value}\n")
+    shell = _shell(changed="engine/maths.py\n")
+    argv = ["ticket", "ship", str(worktree), "--title", TITLE, "--body-file", str(body)]
+
+    assert main(argv, run=shell, cwd=tmp_path, env={}) == 0
+    assert shell.ran("pr", "create") and not shell.ran("pr", "merge")
+
+
+def test_reshipping_a_ticket_closing_an_issue_leaves_its_pr_auto_merge_alone(tmp_path):
     projects, worktree, body = _setup(tmp_path)
     shell = _shell(prs=OPEN_PRS, auto_merge=AUTO_MERGE_ON)
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
     assert not shell.ran("pr", "merge")
-
-
-def test_reshipping_a_ticket_that_is_no_longer_comment_only_turns_its_pr_auto_merge_off(tmp_path):
-    shell, _ = _comment_only_ship(tmp_path, FIXED, prs=OPEN_PRS, auto_merge=AUTO_MERGE_ON)
-
-    assert shell.ran("pr", "merge") == [["gh", "pr", "merge", "--disable-auto", OPEN_PR]]
-
-
-def _ship_from_a_home_whose_marker_sets(
-    tmp_path: Path, setting: str, *, page_opts_in: bool, **overrides: str
-) -> ShipShell:
-    """Runs ``kaizen ticket ship`` from a fixture home whose marker adds *setting*, on a ticket
-    closing an issue whose change only cuts comments, for a project whose page sets
-    ``auto_merge_comment_only: true`` when *page_opts_in*; returns the shell."""
-    projects, worktree, body = _setup(tmp_path)
-    if page_opts_in:
-        _declare(projects, "auto_merge_comment_only", "true")
-    write_marker(tmp_path, setting + "\n")
-    shell = _shell(show=_sources(CUT), **overrides)
-    argv = ["ticket", "ship", str(worktree), "--title", TITLE, "--body-file", str(body)]
-    assert main(argv, run=shell, cwd=tmp_path, env={}) == 0
-    return shell
-
-
-def test_a_home_with_the_comment_only_check_off_never_auto_merges_an_opted_in_change(tmp_path):
-    shell = _ship_from_a_home_whose_marker_sets(
-        tmp_path, "auto_merge_comment_only = false", page_opts_in=True
-    )
-
-    assert not shell.ran("pr", "merge")
-
-
-def test_ship_says_the_home_turns_the_comment_only_check_off(tmp_path, capsys):
-    _ship_from_a_home_whose_marker_sets(
-        tmp_path, "auto_merge_comment_only = false", page_opts_in=True
-    )
-
-    assert "no auto-merge: the home turns the comment-only check off" in capsys.readouterr().out
-
-
-def test_reshipping_in_a_home_with_the_comment_only_check_off_turns_its_pr_auto_merge_off(
-    tmp_path,
-):
-    shell = _ship_from_a_home_whose_marker_sets(
-        tmp_path,
-        "auto_merge_comment_only = false",
-        page_opts_in=True,
-        prs=OPEN_PRS,
-        auto_merge=AUTO_MERGE_ON,
-    )
-
-    assert shell.ran("pr", "merge") == [["gh", "pr", "merge", "--disable-auto", OPEN_PR]]
-
-
-def test_a_home_with_the_comment_only_check_on_still_needs_the_project_page_to_opt_in(tmp_path):
-    shell = _ship_from_a_home_whose_marker_sets(
-        tmp_path, "auto_merge_comment_only = true", page_opts_in=False
-    )
-
-    assert not shell.ran("pr", "merge")
-
-
-def test_a_home_with_the_comment_only_check_on_auto_merges_an_opted_in_comment_only_change(
-    tmp_path,
-):
-    shell = _ship_from_a_home_whose_marker_sets(
-        tmp_path, "auto_merge_comment_only = true", page_opts_in=True
-    )
-
-    assert shell.ran("pr", "merge") == [["gh", "pr", "merge", "--auto", "--merge", NEW_PR]]
 
 
 def _rejected(reason: str) -> str:
@@ -987,95 +827,32 @@ def _ship_in_home(tmp_path: Path, settings: str, body_text: str, prs: str = "[]"
     return shell
 
 
-def test_a_marker_without_pr_footer_ends_the_pr_body_with_the_default_footer(tmp_path):
+def test_the_pr_body_is_the_body_file_after_the_closes_line_and_nothing_more(tmp_path):
     shell = _ship_in_home(tmp_path, "", "Writes the state once.\n")
 
-    assert shell.bodies == [f"Closes #1358\n\nWrites the state once.\n\n{FOOTER}\n"]
-
-
-def test_the_homes_footer_ends_the_pr_body(tmp_path):
-    shell = _ship_in_home(tmp_path, f'pr_footer = "{HOME_FOOTER}"\n', "Writes the state once.\n")
-
-    assert shell.bodies == [f"Closes #1358\n\nWrites the state once.\n\n{HOME_FOOTER}\n"]
-
-
-def test_a_body_already_ending_with_the_homes_footer_gets_no_second_copy(tmp_path):
-    body_text = f"Writes the state once.\n\n{HOME_FOOTER}\n"
-
-    shell = _ship_in_home(tmp_path, f'pr_footer = "{HOME_FOOTER}"\n', body_text)
-
-    assert shell.bodies == [f"Closes #1358\n\n{body_text}"]
-
-
-def test_an_empty_footer_leaves_the_pr_body_without_a_footer_line(tmp_path):
-    shell = _ship_in_home(tmp_path, 'pr_footer = ""\n', "Writes the state once.\n")
-
     assert shell.bodies == ["Closes #1358\n\nWrites the state once.\n"]
 
 
-def test_reshipping_ends_the_updated_pr_body_with_the_homes_footer(tmp_path):
-    settings = f'pr_footer = "{HOME_FOOTER}"\n'
-
-    shell = _ship_in_home(tmp_path, settings, "Writes the state once.\n", prs=OPEN_PRS)
-
-    assert shell.ran("pr", "edit")
-    assert shell.bodies == [f"Closes #1358\n\nWrites the state once.\n\n{HOME_FOOTER}\n"]
-
-
-def test_reshipping_with_an_empty_footer_updates_the_pr_body_without_a_footer_line(tmp_path):
-    shell = _ship_in_home(tmp_path, 'pr_footer = ""\n', "Writes the state once.\n", prs=OPEN_PRS)
+def test_reshipping_updates_the_pr_body_to_the_body_file_after_the_closes_line(tmp_path):
+    shell = _ship_in_home(tmp_path, "", "Writes the state once.\n", prs=OPEN_PRS)
 
     assert shell.ran("pr", "edit")
     assert shell.bodies == ["Closes #1358\n\nWrites the state once.\n"]
-
-
-def test_a_footer_written_with_a_trailing_newline_is_not_added_twice(tmp_path):
-    body_text = f"Writes the state once.\n\n{HOME_FOOTER}\n"
-
-    shell = _ship_in_home(tmp_path, f'pr_footer = "{HOME_FOOTER}\\n"\n', body_text)
-
-    assert shell.bodies == [f"Closes #1358\n\n{body_text}"]
 
 
 @pytest.mark.parametrize(
-    ("setting", "problem"),
-    [
-        ("pr_footer = 3\n", "'pr_footer' must be a string"),
-        ('pr_footer = "  "\n', "'pr_footer' is only whitespace"),
-    ],
-    ids=["not a string", "only whitespace"],
+    "setting",
+    ['pr_footer = "Opened by a bot"\n', 'pr_footer = ""\n', "pr_footer = 3\n"],
+    ids=["a footer", "empty", "not a string"],
 )
-def test_a_malformed_footer_is_refused_naming_the_marker_before_any_command(
-    tmp_path, capsys, setting, problem
-):
-    shell = _shell()
-    home = cli_home(tmp_path, setting)
-    worktree = RELAY / ".claude" / "worktrees" / BRANCH
-    argv = ["ticket", "ship", str(worktree), "--title", TITLE, "--body-file", "b.md"]
+def test_a_marker_still_setting_pr_footer_ships_without_adding_it(tmp_path, setting):
+    shell = _ship_in_home(tmp_path, setting, "Writes the state once.\n")
 
-    assert main(argv, run=shell, cwd=home, env={}) == 1
-
-    err = capsys.readouterr().err
-    assert f"{home / 'kaizen.toml'} is malformed: {problem}" in err
-    assert f"fix {home / 'kaizen.toml'}" in err
-    assert shell.calls == []
+    assert shell.bodies == ["Closes #1358\n\nWrites the state once.\n"]
 
 
 def _gh_calls(shell: Shell) -> list[list[str]]:
     return [cmd for cmd in shell.calls if cmd[0] == "gh"]
-
-
-@pytest.mark.parametrize("dry_run", [False, True], ids=["ship", "dry-run"])
-@pytest.mark.parametrize("prs", ["[]", OPEN_PRS], ids=["new PR", "open PR"])
-def test_a_footer_pointing_outside_the_home_refuses_before_any_gh_call(tmp_path, dry_run, prs):
-    projects, worktree, body = _setup(tmp_path)
-    home = replace(home_for(projects), pr_footer=f"see {TILDE}/dev/elsewhere/notes")
-    shell = _shell(prs=prs)
-
-    with pytest.raises(RefusalError, match="PR body as sent line 5: outside path"):
-        ship(worktree, TITLE, body, shell, home=home, say=quiet, dry_run=dry_run)
-
-    assert _gh_calls(shell) == []
 
 
 def test_a_body_closing_the_issue_by_its_full_reference_gets_no_closes_line(tmp_path):
@@ -1085,4 +862,4 @@ def test_a_body_closing_the_issue_by_its_full_reference_gets_no_closes_line(tmp_
 
     ship(worktree, TITLE, body, shell, home=home_for(projects), say=quiet)
 
-    assert shell.bodies == [f"Writes the state once.\n\nFixes owner/proto#1358\n\n{FOOTER}\n"]
+    assert shell.bodies == ["Writes the state once.\n\nFixes owner/proto#1358\n"]

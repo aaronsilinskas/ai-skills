@@ -129,8 +129,8 @@ def test_a_clean_worktree_gets_no_uncommitted_note(kaizen, capsys):
 
 @pytest.mark.parametrize(
     ("flag", "expected"),
-    [("--base", f"{MERGE_BASE}\n"), ("--stat", STAT), ("--log", LOG)],
-    ids=["base", "stat", "log"],
+    [("--base", f"{MERGE_BASE}\n"), ("--stat", STAT)],
+    ids=["base", "stat"],
 )
 def test_a_section_flag_prints_only_that_section(kaizen, capsys, flag, expected):
     assert kaizen(["ticket", "diff", _worktree(SPEC_BRANCH), flag], run=_shell()) == 0
@@ -141,6 +141,17 @@ def test_a_section_flag_prints_only_that_section(kaizen, capsys, flag, expected)
 def test_section_flags_cannot_be_combined(kaizen):
     with pytest.raises(SystemExit):
         kaizen(["ticket", "diff", _worktree(SPEC_BRANCH), "--base", "--stat"], run=_shell())
+
+
+def test_the_dropped_log_option_is_rejected(kaizen, capsys):
+    shell = _shell()
+
+    with pytest.raises(SystemExit) as exited:
+        kaizen(["ticket", "diff", _worktree(SPEC_BRANCH), "--log"], run=shell)
+
+    assert exited.value.code == 2
+    assert "unrecognized arguments: --log" in capsys.readouterr().err
+    assert shell.calls == []
 
 
 def test_a_base_origin_lacks_refuses_naming_the_branch(kaizen, capsys):
@@ -164,14 +175,14 @@ def test_a_failed_ancestry_check_is_an_error_not_a_verdict(kaizen, capsys):
     assert "is not an ancestor" not in captured.out
 
 
-def test_a_spec_ticket_whose_integration_branch_is_only_local_diffs_against_it(kaizen, capsys):
+def test_a_spec_tickets_base_is_origins_even_when_the_clone_has_a_local_spec_branch(kaizen):
     shell = _shell(heads="", local="abc123\n")
 
     assert kaizen(["ticket", "diff", _worktree(SPEC_BRANCH), "--base"], run=shell) == 0
 
-    assert capsys.readouterr().out == f"{MERGE_BASE}\n"
-    assert shell.ran("merge-base", "spec-117", "HEAD")
-    assert not shell.ran("fetch")
+    assert shell.ran("fetch")
+    assert shell.ran("merge-base", "origin/spec-117", "HEAD")
+    assert not shell.ran("for-each-ref")
 
 
 def test_base_is_the_merge_base_of_the_fetched_base_and_head(kaizen, capsys):

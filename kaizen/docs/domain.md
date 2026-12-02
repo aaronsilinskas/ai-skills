@@ -36,12 +36,11 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/home.py`: home discovery (`find_home`, returning a `Home`) and the files that make a new home.
   It defines the home marker's name and the environment variable that names a home, and is the one place kaizen reads TOML.
   It also reads and writes the home's Claude Code settings, keeping every other key and entry, as `home sync`'s managed settings and `project add`'s directory entry both need.
-- `shared/registry.py`: the **project registry**: `Project`, read from one page per project in the home's registry folder, and the resolvers that say which registered project a path or remote belongs to.
+- `shared/registry.py`: the **project registry**: `Project`, read from one page per project in the home's `projects/` folder, and the resolvers that say which registered project a path or remote belongs to.
   It also holds the starter README and page a new home gets, beside the parser so they change together.
   `KEYS` is the one table of the keys a page may set, read by the README's **Keys** section, `project add`'s prompts and its `--help`.
 - `shared/ticket_worktree.py`: the **ticket worktree**: `TicketWorktree`, worked out from a worktree's path and branch, and the git operations a command runs on it.
 - `shared/branch.py`: the branch names (an **integration branch**, its tickets' branches, a lone ticket's branch, a **docs change**'s branch, and the `spec-<N>-domain-docs` branch of a **domain-docs PR**) and the merge subject that **integrates** a ticket.
-  `find_integration_branch` says where a started spec's integration branch is, preferring `origin`'s over a local copy.
   It also fast-forwards the **main checkout** after a finish and fetches one branch from `origin` into a checkout.
 - `shared/leak.py`: the **leak check**, for every command that pushes, opens a PR or publishes an issue (ADR 0002).
   `leak_check` searches a checkout's tracked files, a commit's tree or the index; `leak_check_text` searches text about to be sent to GitHub.
@@ -50,22 +49,21 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/synced.py`: the **synced files**: `SYNCED_FILES`, the manifest of each file and its template in `shared/templates/`, and `render`, the one entry point every command that renders them uses.
   It also holds the **managed settings**, merged by `home init` and `home sync` through the same function.
 - `shared/pre_commit.py`: the **hook entries**, one per `kaizen hook` command, and the hook config a new home gets, so the synced hooks doc and `home init` never list different entries.
-- `shared/labels.py`: `Label` and the default **workflow labels**.
+- `shared/labels.py`: `Label` and the **workflow labels**, kaizen's one set.
 - `shared/issue_graph.py`: the issue reads and the parent and blocked-by edge writes the `issue`, `spec` and `ticket` groups share.
 - `shared/pr.py`: the GitHub PR steps the ship and finish commands share.
 - `shared/worktree.py`: worktree listing, adding a **ticket worktree**, the **scratch worktree** a command adds and removes in one run, and the guard against removing a worktree the pre-commit hook runs from.
-- `shared/command.py`: runs a project's shell command and maps the ticket's and base's outcomes to one of `kaizen ticket compare`'s verdicts.
-- `shared/python_comments.py`: the one reader of a Python source's comments, for the comment hooks and the comment-only check.
-- `shared/comment_only.py`: the check that a change only deletes or shrinks Python comments and docstrings, which lets `ticket ship` auto-merge a comment-only ticket.
+- `shared/python_comments.py`: the one reader of a Python source's comments, for the comment hooks.
 
 ## Command groups
 
 One module per command; each group's `--help` lists them.
 
-- `ticket/`: publish a spec's tickets, and start, ship, finish, abandon, diff or compare one ticket.
+- `ticket/`: publish a spec's tickets, and start, ship, finish, abandon or diff one ticket.
   `ticket/common.py` holds the group's gh queries and its refusal of a closed issue.
 - `spec/`: publish a spec, and start, integrate, ship, finish or report the status of its integration branch.
   `spec/common.py` reads a spec's sub-issues and each ticket's blockers.
+  An open blocker not yet integrated keeps a ticket off `spec status`'s frontier, and `ticket start --spec` warns about it but starts the ticket.
 - `project/`: `project add`, which registers a project with the home, `project leak-check`, and `project labels`.
 - `issue/`: `issue show`, `issue link` and `issue publish`, built on the issue graph.
 - `pr/`: `pr wait`, which waits for a PR's checks and exits by their outcome.

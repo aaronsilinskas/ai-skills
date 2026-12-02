@@ -11,7 +11,6 @@ A page starts with::
     check: bash scripts/check.sh       # optional here; `kaizen spec integrate` refuses without it
     code_paths: src/, *.py, package.json     # optional; a docs change is refused without it
     auto_merge_paths: docs/                  # optional
-    auto_merge_comment_only: true            # optional; default false
     worktree_links: tools/mpy-cross          # optional
     ---
 
@@ -28,10 +27,6 @@ Brackets are always literal, so ``src/[id].astro`` names one file.
 
 ``auto_merge_paths`` lists, the same way, the paths a docs change's PR may auto-merge for: when
 every path it changes is under one of them, ``kaizen ticket ship`` enables auto-merge.
-
-``auto_merge_comment_only: true`` lets a ticket closing an issue auto-merge when its change only
-deletes or shrinks Python comments and docstrings (see ``kaizen.shared.comment_only``), unless the
-home's marker turns the comment-only check off.
 
 ``worktree_links`` lists, comma-separated, git-ignored paths relative to the project root, such as
 a downloaded tool: ``kaizen ticket start`` symlinks each one from the main checkout into the new
@@ -78,8 +73,6 @@ class Project:
     auto_merge_paths: tuple[str, ...] | None
     """The paths a docs change's PR auto-merges for when it changes nothing else; ``None`` when
     the page has no ``auto_merge_paths`` key."""
-    auto_merge_comment_only: bool
-    """Whether a ticket's PR auto-merges when it only deletes or shrinks comments and docstrings."""
     worktree_links: tuple[str, ...]
     """The git-ignored paths ``kaizen ticket start`` links from the main checkout into a
     worktree."""
@@ -243,9 +236,6 @@ def _project(name: str, page: Path, fields: dict[str, str | bool]) -> Project:
     check = _field(page, fields, "check", str) if "check" in fields else None
     code_paths = _comma_list(page, fields, "code_paths")
     auto_merge_paths = _comma_list(page, fields, "auto_merge_paths")
-    auto_merge_comment_only = "auto_merge_comment_only" in fields and _field(
-        page, fields, "auto_merge_comment_only", bool
-    )
     worktree_links = _worktree_links(page, fields)
     return Project(
         name,
@@ -256,7 +246,6 @@ def _project(name: str, page: Path, fields: dict[str, str | bool]) -> Project:
         check,
         code_paths,
         auto_merge_paths,
-        auto_merge_comment_only,
         worktree_links,
         page,
     )
@@ -451,20 +440,12 @@ KEYS = (
         " is under one of them.",
     ),
     Key(
-        "auto_merge_comment_only",
-        "optional, default `false`",
-        "whether a ticket's PR auto-merges when its change only deletes or shrinks Python"
-        " comments and docstrings.",
-        "When `true`, `kaizen ticket ship` enables auto-merge on such a PR, even one closing an"
-        " issue, unless the home's marker sets `auto_merge_comment_only = false`.",
-    ),
-    Key(
         "worktree_links",
         "optional",
         "comma-separated git-ignored paths relative to the project root, such as a downloaded"
         " tool, with no globs.",
-        "`kaizen ticket start` and `kaizen ticket compare` symlink each one from the main"
-        " checkout into the worktrees they make.",
+        "`kaizen ticket start` symlinks each one from the main checkout into the worktrees it"
+        " makes.",
     ),
 )
 """Every key a page may set, in the order a page lists them."""
@@ -476,7 +457,7 @@ _NBSP = "\u00a0"
 _STARTER_README = """\
 # Projects
 
-This folder is the home's project registry, the folder its `kaizen.toml` names as `registry`.
+This folder is the home's project registry, `projects/` beside its `kaizen.toml`.
 Each project the home's sessions work on, the home itself included, has one page here,
 `<name>.md`, and `<name>` is the name `kaizen` commands take for it.
 A page starts with a frontmatter block of `key: value` lines between two `---` lines, which `kaizen`

@@ -305,8 +305,7 @@ def init_home(
     """Makes the git repo holding *cwd* a home: checks every precondition, writes each step of
     ``_steps`` in order, reports the leak check's findings as to-dos and prints what is left for
     the user. With *dry_run*, prints the checks and every file in full instead. The marker
-    records the running version as the synced version, which the synced files are rendered
-    for, so the new home's first command does not warn."""
+    records the running version as the synced version."""
     user_home = Path(env.get("HOME") or Path.home()).resolve()
     root = Path(
         run_or_refuse(
@@ -437,7 +436,7 @@ def _steps(new: NewHome, version: Version) -> list[Step]:
         *[
             NewFile(new.root, relative, text)
             for relative, text in render(
-                fresh_home(new.root, new.github, new.path, version), version
+                fresh_home(new.root, new.github, new.path, version)
             ).items()
         ],
         NewFile(new.root, OVERLAY, starter_overlay()),
@@ -486,9 +485,8 @@ def add_parser(subparsers: Subparsers) -> None:
             f"{HOOKS_DOC} lists them; an existing one is the home's own and is kept, with a "
             "to-do when it lacks any of them\n"
             f"  {MARKER}  the home marker, written last so a failure partway leaves none: "
-            f'registry = "{REGISTRY}", synced_version set to the running kaizen\'s version, '
-            "which the synced files are rendered for, and a [leak] table whose own holds the "
-            "home's owner/repo and path, and whose allow starts empty\n\n"
+            "synced_version set to the running kaizen's version, and a [leak] table whose own "
+            "holds the home's owner/repo and path, and whose allow starts empty\n\n"
             "It prints one line per step done. It makes no network call and needs no gh.\n\n"
             "Then it runs the leak check once over the new home and prints each finding as a "
             "to-do: its file, line, rule and match, and its fixes (register the project in the "

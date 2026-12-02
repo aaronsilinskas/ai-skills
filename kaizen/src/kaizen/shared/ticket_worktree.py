@@ -6,12 +6,10 @@ from pathlib import Path
 
 from kaizen.shared.branch import (
     fetch_branch,
-    find_integration_branch,
     integration_branch,
     parse_ticket_branch,
     remote_default_branch,
 )
-from kaizen.shared.comment_only import FileChange
 from kaizen.shared.common import RefusalError, Runner, run_or_refuse
 from kaizen.shared.registry import (
     Project,
@@ -44,39 +42,14 @@ class TicketWorktree:
         """The branch the ticket is built on: its spec's integration branch, else the default."""
         return integration_branch(self.spec) if self.spec is not None else self.default_branch
 
-    @property
-    def base_ref(self) -> str:
-        """The base branch's remote-tracking ref, ``origin/<base>``, as ``fetch_base`` sets it."""
-        return f"origin/{self.base_branch}"
-
 
 def fetch_base(ticket: TicketWorktree, run: Runner) -> str:
     """Fetches only the ticket's base branch from ``origin`` and returns its ref, ``origin/<base>``.
 
-    A spec's ticket whose integration branch is only local (see ``local_base``) gets that branch,
-    and nothing is fetched. Refuses when neither ``origin`` nor the clone has the branch, such as
-    a spec whose integration branch was never started.
+    Refuses when ``origin`` lacks the branch, such as a spec whose integration branch was never
+    started.
     """
-    local = local_base(ticket, run)
-    if local is not None:
-        return local
     return fetch_branch(str(ticket.path), ticket.base_branch, run, _missing_base_fix(ticket))
-
-
-def base_ref(ticket: TicketWorktree, run: Runner) -> str:
-    """The ticket's base ref as last fetched, fetching nothing: ``local_base`` when it has one,
-    else ``origin/<base>``. Only queries."""
-    return local_base(ticket, run) or ticket.base_ref
-
-
-def local_base(ticket: TicketWorktree, run: Runner) -> str | None:
-    """The local integration branch a spec's ticket is based on while ``origin`` lacks it, as
-    ``kaizen spec start --local`` leaves it until the first integration; ``None`` for any other
-    ticket. Only queries."""
-    if ticket.spec is None:
-        return None
-    found = find_integration_branch(str(ticket.path), ticket.spec, run)
-    return found.ref if found is not None and not found.on_origin else None
 
 
 def _missing_base_fix(ticket: TicketWorktree) -> str:
@@ -161,34 +134,6 @@ def changed_paths(ticket: TicketWorktree, run: Runner) -> list[str]:
         ["git", "-C", str(ticket.path), "diff", "--name-only", "--no-renames", f"{base}...HEAD"]
     )
     return changed.splitlines()
-
-
-def file_changes(ticket: TicketWorktree, run: Runner) -> list[FileChange]:
-    """Each file the ticket's diff against the default branch changes, with its source at the
-    merge base and at ``HEAD``. Renames count as a deletion and an addition, as in
-    ``changed_paths``; refuses a file git cannot show."""
-    worktree = str(ticket.path)
-    upstream = f"origin/{ticket.default_branch}"
-    statuses = run(
-        ["git", "-C", worktree, "diff", "--name-status", "--no-renames", f"{upstream}...HEAD"]
-    )
-    base = run(["git", "-C", worktree, "merge-base", upstream, "HEAD"]).strip()
-
-    def source(ref: str, path: str) -> str:
-        return run_or_refuse(
-            ["git", "-C", worktree, "show", f"{ref}:{path}"],
-            run,
-            f"could not read {path} at {ref}",
-            "check the worktree's git objects, then ship again",
-        )
-
-    changes = []
-    for line in statuses.splitlines():
-        status, _, path = line.partition("\t")
-        old = None if status == "A" else source(base, path)
-        new = None if status == "D" else source("HEAD", path)
-        changes.append(FileChange(path, old, new))
-    return changes
 
 
 def refuse_code_changes(ticket: TicketWorktree, changed: list[str]) -> None:

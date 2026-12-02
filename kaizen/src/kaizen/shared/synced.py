@@ -2,9 +2,9 @@
 this module for one home; and the **managed settings**, the one part of a home's Claude Code
 settings that syncing owns.
 
-``SYNCED_FILES`` is the manifest, so adding a synced file or moving one is a change to data. A
-template renders from the home's marker facts and home settings only, through ``Home``: each
-``{{name}}`` in it is replaced by the fact of that name, and a name with no fact is an error.
+``SYNCED_FILES`` is the manifest, so adding a synced file or moving one is a change to data. Each
+``{{name}}`` in a template is replaced by the fact of that name, and a name with no fact is an
+error.
 """
 
 import re
@@ -19,9 +19,8 @@ from kaizen.shared.home import (
     read_settings,
     settings_text,
 )
-from kaizen.shared.labels import Label
+from kaizen.shared.labels import DEFAULT_WORKFLOW_LABELS, Label
 from kaizen.shared.pre_commit import LOCAL_REPO
-from kaizen.shared.version import UPGRADE, Version
 
 OVERLAY = "docs/agents/home-overlay.md"
 """The **home overlay**, relative to the home root: the home's own notes beside its synced files,
@@ -50,18 +49,16 @@ SYNCED_FILES = (
 )
 
 SYNCED_LINE = (
-    f"_Synced file, rendered from `kaizen`'s templates: don't edit it here."
+    f"_Synced file, rendered from `kaizen`'s templates."
     f" This home's own rules go in its home overlay, `{OVERLAY}`; read it alongside this file._"
 )
 """The line every rendered synced file opens with. It names no home."""
 
 _FACTS: dict[str, Callable[[Home], str]] = {
-    "registry": lambda home: home.registry.relative_to(home.root).as_posix(),
-    "workflow_labels": lambda home: _label_list(home.workflow_labels),
+    "workflow_labels": lambda _: _label_list(DEFAULT_WORKFLOW_LABELS),
     "hook_entries": lambda home: LOCAL_REPO,
 }
-"""What a template may name, beside ``synced_version`` and ``upgrade``: each fact, worked out
-from the home."""
+"""What a template may name: each fact, worked out from the home."""
 
 
 def _label_list(labels: tuple[Label, ...]) -> str:
@@ -74,11 +71,9 @@ def _label_list(labels: tuple[Label, ...]) -> str:
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 
-def render(home: Home, synced_version: Version) -> dict[str, str]:
-    """Every synced file's text for *home*, keyed by its path relative to the home root, as the
-    release *synced_version* renders it."""
+def render(home: Home) -> dict[str, str]:
+    """Every synced file's text for *home*, keyed by its path relative to the home root."""
     facts = {name: fact(home) for name, fact in _FACTS.items()}
-    facts |= {"synced_version": str(synced_version), "upgrade": UPGRADE}
     return {synced.path: _render(synced.template, facts) for synced in SYNCED_FILES}
 
 

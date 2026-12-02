@@ -1,9 +1,8 @@
-"""The **workflow labels**: the GitHub labels the workflows and skills apply, which every
-project's repo holds with the colour and description its home sets, and the default set a home
-gets when its marker sets none.
+"""The **workflow labels**: the GitHub labels the workflows and skills apply, kaizen's one set,
+which every project's repo holds with the colour and description given here.
 
-The synced ``docs/agents/workflow-labels.md`` lists a home's set; ``kaizen project labels`` creates
-the ones a project's repo lacks.
+The synced ``docs/agents/workflow-labels.md`` lists the set; ``kaizen project labels`` creates the
+ones a project's repo lacks.
 """
 
 import json

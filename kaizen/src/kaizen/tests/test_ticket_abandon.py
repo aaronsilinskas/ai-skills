@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from kaizen.shared.common import RefusalError
-from kaizen.tests.ticket_shell import Reply, Shell, failed, home_for, install_hook, quiet
+from kaizen.tests.ticket_shell import RELAY, Reply, Shell, failed, home_for, install_hook, quiet
 from kaizen.ticket.abandon import abandon
 
 BRANCH = "fix-53-retry-the-flaky-upload"
@@ -53,8 +53,6 @@ def _abandon(
     tmp_path: Path,
     shell: Shell,
     *,
-    force: bool = False,
-    reason: str | None = None,
     dry_run: bool = False,
     say: Callable[[str], None] = quiet,
 ) -> Path:
@@ -65,8 +63,6 @@ def _abandon(
         shell,
         home=home_for(projects),
         cwd=tmp_path,
-        force=force,
-        reason=reason,
         dry_run=dry_run,
         say=say,
     )
@@ -94,16 +90,6 @@ def test_abandon_closes_the_pr_deletes_both_branches_and_removes_the_worktree_in
     ]
 
 
-def test_abandon_posts_the_reason_as_the_pr_close_comment(tmp_path):
-    shell = _shell()
-
-    _abandon(tmp_path, shell, reason="Superseded by #80")
-
-    assert shell.ran("pr", "close") == [
-        ["gh", "-R", "owner/proto", "pr", "close", "77", "--comment", "Superseded by #80"]
-    ]
-
-
 def test_abandon_of_a_ticket_never_shipped_only_removes_the_worktree_and_local_branch(tmp_path):
     shell = _shell(pr="[]", remote_branch="")
 
@@ -124,22 +110,10 @@ def test_abandon_refuses_a_merged_ticket_and_points_at_finish(tmp_path):
 def test_abandon_refuses_a_worktree_with_uncommitted_changes(tmp_path):
     shell = _shell(status=" M src/app.py\n?? notes.txt\n")
 
-    with pytest.raises(RefusalError, match=r"uncommitted changes(.|\n)*notes\.txt(.|\n)*--force"):
+    with pytest.raises(RefusalError, match=r"uncommitted changes(.|\n)*notes\.txt"):
         _abandon(tmp_path, shell)
 
     assert not _mutations(shell)
-
-
-def test_abandon_with_force_removes_a_worktree_with_uncommitted_changes(tmp_path):
-    shell = _shell(status="?? notes.txt\n")
-
-    worktree = _abandon(tmp_path, shell, force=True)
-
-    repo = str(tmp_path / "proto")
-    assert shell.ran("worktree", "remove") == [
-        ["git", "-C", repo, "worktree", "remove", "--force", str(worktree)]
-    ]
-    assert shell.ran("branch", "-D")
 
 
 def test_abandon_refuses_a_spec_ticket_worktree(tmp_path):
@@ -193,15 +167,6 @@ def test_abandon_refuses_a_locked_worktree(tmp_path):
     assert not _mutations(shell)
 
 
-def test_a_dry_run_names_the_close_comment_it_would_post(tmp_path):
-    shell = _shell()
-    lines: list[str] = []
-
-    _abandon(tmp_path, shell, reason="Superseded", dry_run=True, say=lines.append)
-
-    assert any("Superseded" in line for line in lines)
-
-
 def test_abandon_refuses_a_merged_pr_whose_head_the_branch_does_not_build_on(tmp_path):
     shell = _shell(
         pr=PR_OPEN.replace("OPEN", "MERGED"),
@@ -237,3 +202,17 @@ def test_abandon_removes_the_worktree_and_keeps_a_hook_installed_from_the_main_c
 
     assert shell.ran("worktree", "remove")
     assert hook.read_text() == written
+
+
+@pytest.mark.parametrize("dropped", [["--force"], ["--reason", "Superseded"]], ids=lambda a: a[0])
+def test_the_dropped_force_and_reason_options_are_rejected(kaizen, capsys, dropped):
+    shell = _shell()
+
+    with pytest.raises(SystemExit) as exited:
+        kaizen(
+            ["ticket", "abandon", str(RELAY / ".claude" / "worktrees" / BRANCH), *dropped], shell
+        )
+
+    assert exited.value.code == 2
+    assert f"unrecognized arguments: {' '.join(dropped)}" in capsys.readouterr().err
+    assert shell.calls == []

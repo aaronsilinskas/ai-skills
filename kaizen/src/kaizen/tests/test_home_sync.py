@@ -45,7 +45,7 @@ def test_a_fresh_home_gets_every_synced_file_as_rendered_and_the_deny_rule(tmp_p
 
     found = find_home(home, {})
     assert found.synced_version is not None
-    rendered = render(found, found.synced_version)
+    rendered = render(found)
     assert [path for path in SYNCED if (home / path).read_text() != rendered[path]] == []
     assert _settings(home) == {"permissions": {"deny": DENY}}
 
@@ -357,10 +357,9 @@ def test_check_skips_the_registry_readme(tmp_path, capsys):
     ("marker", "problem"),
     [
         ("registry = \n", "is not valid TOML"),
-        ('registry = "missing"\n[leak]\nown = ["owner/home"]\n', "names a registry folder that"),
-        ('[leak]\nown = ["owner/home"]\n', "is missing 'registry'"),
+        ('[leak]\nown = "owner/home"\n', "is malformed: 'leak.own'"),
     ],
-    ids=["not TOML", "missing registry folder", "missing key"],
+    ids=["not TOML", "malformed leak table"],
 )
 def test_check_fails_on_an_invalid_marker_naming_it(tmp_path, capsys, marker, problem):
     home = _synced(tmp_path)

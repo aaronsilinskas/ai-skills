@@ -3,11 +3,11 @@ home renders them, run by kaizen's check from kaizen/.
 
     uv run python scripts/line_length_check.py
 
-Homes commonly hold their agent docs to 200 characters a line, and a home may not edit a synced
-file to fix one, so kaizen's templates must keep to it. It renders every synced file for a
-generic home, header line included, and names each line over the limit by its rendered path,
-line and length. Lines in fenced code blocks and table rows are exempt, since they can't be
-wrapped. Exits 1 when it finds one.
+Homes commonly hold their agent docs to 200 characters a line, and a home shouldn't have to
+edit a synced file to fix one, so kaizen's templates must keep to it. It renders every synced
+file for a generic home, header line included, and names each line over the limit by its
+rendered path, line and length. Lines in fenced code blocks and table rows are exempt, since
+they can't be wrapped. Exits 1 when it finds one.
 """
 
 import re
@@ -17,12 +17,9 @@ from pathlib import Path
 
 from kaizen.shared.home import REGISTRY, Home
 from kaizen.shared.synced import render
-from kaizen.shared.version import Version
 
 LIMIT = 200
 _FENCE = re.compile(r"\s*(```|~~~)")
-_WIDE_VERSION = Version(99, 99, 99)
-"""A synced version as wide as a real one plausibly gets, since the synced files name it."""
 _SHOWN = 60
 """How many of a long line's characters its problem quotes, so the line can be searched for."""
 
@@ -53,9 +50,9 @@ def _prose_lines(text: str) -> list[tuple[int, str]]:
 
 
 def rendered_synced_files() -> dict[str, str]:
-    """Every synced file as a generic home with the default registry folder renders it."""
+    """Every synced file as a generic home renders it."""
     root = Path("/home")
-    return render(Home(root=root, registry=root / REGISTRY, leak_own=()), _WIDE_VERSION)
+    return render(Home(root=root, registry=root / REGISTRY, leak_own=()))
 
 
 def main() -> int:

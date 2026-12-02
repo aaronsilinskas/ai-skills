@@ -81,13 +81,13 @@ def _shell(
     )
 
 
-def _status(tmp_path: Path, shell: Shell, as_json: bool = False) -> list[str]:
+def _status(tmp_path: Path, shell: Shell) -> list[str]:
     """Runs status in a home registering ``proto`` and ``owner/other``; ``stranger/repo`` is
     outside it."""
     projects = proto_projects(tmp_path)
     register(tmp_path, "other", "owner/other")
     said: list[str] = []
-    status(25, shell, as_json=as_json, home=home_for(projects), say=said.append)
+    status(25, shell, home=home_for(projects), say=said.append)
     return said
 
 
@@ -232,7 +232,7 @@ def test_a_spec_with_no_integration_branch_still_prints_rows_and_frontier(tmp_pa
     shell = _shell(tmp_path, [sub_issue_json(30)], heads="")
     said = _status(tmp_path, shell)
 
-    assert "integration: not started (neither origin nor the clone has spec-25)" in said
+    assert "integration: not started (origin has no spec-25)" in said
     assert _row(said, 30).split()[2] == "not-started"
     assert "frontier: #30" in said
     assert not shell.ran("fetch")
@@ -249,47 +249,6 @@ def test_blockers_from_every_page_gh_paginate_prints_are_all_read(tmp_path):
 
     assert "#1, " in row
     assert "#40" in row
-
-
-def test_json_gives_every_ticket_and_the_frontier_with_stable_field_names(tmp_path):
-    sub_issues = [
-        sub_issue_json(28),
-        sub_issue_json(30, labels=("ready-for-agent",)),
-        sub_issue_json(31, assignees=("someone",)),
-    ]
-    worktrees = _worktrees(tmp_path, "spec-25-fix-28-registry-check")
-    shell = _shell(
-        tmp_path, sub_issues, {30: [_blocker(3, "owner/other", "open")]}, worktrees=worktrees
-    )
-
-    (out,) = _status(tmp_path, shell, as_json=True)
-    data = json.loads(out)
-
-    assert data["repo"] == "owner/proto"
-    assert data["spec"] == 25
-    assert data["integration_branch"] == "spec-25"
-    assert data["integration_started"] is True
-    assert data["tickets"][0] == {
-        "number": 28,
-        "title": "T28",
-        "state": "open",
-        "state_reason": None,
-        "skipped": False,
-        "labels": [],
-        "assignees": [],
-        "open_blockers": [],
-        "blockers_outside_home": 0,
-        "integrated": True,
-        "worktree": str(
-            tmp_path / "proto" / ".claude" / "worktrees" / "spec-25-fix-28-registry-check"
-        ),
-    }
-    assert data["tickets"][1]["open_blockers"] == [
-        {"repo": "owner/other", "number": 3, "title": "B3", "state": "open", "integrated": False}
-    ]
-    assert data["frontier"] == []
-    assert data["held"] == [{"number": 31, "reason": "assigned to someone"}]
-    assert data["frontier_none_reason"] == "1 blocked, 1 held"
 
 
 def test_kaizen_spec_status_on_the_command_line_prints_the_frontier_and_exits_zero(
@@ -355,23 +314,22 @@ def test_several_blockers_outside_the_home_print_as_one_count(tmp_path):
     assert "blocked by 2 issues outside this home" in _row(_status(tmp_path, shell), 30)
 
 
-def test_json_gives_a_blocker_outside_the_home_as_a_count_without_its_repo(tmp_path):
-    blockers = {30: [_blocker(12), _blocker(3, "stranger/repo"), _blocker(4, "stranger/repo")]}
-    shell = _shell(tmp_path, [sub_issue_json(30)], blockers)
-
-    (out,) = _status(tmp_path, shell, as_json=True)
-    (ticket,) = json.loads(out)["tickets"]
-
-    assert [b["number"] for b in ticket["open_blockers"]] == [12]
-    assert ticket["blockers_outside_home"] == 2
-    assert "stranger" not in out
-
-
-def test_a_spec_started_with_local_counts_as_started_and_reads_the_local_branch(tmp_path):
+def test_a_spec_branch_only_in_the_clone_counts_as_not_started(tmp_path):
     shell = _shell(tmp_path, [sub_issue_json(30)], heads="", local="abc123\n", merges="")
     said = _status(tmp_path, shell)
 
-    assert "integration: spec-25, local only until its first integration pushes it" in said
-    assert _row(said, 30).split()[2] == "no"
-    assert not shell.ran("fetch")
-    assert shell.ran("log")[0][-1] == "spec-25"
+    assert "integration: not started (origin has no spec-25)" in said
+    assert _row(said, 30).split()[2] == "not-started"
+    assert not shell.ran("for-each-ref")
+    assert not shell.ran("log")
+
+
+def test_the_dropped_json_option_is_rejected(kaizen, capsys):
+    shell = Shell({})
+
+    with pytest.raises(SystemExit) as exited:
+        kaizen(["spec", "status", "25", "--json"], shell)
+
+    assert exited.value.code == 2
+    assert "unrecognized arguments: --json" in capsys.readouterr().err
+    assert shell.calls == []

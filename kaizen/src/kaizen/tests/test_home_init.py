@@ -5,7 +5,6 @@ network is touched.
 """
 
 import json
-import re
 import subprocess
 from pathlib import Path
 
@@ -14,12 +13,10 @@ import pytest
 from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
 from kaizen.shared.home import find_home
-from kaizen.shared.labels import Label
 from kaizen.shared.registry import all_projects, resolve
 from kaizen.shared.synced import OVERLAY, SYNCED_FILES, render
 from kaizen.tests.hook_config import KAIZEN_REPO_ITEM
 from kaizen.tests.ticket_shell import (
-    FOOTER,
     LEAK_OWN,
     RELAY,
     SITE,
@@ -174,35 +171,26 @@ def test_the_marker_comments_every_key(tmp_path):
 
     lines = (root / "kaizen.toml").read_text().splitlines()
     keys = [i for i, line in enumerate(lines) if "=" in line and not line.startswith("#")]
-    assert [lines[i].split(" =")[0] for i in keys] == ["registry", "synced_version", "own", "allow"]
+    assert [lines[i].split(" =")[0] for i in keys] == ["synced_version", "own", "allow"]
     assert all(lines[i - 1].startswith("#") for i in keys)
 
 
-def test_the_marker_comments_name_the_pr_footer_setting_and_its_default(tmp_path):
+def test_the_marker_does_not_mention_pr_footer(tmp_path):
     root = _repo(tmp_path)
 
     _init(tmp_path, root)
 
-    lines = (root / "kaizen.toml").read_text().splitlines()
-    assert f"# pr_footer = {json.dumps(FOOTER, ensure_ascii=False)}" in lines
+    assert "pr_footer" not in (root / "kaizen.toml").read_text()
 
 
-def test_the_commented_pr_footer_line_uncommented_sets_the_default_footer(tmp_path):
-    root = _repo(tmp_path)
-    _init(tmp_path, root)
-    marker = root / "kaizen.toml"
-
-    marker.write_text(marker.read_text().replace("# pr_footer = ", "pr_footer = "))
-
-    assert find_home(root, {}).pr_footer == FOOTER
-
-
-def test_the_marker_names_the_comment_only_switch_and_its_default(tmp_path):
+def test_the_marker_leaves_out_the_dropped_comment_only_switch(tmp_path):
     root = _repo(tmp_path)
 
     _init(tmp_path, root)
 
-    assert "# auto_merge_comment_only = true\n" in (root / "kaizen.toml").read_text()
+    marker = (root / "kaizen.toml").read_text()
+    assert "auto_merge_comment_only" not in marker
+    assert "comment-only" not in marker
 
 
 def test_the_marker_says_its_own_path_may_be_widened_to_a_parent_folder(tmp_path):
@@ -788,35 +776,14 @@ def test_init_help_describes_the_leak_to_dos_and_the_checklist(tmp_path, capsys)
         assert text in out
 
 
-def test_the_fresh_marker_comments_name_the_workflow_labels_setting_and_its_default(tmp_path):
+def test_the_fresh_marker_leaves_out_registry_and_workflow_labels(tmp_path):
     root = _repo(tmp_path)
 
     _init(tmp_path, root)
 
     marker = (root / "kaizen.toml").read_text()
-    assert "# [[workflow_labels]]\n" in marker
-    for name in ["needs-triage", "ready-for-agent", "wayfinder:task"]:
-        assert name in marker
-    assert len(find_home(root, {}).workflow_labels) == 11
-
-
-def test_uncommenting_the_fresh_marker_s_workflow_labels_example_sets_that_one_label(tmp_path):
-    root = _repo(tmp_path)
-    _init(tmp_path, root)
-    marker = root / "kaizen.toml"
-
-    marker.write_text(
-        re.sub(
-            r"^# ((\[\[workflow_labels|name|color|description).*)$",
-            r"\1",
-            marker.read_text(),
-            flags=re.M,
-        )
-    )
-
-    assert find_home(root, {}).workflow_labels == (
-        Label("needs-triage", "fbca04", "Maintainer needs to evaluate this issue"),
-    )
+    assert "registry =" not in marker
+    assert "workflow_labels" not in marker
 
 
 def test_each_synced_file_is_written_as_render_gives_it_for_the_new_home(tmp_path):
@@ -826,7 +793,7 @@ def test_each_synced_file_is_written_as_render_gives_it_for_the_new_home(tmp_pat
 
     home = find_home(root, {})
     assert home.synced_version is not None
-    rendered = render(home, home.synced_version)
+    rendered = render(home)
     assert sorted(rendered) == sorted(SYNCED)
     assert [path for path in SYNCED if (root / path).read_text() != rendered[path]] == []
 
@@ -932,9 +899,6 @@ def test_init_records_the_running_version_as_the_synced_version(tmp_path):
     assert _init(tmp_path, root, version="3.4.5") == 0
 
     assert str(find_home(root, {}).synced_version) == "3.4.5"
-    assert "uvx --refresh-package kaizen-kit --from kaizen-kit==3.4.5 kaizen home sync --check" in (
-        (root / "docs/agents/workflows.md").read_text()
-    )
 
 
 def test_dry_run_lists_the_synced_version(tmp_path, capsys):
