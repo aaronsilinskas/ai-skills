@@ -3,7 +3,7 @@
 How work is sized, and the steps each size runs, for every project.
 
 When a step names a skill, invoke it with the Skill tool and follow it precisely before proceeding.
-A step tagged _(user-run)_ is the user's, as `AGENTS.md` **Workflows** says; tell them the previous step is done when you ask.
+A step tagged _(user-run)_ is the user's: pause and ask them to run it, without invoking it or its underlying skills yourself; tell them the previous step is done when you ask.
 
 ## Sizing
 
@@ -12,7 +12,7 @@ Open one issue for it (`ready-for-agent`, no `spec` parent) and build it through
 Anything that needs design discussion or more than one ticket takes the full **Spec workflow**.
 
 Changes only to docs need no issue: build them as a **docs change**.
-Read this skill's `implement.md` in full first, then start it with `kaizen ticket start <project> --slug <slug>`.
+Read [implement.md](implement.md) in full first, then start it with `kaizen ticket start <project> --slug <slug>`.
 Ship it with `kaizen ticket ship` like a ticket, never with raw `git push` or `gh pr create`.
 
 ## Spec workflow

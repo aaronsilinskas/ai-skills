@@ -1,13 +1,13 @@
-# implement-spec: repo notes
+# implement-spec: kaizen notes
 
-Repo-specific refinements to the `implement-spec` skill. Where a note here differs from the skill, follow the note.
+kaizen's refinements to the `implement-spec` skill. Where a note here differs from the skill, follow the note.
 
 The spec's git lifecycle is `kaizen spec start`, `kaizen ticket start --spec`, `kaizen spec integrate`, `kaizen spec ship` and `kaizen spec finish`, run from the project's root.
 Run each as [implement.md](implement.md) says to run `kaizen`; the integration branch moves only through them.
 
 Implementers build, test and commit inside their ticket worktree, and nothing more: they never push, open a PR or merge. The orchestrator runs every `kaizen spec` command.
 
-An orchestrator running as a subagent keeps its turn open while any implementer runs, and waits on their handbacks with Monitor.
+An orchestrator running as a sub-agent keeps its turn open while any implementer runs, and waits on their handbacks with Monitor.
 Its turn ends only after the last ticket is integrated, since ending it forces its own handback.
 
 ## The main checkout is not the integration base
@@ -74,7 +74,7 @@ A refusal names its fix; route the work by who can do it, then rerun `integrate`
 
 - **Conflict**: send the named files back to the ticket's own implementer, still reachable with `SendMessage`, since it knows the ticket's intent.
   It follows the fix inside its ticket worktree, commits and reports done in its handback, not with `SendMessage`, so your wait on that handback ends.
-  Only when that implementer is gone, hand the files and the worktree path to a fresh merger subagent instead.
+  Only when that implementer is gone, hand the files and the worktree path to a fresh merger sub-agent instead.
 - **Failing check**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree.
 - **Push race**: another ticket was integrated first; just rerun.
 

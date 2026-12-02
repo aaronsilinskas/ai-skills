@@ -31,7 +31,7 @@ Use the `gh` CLI for all operations.
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`.
   On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
+Inside a project's clone, `gh` infers the repo from `git remote -v`; the home's tracker repo is the one the overlay names.
 
 File issues only into the user's own repo.
 Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it.
