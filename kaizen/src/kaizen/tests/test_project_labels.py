@@ -183,63 +183,30 @@ def test_a_repo_whose_labels_cannot_be_listed_is_refused_before_any_label_is_cre
     assert not shell.ran("label", "create")
 
 
-_CONFIGURED = """
+_WORKFLOW_LABELS = """
 [[workflow_labels]]
 name = "triage"
 color = "ABCDEF"
 description = "Needs a look"
-
-[[workflow_labels]]
-name = "spec"
-color = "123456"
-description = "A spec"
 """
-"""A workflow labels setting naming two labels, ``spec`` among them with a colour unlike the
-default's."""
+"""A workflow labels setting, which kaizen no longer reads."""
 
 
-def _home_with_labels(tmp_path: Path, setting: str) -> Path:
-    """The root of a fixture home registering ``proto`` (``owner/proto``) whose marker holds the
-    workflow labels *setting*."""
+@pytest.mark.parametrize(
+    "setting",
+    [_WORKFLOW_LABELS, _WORKFLOW_LABELS.replace('"ABCDEF"', "3"), "workflow_labels = 1\n"],
+    ids=["well formed", "malformed table", "not tables"],
+)
+def test_a_marker_setting_workflow_labels_still_gets_the_default_set(tmp_path, setting):
+    shell = Shell({("label", "list"): _labels()})
     root = tmp_path / "home"
     root.mkdir()
     proto_projects(root)
     write_marker(root, setting)
-    return root
-
-
-def test_a_home_s_configured_labels_are_the_only_ones_created(tmp_path):
-    shell = Shell({("label", "list"): _labels()})
-    root = _home_with_labels(tmp_path, _CONFIGURED)
 
     assert main(["project", "labels"], run=shell, cwd=root, env={}) == 0
 
-    create = ("gh", "label", "create")
-    assert shell.ran("label", "create") == [
-        [
-            *create,
-            "triage",
-            "-R",
-            "owner/proto",
-            "--color",
-            "abcdef",
-            "--description",
-            "Needs a look",
-        ],
-        [*create, "spec", "-R", "owner/proto", "--color", "123456", "--description", "A spec"],
-    ]
-
-
-def test_a_label_differing_from_the_home_s_configured_one_is_warned_about(tmp_path, capsys):
-    default_spec = ("spec", "5319e7", "Published, grilled spec ready for to-tickets")
-    shell = Shell({("label", "list"): _labels(default_spec)})
-    root = _home_with_labels(tmp_path, _CONFIGURED)
-
-    main(["project", "labels"], run=shell, cwd=root, env={})
-
-    out = capsys.readouterr().out
-    assert (
-        "owner/proto: warning: spec is 5319e7 'Published, grilled spec ready for to-tickets', "
-        "not 123456 'A spec'; left as it is"
-    ) in out
-    assert out.splitlines()[-1] == "owner/proto: 1 created, 0 failed, 1 already present (1 differ)"
+    created = [cmd[3] for cmd in shell.ran("label", "create")]
+    assert len(created) == 11
+    assert created[0] == "needs-triage"
+    assert "triage" not in created

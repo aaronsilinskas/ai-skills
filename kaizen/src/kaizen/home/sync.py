@@ -9,6 +9,7 @@ from kaizen.shared.command_records import InstallCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, unified_diff
 from kaizen.shared.home import (
     MARKER,
+    REGISTRY,
     SETTINGS,
     Home,
     SettingsError,
@@ -257,8 +258,9 @@ def add_parser(subparsers: Subparsers) -> None:
             f'"{CHECK_FIX}". It also fails when the marker records no synced version. It writes '
             "nothing and makes no network call, so a home's CI can run it.\n\n"
             "--check also validates the home marker and every registry page, as the commands "
-            f"that read them do: {MARKER} must parse as TOML, hold its required keys and name a "
-            "registry folder that exists, or the run is refused before anything else; each page "
+            f"that read them do: {MARKER} must parse as TOML and hold its required keys, and the "
+            f"home must have its {REGISTRY}/ registry folder, or the run is refused before "
+            "anything else; each page "
             "(every .md in the registry folder but README.md) must parse as every command that "
             "reads it parses it: a frontmatter block of key: value lines, its required keys "
             "present and every key well formed, as the registry folder's README lists them. "

@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from kaizen.tests.ticket_shell import RELAY, SITE, TILDE, Shell, failed
+from kaizen.shared.cli import main
+from kaizen.tests.ticket_shell import RELAY, SITE, TILDE, Shell, cli_home, failed
 
 URL = "https://github.com/acme/relay/issues/42"
 
@@ -116,6 +117,15 @@ def test_a_label_the_repo_lacks_is_refused_before_the_create(kaizen, tmp_path, c
     assert "refused: acme/relay has no label idea" in err
     assert "kaizen project labels" in err
     assert not shell.ran("issue", "create")
+
+
+def test_a_marker_setting_workflow_labels_publishes_as_before(tmp_path, capsys):
+    setting = 'workflow_labels = "malformed"\nregistry = "elsewhere"\n'
+    home = cli_home(tmp_path, setting)
+
+    assert main(_argv(tmp_path, "--label", "idea"), run=_shell(), cwd=home, env={}) == 0
+
+    assert capsys.readouterr().out.strip() == URL
 
 
 def test_labels_that_cannot_be_listed_are_refused(kaizen, tmp_path, capsys):

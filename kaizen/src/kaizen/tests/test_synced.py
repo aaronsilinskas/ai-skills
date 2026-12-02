@@ -3,7 +3,6 @@
 from pathlib import Path
 
 from kaizen.shared.home import Home
-from kaizen.shared.labels import DEFAULT_WORKFLOW_LABELS, Label
 from kaizen.shared.synced import render
 from kaizen.shared.version import Version
 from kaizen.tests.hook_config import KAIZEN_REPO_ITEM
@@ -14,13 +13,8 @@ ROOT = Path("/fixture/home")
 LABELS = "docs/agents/workflow-labels.md"
 
 
-def _home(registry: str = "pages", labels: tuple[Label, ...] = DEFAULT_WORKFLOW_LABELS) -> Home:
-    return Home(
-        root=ROOT,
-        registry=ROOT / registry,
-        leak_own=("owner/home", str(ROOT)),
-        workflow_labels=labels,
-    )
+def _home(registry: str = "pages") -> Home:
+    return Home(root=ROOT, registry=ROOT / registry, leak_own=("owner/home", str(ROOT)))
 
 
 def _render(home: Home) -> dict[str, str]:
@@ -63,7 +57,7 @@ def test_the_synced_files_name_the_homes_own_registry_folder():
     assert [path for path, text in rendered.items() if "projects/" in text] == []
 
 
-def test_the_labels_doc_lists_the_default_set_for_a_home_with_the_default_labels():
+def test_the_labels_doc_lists_the_default_set():
     listed = _listed_labels(_render(_home())[LABELS])
 
     assert listed == [
@@ -79,17 +73,6 @@ def test_the_labels_doc_lists_the_default_set_for_a_home_with_the_default_labels
         "wayfinder:grilling",
         "wayfinder:task",
     ]
-
-
-def test_the_labels_doc_lists_exactly_a_homes_own_labels_with_their_colours_and_descriptions():
-    own = (Label("todo", "aabbcc", "Not started"), Label("blocked", "112233", "Waiting on someone"))
-
-    text = _render(_home(labels=own))[LABELS]
-
-    assert _listed_labels(text) == ["todo", "blocked"]
-    assert "- `todo` (`#aabbcc`): Not started" in text
-    assert "- `blocked` (`#112233`): Waiting on someone" in text
-    assert [label.name for label in DEFAULT_WORKFLOW_LABELS if f"`{label.name}`" in text] == []
 
 
 def test_the_workflows_doc_tells_agents_when_to_run_home_sync():

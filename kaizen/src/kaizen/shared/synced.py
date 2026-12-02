@@ -19,7 +19,7 @@ from kaizen.shared.home import (
     read_settings,
     settings_text,
 )
-from kaizen.shared.labels import Label
+from kaizen.shared.labels import DEFAULT_WORKFLOW_LABELS, Label
 from kaizen.shared.pre_commit import LOCAL_REPO
 from kaizen.shared.version import UPGRADE, Version
 
@@ -57,7 +57,7 @@ SYNCED_LINE = (
 
 _FACTS: dict[str, Callable[[Home], str]] = {
     "registry": lambda home: home.registry.relative_to(home.root).as_posix(),
-    "workflow_labels": lambda home: _label_list(home.workflow_labels),
+    "workflow_labels": lambda _: _label_list(DEFAULT_WORKFLOW_LABELS),
     "hook_entries": lambda home: LOCAL_REPO,
 }
 """What a template may name, beside ``synced_version`` and ``upgrade``: each fact, worked out
