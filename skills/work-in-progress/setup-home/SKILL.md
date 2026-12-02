@@ -305,18 +305,28 @@ Done when every seed label exists in the repo, as the verifying list shows, `doc
 
 ### Doc pointers and overlay
 
-Three parts, each proposed and confirmed on its own: the issue-tracker pointer, the starter home overlay and the `## Agent skills` pointers.
+Three parts, each proposed and confirmed on its own: the issue-tracker doc, the starter home overlay and the `## Agent skills` pointers.
 They point the home's agent docs at the `kaizen-workflows` skill, which carries the workflow rules, so this section writes no workflow doc into `docs/agents/`: no `workflows.md`, `implement.md`, `implement-spec.md`, `issue-conventions.md` or `pre-commit-hooks.md`.
 A part the home already holds is in step and proposes nothing, so a rerun after this section's writes proposes nothing for it.
 
-#### Issue-tracker pointer
+#### Issue-tracker doc
 
-`docs/agents/issue-tracker.md` is written by `/setup-matt-pocock-skills`; this part adds one section to it, [seeds/issue-tracker-pointer.md](seeds/issue-tracker-pointer.md), and changes nothing else in the file.
+`/setup-matt-pocock-skills` seeds `docs/agents/issue-tracker.md`, but the file is the home's, and this part writes it whole from [seeds/issue-tracker.md](seeds/issue-tracker.md).
+The seed sends every issue operation to `kaizen-workflows`' issue conventions, so the home holds one set of issue commands.
+The one part of the file a home keeps is its **PR section**: the lines from `## Pull requests as a triage surface` to the next `## ` heading or the file's end, which hold the "PRs as a request surface" flag that `/triage` reads and the `gh pr` commands it uses.
 
-- The file holds a line equal to the seed's heading: in step, whatever the section's body says.
-- The heading is absent, as after a rerun of `/setup-matt-pocock-skills`: propose inserting the seed, followed by a blank line, just before the file's first `## ` heading, or at its end when it has none, and show the diff.
+**Draft.** The seed up to its PR section, then the PR section:
 
-Leave `triage-labels.md` as it is.
+- the file has one: that section exactly as the file holds it, so its flag keeps its value;
+- the file has none: the seed's, with `<flag>` replaced by `no`.
+
+**Propose.**
+
+- The file equals the draft: in step.
+- Otherwise: propose the draft as the whole file, and show the diff.
+  A rerun of `/setup-matt-pocock-skills` brings back its own version, and the next run proposes the draft again.
+
+Leave `triage-labels.md` and `domain.md` as they are: neither restates a rule `kaizen-workflows` gives.
 
 #### Home overlay
 
@@ -324,7 +334,7 @@ Leave `triage-labels.md` as it is.
 
 - The file exists: in step.
   Its rules are the home's, so this part never rewrites them.
-- The file is absent: propose [seeds/home-overlay.md](seeds/home-overlay.md) with `<owner>/<repo>` replaced by the home's GitHub repo from `origin`, as **Home marker and settings** reads it, and show the filled file in full.
+- The file is absent: propose [seeds/home-overlay.md](seeds/home-overlay.md), and show it in full.
 
 #### `## Agent skills` pointers
 
@@ -341,9 +351,9 @@ The block runs from its `## Agent skills` line to the next `## ` heading or the 
 
 Every other line of the file stays as it is.
 
-**Write.** After each part's confirmation, make its edit, checking just before it that the heading is still absent or the file still missing.
+**Write.** After each part's confirmation, make its edit, checking just before it that the home still lacks what the part proposed.
 
-Done when `issue-tracker.md` holds the pointer's heading, `home-overlay.md` exists, and the `## Agent skills` block holds the seed's subsection, or the user declined what is missing.
+Done when `issue-tracker.md` equals its draft, `home-overlay.md` exists, and the `## Agent skills` block holds the seed's subsection, or the user declined what is missing.
 
 ### Project registry
 

@@ -1,7 +1,7 @@
 # Issue conventions: GitHub
 
 The commands every home uses on its GitHub issue tracker.
-Issues and specs live as GitHub issues in the home's tracker repo, which the home overlay names.
+Each project's issues and specs live as GitHub issues in its registered repo: the `github:` repo of its page in the home's `projects/` folder.
 Use the `gh` CLI for all operations.
 
 ## Conventions
@@ -31,7 +31,7 @@ Use the `gh` CLI for all operations.
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`.
   On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-Inside a project's clone, `gh` infers the repo from `git remote -v`; the home's tracker repo is the one the overlay names.
+Inside a project's clone, `gh` infers the repo from `git remote -v`, which is normally the project's registered repo.
 
 File issues only into the user's own repo.
 Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it.
@@ -53,7 +53,7 @@ Read it as in **Read an issue** above.
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets. Labels live in `docs/agents/triage-labels.md`.
+Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets. Its labels, with the role each marks, are in `docs/agents/workflow-labels.md`.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `kaizen issue publish ... --label wayfinder:map`.
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**).
