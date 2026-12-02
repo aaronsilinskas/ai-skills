@@ -1,6 +1,6 @@
 ---
 name: setup-home
-description: "Set up a new kaizen home, or audit an existing one: its home marker, settings entries, hook entries, workflow labels and agent-doc pointers. Run after /setup-matt-pocock-skills."
+description: "Set up a new kaizen home, or audit an existing one: its home marker, settings entries, hook entries, workflow labels, agent-doc pointers, starter registry and leak check. Run after /setup-matt-pocock-skills."
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,10 @@ Make this repo a kaizen **home**, or keep an existing home in step.
 The terms (**home**, **home marker**, **hook entry**, **workflow labels**, **home overlay**, **sidecar skill**, **leak check**) are kaizen's, as its glossary defines them.
 
 This is a prompt-driven skill, not a script: explore, present what you found, confirm with the user, then write.
-Every write is idempotent, so a rerun straight after a full run proposes nothing, and a rerun after a partial one proposes only what is left.
+
+**Reruns.** Every write is idempotent: each section's in-step test is the state its own write leaves, and each write is skipped when the home already holds it.
+So a rerun straight after a full run reports every section **in step**, proposes nothing and ends with an empty **Written** list; a label that differs is still reported, as a report, never a proposal.
+A rerun after a partial run, stopped partway or with parts declined, proposes only what is left, whichever path it takes: a run stopped before the marker write is still a new home, and one stopped after it is an audit, which runs the same sections.
 
 It builds on the output of `/setup-matt-pocock-skills`, which is user-invoked.
 When that output is missing, tell the user to run `/setup-matt-pocock-skills`, then run this skill again.
@@ -185,7 +188,7 @@ After writing it, run `kaizen project leak-check` from the root, which reads the
 - A refusal naming `kaizen.toml` is a finding: the marker is not well formed.
   Show the refusal and propose the fix it names.
 - Any other result means the marker parsed.
-  A refusal about the `projects/` folder, or about the home not being a registered project, belongs to the registry, which this section does not write; leave it to the **Leak check** section and the end report.
+  A refusal about the `projects/` folder, or about the home not being a registered project, belongs to the registry, which the **Project registry** section writes.
 
 Done when the marker exists and its leak check shows no refusal naming `kaizen.toml`, or the user declined the marker.
 
@@ -298,10 +301,82 @@ Every other line of the file stays as it is.
 
 Done when `issue-tracker.md` holds the pointer's heading, `home-overlay.md` exists, and the `## Agent skills` block holds the seed's subsection, or the user declined what is missing.
 
+### Project registry
+
+The home's **project registry** is the `projects/` folder beside `kaizen.toml`, one page per project.
+Every `kaizen` command refuses a home without that folder, and `kaizen project leak-check` runs only from a registered project's checkout, so the home needs the folder and its own page before the **Leak check** section can run.
+This section writes only that starter: the registry's README and the home's own page.
+Registering other projects, and settling a page's keys, stays with `kaizen project add`, whose `--help` explains each key; a later round of this skill takes that over.
+
+**Read.**
+
+- `projects/README.md`, or its absence.
+- The home's page: the page in `projects/`, `README.md` aside, whose frontmatter `path:` names the home's root, written from `~` or absolute.
+- The **page name**: the repo part of the home's GitHub repo, as **Home marker and settings** reads it, and whether `projects/<page name>.md` exists.
+- Whether the home's repo is public: `gh repo view <owner>/<repo> --json visibility -q .visibility` prints `PUBLIC` for a public one.
+
+**Propose.**
+
+- No README: [seeds/registry-readme.md](seeds/registry-readme.md) as `projects/README.md`, with `<repo>` replaced by the page name, shown in full.
+- No page names the home's root: [seeds/home-page.md](seeds/home-page.md) as `projects/<page name>.md`, with `<home path>` and `<owner>/<repo>` filled as in the home marker, `<repo>` replaced by the page name and `<public>` by `true` for a public repo and `false` otherwise, shown in full.
+  When the README exists and its `## Pages` list lacks a link to the page, also propose the line `- [<page name>](<page name>.md)` in that list, in name order, or a `## Pages` section holding it at the README's end; show the diff.
+- `projects/<page name>.md` exists but names another path: a finding, with no write proposed.
+  The user renames one of the two projects; list it in the end report.
+- A page names the home's root: in step, whatever its keys say, since this section never rewrites a page.
+
+A public home's leak check refuses the home's own repo and path wherever its files hold them, its marker and page included.
+When the repo is public, say so beside the page, and let the user decide whether to make it private before the **Leak check** section runs.
+
+**Write.** After confirmation, write the README first, then the page, checking just before each write that the file is still absent.
+The page's `check` and `code_paths` stay unset: the end report lists them as left for the user, who adds them to the page.
+
+Done when `projects/README.md` exists and a page names the home's root, or the user declined what is missing.
+
 ### Leak check
 
-Stub: the leak check and its proposed fixes fill this section.
+The **leak check** refuses text in the home's files that points outside the home: a local path or a repo of the home's owners that the home neither registers nor allows, and in a public project, the home's own repo and path (ADR 0002).
+Its fixes edit what the other sections wrote, so it runs after their writes; while exploring, run it only when the marker and the home's page already exist.
+
+**Read.** Run `kaizen project leak-check` from the home's root.
+It searches tracked files only, so a file this run wrote and the user has not committed is checked later, by the `kaizen-leak-check` hook entry when the user commits it.
+
+- `leak check found nothing`: in step.
+- A refusal starting `leak check:`: one finding per indented line, `<file>:<line>: <rule> <match> (fix: ...)`.
+- Any other refusal, such as a registry page kaizen can't parse: show it with the fix it names, propose no write, and list it in the end report as left for the user.
+
+**Propose.** Present each finding with one fix, recommended first, and the alternatives beside it.
+Read the line around the match before choosing.
+
+| Fix | When it fits | What it writes |
+| --- | --- | --- |
+| **Register** the project | The path is in, or the repo is, a project this home's sessions work on | Nothing: the user runs `kaizen project add <name> <path>` from the home's root, which settles the page's keys, then reruns this skill |
+| **Allow** it in `kaizen.toml` | The text is this home's own fact that no page can cover: a tool's settings folder, such as `~/.config/<tool>`, or an archived repo of this home's | The match appended to `leak.allow` in `kaizen.toml`, a path written from `~` when it is under `$HOME`, every other line kept |
+| **Remove** the text | The text is incidental, such as an example or a stale path, or it names work outside this home | The line rewritten without it, such as a placeholder `~/<dir>` for a path |
+
+An own reference, in a public project, has one fix: remove the text, naming a skill in place of a link to the home's files.
+
+A `leak.allow` entry names only this home's facts:
+
+- the narrowest path that covers the match, never a parent folder that holds work outside this home, and never one holding the home's root, which kaizen refuses;
+- an `owner/repo` this home's own work uses.
+
+Homes never reference each other, so when the user can't say a match is this home's, recommend **Remove** and never allow it.
+Show each proposed write as a diff.
+
+**Write.** After confirmation, make each **Allow** and **Remove** edit, then run `kaizen project leak-check` again and present any finding left the same way.
+A finding the user will register is listed in the end report with its `kaizen project add` command.
+
+Done when the leak check finds nothing, or each finding left has a fix the user declined or will run, and is listed in the end report.
 
 ### End report
 
-Stub: the list of what was written and what was left for the user fills this section.
+Close every run with one report, also when the **Prerequisites** check stopped it (then it is that check's list of fixes).
+
+- **Written**: each file created or changed, and each command run, such as a `gh label create` or `pre-commit install`, under its section.
+- **In step**: the sections and parts with nothing to change, one line for all of them.
+- **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: a label whose colour or description differs, a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `check` and `code_paths` keys, a `kaizen project add` command for each project to register, and each leak finding or refusal left.
+- **Commit through a PR**: the writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
+- **Restart**: when this run added or changed `env.KAIZEN_HOME`, tell the user to restart the session in the home.
+  A session reads its settings once, at its start, so until then `KAIZEN_HOME` keeps its old value in this session, and a `kaizen` command run outside the home's tree finds no home.
+
+Done when the report holds every write, every in-step section and every leftover of this run.
