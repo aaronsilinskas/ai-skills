@@ -728,43 +728,20 @@ def test_a_dry_run_reship_says_it_would_turn_auto_merge_off_and_changes_nothing(
     assert lines[-1] == f"would turn off auto-merge on the open PR: {OPEN_PR}"
 
 
-def _ship_a_ticket_closing_an_issue(
-    tmp_path: Path, marker: str, page: str
-) -> tuple[int, ShipShell]:
-    """Runs ``kaizen ticket ship`` on a ticket closing an issue, from a fixture home whose marker
-    adds the *marker* line, for a project whose page adds the *page* line; returns the exit code
-    and the shell."""
-    projects, worktree, body = _setup(tmp_path)
-    _declare(projects, *page.split(": "))
-    write_marker(tmp_path, marker + "\n")
-    shell = _shell()
-    argv = ["ticket", "ship", str(worktree), "--title", TITLE, "--body-file", str(body)]
-    return main(argv, run=shell, cwd=tmp_path, env={}), shell
-
-
-def test_a_ticket_closing_an_issue_gets_no_auto_merge_where_both_opt_in_to_comment_only(tmp_path):
-    code, shell = _ship_a_ticket_closing_an_issue(
-        tmp_path, "auto_merge_comment_only = true", "auto_merge_comment_only: true"
-    )
-
-    assert code == 0
-    assert not shell.ran("pr", "merge")
-
-
 @pytest.mark.parametrize(
-    ("marker", "page"),
-    [
-        ("auto_merge_comment_only = false", "auto_merge_comment_only: false"),
-        ('auto_merge_comment_only = "no"', "auto_merge_comment_only: yes"),
-    ],
+    ("marker_value", "page_value"), [("true", "true"), ("false", "false"), ('"no"', "yes")]
 )
-def test_ship_reads_a_marker_and_a_page_that_set_auto_merge_comment_only_without_refusing(
-    tmp_path, capsys, marker, page
+def test_ship_opens_a_comment_only_ticket_without_auto_merge_whatever_the_dropped_key_says(
+    tmp_path, marker_value, page_value
 ):
-    code, _ = _ship_a_ticket_closing_an_issue(tmp_path, marker, page)
+    projects, worktree, body = _setup(tmp_path)
+    _declare(projects, "auto_merge_comment_only", page_value)
+    write_marker(tmp_path, f"auto_merge_comment_only = {marker_value}\n")
+    shell = _shell(changed="engine/maths.py\n")
+    argv = ["ticket", "ship", str(worktree), "--title", TITLE, "--body-file", str(body)]
 
-    assert code == 0
-    assert "no auto-merge: a ticket closing an issue waits for review" in capsys.readouterr().out
+    assert main(argv, run=shell, cwd=tmp_path, env={}) == 0
+    assert shell.ran("pr", "create") and not shell.ran("pr", "merge")
 
 
 def test_reshipping_a_ticket_closing_an_issue_leaves_its_pr_auto_merge_alone(tmp_path):

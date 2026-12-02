@@ -43,7 +43,7 @@ def test_the_leak_allowlist_holds_the_paths_and_repos_the_marker_allows(tmp_path
 
 
 @pytest.mark.parametrize("value", ["true", "false", '"no"'])
-def test_a_marker_that_sets_the_dropped_comment_only_switch_is_read(tmp_path, value):
+def test_a_marker_setting_the_dropped_comment_only_switch_is_accepted(tmp_path, value):
     root = _home(tmp_path, f"auto_merge_comment_only = {value}\n" + MARKER_TEXT)
 
     assert find_home(root, {}).root == root.resolve()

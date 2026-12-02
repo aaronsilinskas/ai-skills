@@ -483,6 +483,7 @@ def test_add_rejects_the_dropped_auto_merge_comment_only_flag(tmp_path, capsys, 
         _add(home, ["tool", str(checkout), *FLAGS, flag], _shell(checkout))
 
     assert exited.value.code == 2
+    assert f"unrecognized arguments: {flag}" in capsys.readouterr().err
     assert not (home / "projects" / "tool.md").exists()
 
 

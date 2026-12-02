@@ -61,7 +61,7 @@ def test_a_page_without_auto_merge_paths_resolves_with_none(tmp_path):
 
 
 @pytest.mark.parametrize("value", ["true", "false", "yes"])
-def test_a_page_that_sets_the_dropped_auto_merge_comment_only_resolves(tmp_path, value):
+def test_a_page_setting_the_dropped_auto_merge_comment_only_is_accepted(tmp_path, value):
     projects = _projects(tmp_path, BASE + f"auto_merge_comment_only: {value}\n")
 
     assert resolve("proto", projects).name == "proto"
