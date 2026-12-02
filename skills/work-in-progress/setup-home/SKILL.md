@@ -1,6 +1,6 @@
 ---
 name: setup-home
-description: "Set up a new home, or audit an existing one: its project registry, folder access, git stash deny rule, worktrees ignore line, workflow labels and home rules; or register one more project with add <path>. Run after /setup-matt-pocock-skills."
+description: "Set up a new home, or audit an existing one: its project registry, folder access, git stash deny rule, worktrees ignore line, workflow labels, home rules and CLAUDE.md import; or register one more project with add <path>. Run after /setup-matt-pocock-skills."
 argument-hint: "[add <path>]"
 disable-model-invocation: true
 ---
@@ -24,7 +24,7 @@ This is a prompt-driven skill, not a script: explore, present what you found, co
 - **Add a project**, `/setup-home add <path>`: registers one more project, as **Add-project mode** says.
 
 **Reruns.** Every write is idempotent: each section's in-step test is the state its own write leaves, and each write is skipped when the home already holds it.
-So a rerun straight after a full run reports every section **in step**, proposes nothing and writes nothing, and its end report says "Nothing written".
+So a rerun straight after a full run reports every section **in step**, proposes nothing and writes nothing, and its end report says "Nothing written", with the commit block of **End report** while the setup files are still uncommitted.
 A rerun after a partial run, stopped partway or with parts declined, proposes only what is left, and a finding stays a finding, never a proposal, until the user fixes it.
 **Add-project mode** follows the same rule: a rerun for a project it registered reports the project in step.
 
@@ -60,7 +60,7 @@ A section's seeds are read when that section runs, so each output stays short en
 Record what you find as a state, never as a failed command:
 
 - Test a file's presence (`[ -f <file> ]`) before reading it, so an absent file is the state **absent**.
-- A `CLAUDE.md` with no `AGENTS.md`, or both files, is a layout **Home rules** handles.
+- A `CLAUDE.md` with no `AGENTS.md`, an `AGENTS.md` with no `CLAUDE.md`, or both files, is a layout **Home rules** handles.
 - A file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and listed under **Left for you**.
 
 Read with commands macOS and Linux share: the Read tool for a whole file, `grep -n '<pattern>' <file>` to find lines, `sed -n '<first>,<last>p' <file>` for a range, and `sed -n '<first>,<last>p' <file> | od -c` when whitespace or line endings matter.
@@ -197,8 +197,9 @@ The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): o
 It holds two sets: Matt Pocock's skills (marker `setup-matt-pocock-skills`) and the engineering skills of `aaronsilinskas/ai-skills` (marker `to-idea`); the user grows it by adding rows, and the check reads the markers from it.
 A set is a whole: check only its marker skill, and offer only the whole set's install, never one of its skills on its own.
 
-First read the markers from the seed list, and note each one the session lists among its skills: that set is present.
-Then run this, with `seeds` set to the absolute path of this skill's `seeds/` folder and `listed` to the markers the session lists, space-separated; it looks for the other markers in the skills folders, and prints one line per missing prerequisite:
+First read the markers from the seed list, then look each one up in the skills this session lists, the list of available skills in your context: each marker found there is a present set.
+Then run this, with `seeds` set to the absolute path of this skill's `seeds/` folder and `listed` to the markers you found in that list, space-separated, such as `listed="setup-matt-pocock-skills to-idea"`; `listed` is empty only when the session lists none of them.
+It looks for the other markers in the skills folders, and prints one line per missing prerequisite:
 
 ```sh
 seeds=<this skill's seeds/ folder>
@@ -244,7 +245,9 @@ When anything is missing, list every missing prerequisite in one message, one ro
 - `gh` signed out is one row, `gh auth login`;
 - a missing or non-GitHub `origin` is one row, and `gh` unable to reach the repo another;
 - each missing skill set is its own row, with its name and its install from the seed list, a command in a code block the user can copy;
-- Matt Pocock's skills' row links his install docs and shows, beside the link, the command they give today for the agent running this skill: read their **Installation** section at run time, for example with `gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw'`, and give the link alone when it can't be read.
+- Matt Pocock's skills' row shows the project-scope install from the seed list, `npx skills@latest add mattpocock/skills`, in a code block, with the link to his install docs.
+  Read his README's **Installation** section at run time, for example with `gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw'`: when it gives a different project-scope command, show that one in its place, and when it can't be read, show the seed's command and link.
+  A plugin install lands at user scope, in every repo the user opens, so when his README recommends one, name it after the command only as the user-scope alternative.
 
 Close with an ask that names each missing set, such as "Install Matt Pocock's skills and the engineering skills, then run `/setup-matt-pocock-skills`".
 Then stop: run no section and write nothing, and tell the user to run this skill again once the fixes are in.
@@ -389,7 +392,8 @@ Colours and descriptions always come from the seed, and the other labels keep th
 The **label set** below is the seed with these names applied.
 This section only reads `triage-labels.md` and `issue-tracker.md`, never writing either.
 
-**Read.** Take the repo from `origin` with `gh repo view --json nameWithOwner -q .nameWithOwner`, then list its labels:
+**Read**, in calls of this section's own: the two seeds, `docs/agents/triage-labels.md` and `docs/agents/workflow-labels.md` when present, and the repo's labels.
+Take the repo from `origin` with `gh repo view --json nameWithOwner -q .nameWithOwner`, then list its labels:
 
 ```sh
 gh label list -R <owner/repo> --limit 1000 --json name,color,description
@@ -415,10 +419,14 @@ Otherwise ask one question whose preview holds a table like this one, then the c
 | `spec` | update | `ededed` | `5319e7` | Spec | Published, grilled spec ready for to-tickets |
 
 One row per label in the two sets, the creates first; a create's current cells stay empty.
-Below the table, each command as it will run:
+Below the table, each command as it will run, one line per label, with every value written out: the repo's `owner/repo` as this run read it, and the label's name, colour and description, such as `gh label create idea -R acme/home --color c5def5 --description "Idea captured to revisit later"`.
+A shell variable, such as `$R` for the repo, hides a value from the user, so the preview holds literal values only:
 
 - for each label in the missing set, `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`;
 - for each label in the differing set, `gh label edit <name> -R <owner/repo> --color <color> --description "<description>"`, with the seed's colour and description.
+
+The preview's words state only what this run read: the current values come from this run's `gh label list`, and the triage names from `triage-labels.md` as it reads now.
+Where a label or name came from before this run is unknown to it, so the preview leaves it unsaid.
 
 The differing labels get one yes/no, never a question per label: "Update these N labels to the seed's colour and description?"
 When the part has only creates, or only updates, the options are **Yes** (recommended) and **No**.
@@ -452,6 +460,14 @@ Done when the section is skipped on a tracker other than GitHub Issues, or when 
 The home rules are a `## Home` section, from [seeds/home-rules.md](seeds/home-rules.md), telling an agent in the home where it is, which project a request targets, and where that project's facts live.
 The section is this skill's, kept equal to the seed, so the seed's opening line tells the user a home's own rules go in a section of their own.
 
+Two parts, each with its own summary row, proposed and confirmed on its own: the **`## Home` section** and the **CLAUDE.md import**.
+
+**Read**, in calls of this section's own: test each of `AGENTS.md` and `CLAUDE.md` for presence, then read each present one whole from disk with `cat`, and the seed.
+The diff you show comes from what this read printed.
+To see trailing spaces or line endings, `sed -n l <file>` shows them on macOS and Linux alike.
+
+#### `## Home` section
+
 **The file.** One file at the root holds the section; this section never creates the other:
 
 - Only `AGENTS.md`, or only `CLAUDE.md`: that file.
@@ -477,6 +493,34 @@ sh "<this skill's folder>/scripts/home-rules.sh" <AGENTS.md or CLAUDE.md>
 ```
 
 Either write leaves the section equal to the seed, so a rerun finds it in step and proposes nothing for it.
+
+#### CLAUDE.md import
+
+Claude Code loads `CLAUDE.md` and never `AGENTS.md` on its own, so in a home with `AGENTS.md` a Claude session gets the home rules and the `## Agent skills` block only when `CLAUDE.md` imports `AGENTS.md`.
+The import is a line `@AGENTS.md` in `CLAUDE.md`.
+
+The part is **in step** when `AGENTS.md` is absent, or `CLAUDE.md` has a line that is `@AGENTS.md` or `@./AGENTS.md`, whitespace aside.
+Otherwise propose it, asked like every part and written only on a yes:
+
+- `AGENTS.md` and no `CLAUDE.md`: create `CLAUDE.md` holding the one line `@AGENTS.md`, shown as the new file.
+- Both, with no import in `CLAUDE.md`: add `@AGENTS.md` as `CLAUDE.md`'s first line, then one blank line, above its content, shown as the diff.
+
+**Write.** After confirmation, check the state again, then create the file with:
+
+```sh
+printf '@AGENTS.md\n' > CLAUDE.md
+```
+
+or add the line with:
+
+```sh
+{ printf '@AGENTS.md\n\n'; cat CLAUDE.md; } > CLAUDE.md.tmp && mv CLAUDE.md.tmp CLAUDE.md
+```
+
+Either write leaves the import in place, so a rerun finds the part in step.
+Adding the import leaves the **`## Home` section** part's choice of file as it was, so the two parts agree in either order.
+
+Done when the `## Home` section equals the seed and the import is in place or not needed, or the user declined what differs.
 
 ## Add-project mode
 
@@ -551,19 +595,26 @@ Otherwise the report holds the parts below, in this order; leave out a part with
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, a command it built wrong, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
-- **Commit through a PR**: when the run wrote a file, the writes are uncommitted, and the files it created are untracked.
-  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with the commands in a code block the user can copy, naming every file the run wrote in place of a placeholder.
-  For example, after a run that wrote the registry and the labels doc:
+- **Commit through a PR**: whenever any of the home's **setup files** is uncommitted or untracked, so on a run that wrote nothing too, such as a rerun after a full run that was never committed.
+  The setup files are the ones this skill writes and the output of `/setup-matt-pocock-skills`, its `## Agent skills` block and its `docs/agents/` files; this command lists the pending ones:
+
+  ```sh
+  git status --porcelain --untracked-files=all -- projects .claude/settings.json .gitignore AGENTS.md CLAUDE.md docs/agents
+  ```
+
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with the commands in a code block the user can copy, naming every file that command lists in place of a placeholder.
+  When it lists files of `/setup-matt-pocock-skills`, such as an untracked `docs/agents/issue-tracker.md`, the block stages them too: say so, and say why, which is that they belong to the home, since every session started in it reads them.
+  For example, after a first run that wrote the registry and the labels doc, in a home where that skill's docs are untracked too:
 
   ```sh
   git switch -c setup-home
-  git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md
+  git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md docs/agents/issue-tracker.md docs/agents/domain.md
   git commit -m "Set up the home"
   ```
 
   Then push the branch and open the PR, such as with `gh pr create --fill`.
   On a branch other than the default one, leave out the `git switch`.
-- **Skill installs**: on a run that wrote a file, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
+- **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
 - **Restart**: when the run changed `.claude/settings.json`, tell the user that the new folder access and deny rule apply from the next session started in the home, since a session reads its settings once, at its start.
