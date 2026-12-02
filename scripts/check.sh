@@ -21,6 +21,10 @@
 #         Skill tool. User-invoked names come from skills/, kaizen/skills/
 #         and the upstream skills installed under .claude/skills/.
 #      e. Every skill's frontmatter `name:` equals its directory name.
+#      f. No git-tracked SKILL.md under skills/ or kaizen/skills/ holds `$`
+#         followed by a digit: Claude Code replaces $0, $1... in a skill's
+#         text with its invocation arguments, so a script that needs them
+#         lives in the skill's scripts/ folder instead.
 #   2. Wiring parity:
 #      a. Every skills/<bucket>/<skill> directory appears exactly once in a
 #         README bucket table, and the README lists no skill that isn't on disk.
@@ -227,6 +231,18 @@ run_convention_check descriptions "description: frontmatter that doesn't parse a
 run_convention_check openai-yaml "agents/openai.yaml missing or contradicting the frontmatter"
 run_convention_check user-calls "user-invoked skill calls another user-invoked skill"
 run_convention_check skill-names "skill name: that differs from its directory"
+
+# Same exit-status handling as the em-dash sweep.
+hits="$(git grep -n -E '\$[0-9]' -- ':(glob)skills/**/SKILL.md' ':(glob)kaizen/skills/**/SKILL.md')"
+grep_status=$?
+if [[ $grep_status -eq 0 ]]; then
+  fail "\$ followed by a digit in a SKILL.md, which a skill's arguments would replace; move the script to the skill's scripts/ folder:"
+  printf '%s\n' "$hits" | indent
+elif [[ $grep_status -eq 1 ]]; then
+  pass "no \$ followed by a digit in any SKILL.md under skills/ or kaizen/skills/"
+else
+  fail "git grep failed (exit $grep_status), could not complete the \$<digit> sweep"
+fi
 
 # ── Check 2: Wiring parity ─────────────────────────────────────────────────
 echo

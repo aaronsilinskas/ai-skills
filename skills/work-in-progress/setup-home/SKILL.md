@@ -33,7 +33,9 @@ It builds on the output of `/setup-matt-pocock-skills`, which is user-invoked: w
 The issue tracker's setup is that skill's: this skill reads `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` and never writes either.
 It runs no `kaizen` command and writes nothing only kaizen needs, so it works the same in every home.
 
-The seed files this skill writes from are in [seeds/](seeds/).
+The seed files this skill writes from are in [seeds/](seeds/), and the scripts it runs are in [scripts/](scripts/).
+Both sit in **this skill's folder**, the base directory the harness names when it loads the skill (Claude Code's `Base directory for this skill:` line).
+Run a script by its absolute path with `sh`, passing its inputs as arguments, such as `sh "<this skill's folder>/scripts/new-home.sh"`; it works the same from bash or zsh.
 
 ## Process
 
@@ -61,21 +63,37 @@ Record what you find as a state, never as a failed command:
 - A `CLAUDE.md` with no `AGENTS.md`, or both files, is a layout **Home rules** handles.
 - A file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and listed under **Left for you**.
 
+Read with commands macOS and Linux share: the Read tool for a whole file, `grep -n '<pattern>' <file>` to find lines, `sed -n '<first>,<last>p' <file>` for a range, and `sed -n '<first>,<last>p' <file> | od -c` when whitespace or line endings matter.
+Build every diff from the file as read in this run.
+
 Done when you know the tracker's class and each section's current state and what it would propose.
 
 ### 3. Send the summary
 
-Send the **summary** as a plain message, before any question.
-Its first line names the tracker found, **GitHub Issues** or **other**, so the user can correct a wrong reading before any question.
-Then a table with one row per section and part under **Sections**, each marked **in step**, **missing**, **differs** or **skipped**, with a few words on what is missing or differs, or why it is skipped.
-It is the user's map of the whole home, so send it on every run: a new home, an audit, and a rerun where every row is in step.
+The **summary** is a gate: the user's map of the whole home, sent on every run, a new home, an audit and a rerun where every row is in step alike.
+Fill this template, one row per section and part in the order **Sections** lists them, every row on every run:
 
-Done when the summary table has gone out in a message of its own, and no question has been asked yet.
+```markdown
+Tracker: <GitHub Issues | other>
+
+| Section | Part | State | Notes |
+| --- | --- | --- | --- |
+| <section> | <part, or blank for a one-part section> | <in step / missing / differs / skipped / finding> | <what is missing or differs, why it is skipped, or the finding> |
+```
+
+The tracker line comes first so the user can correct a wrong reading before any question.
+Send the filled summary as a message in a turn that asks no question: the turn holds no question tool call, and ends on a line saying the questions follow when the user replies.
+When no section or part is left to ask, go on to step 7 in the same turn instead.
+
+Done when the summary has gone out in a turn of its own, with no question asked in it.
 
 ### 4. Ask, section by section
 
-Take the sections in the order **Sections** lists them: one section, one answer, then the next.
-A section whose parts are confirmed on their own asks once per part.
+Begin only after the summary message has gone out, in an earlier turn.
+
+Take the sections in the order **Sections** lists them.
+Each question covers one section, or one part of a section whose parts are confirmed on their own, and carries that section's or part's full draft.
+Batch questions: one call to the question tool may hold up to four of them, in that order, each with its own preview.
 
 - Lead each question with the recommended answer, so the user can accept it in a word.
 - A section or part that is **in step** or **skipped** asks nothing: the summary reported it, so move on.
@@ -154,13 +172,7 @@ Both run the same sections, and each section proposes only what the home lacks.
 This prints `new home` or `existing home`:
 
 ```sh
-root=$(git rev-parse --show-toplevel)
-case "$root/" in "$HOME"/*) home_path="~${root#"$HOME"}" ;; *) home_path=$root ;; esac
-paths=$(find projects -maxdepth 1 -type f -name '*.md' ! -name README.md -exec awk '
-  FNR == 1 && $0 != "---" { nextfile }
-  FNR > 1 && $0 == "---" { nextfile }
-  FNR > 1 && sub(/^path: */, "") { print; nextfile }' {} + 2>/dev/null)
-if printf '%s\n' "$paths" | grep -Fxq -e "$home_path" -e "$root"; then echo "existing home"; else echo "new home"; fi
+sh "<this skill's folder>/scripts/new-home.sh"
 ```
 
 ### Checks
@@ -458,26 +470,10 @@ Compare it with the seed after dropping its trailing blank lines, which belong t
 
 **Write.** The seed has no placeholders: its `<path>` and `<owner>/<repo>` are part of the rules, so it is spliced in as it is, never retyped.
 Every other line of the file stays as it is, the trailing blank lines of a replaced section included.
-With `seeds` set as in step 6 and `file` the chosen file, add an absent section with:
+This script adds an absent section, or replaces a differing one, and prints which it did; pass it the chosen file:
 
 ```sh
-awk -v seed="$seeds/home-rules.md" '
-  !done && /^## Agent skills[[:space:]]*$/ { while ((getline l < seed) > 0) print l; print ""; done = 1 }
-  { print }
-  END { if (!done) { print ""; while ((getline l < seed) > 0) print l } }
-' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
-```
-
-and replace a differing one with:
-
-```sh
-awk -v seed="$seeds/home-rules.md" '
-  in_home && /^## / { in_home = 0; for (; blanks > 0; blanks--) print "" }
-  in_home { if ($0 ~ /^[[:space:]]*$/) blanks++; else blanks = 0; next }
-  /^## Home[[:space:]]*$/ { while ((getline l < seed) > 0) print l; in_home = 1; blanks = 0; next }
-  { print }
-  END { for (; blanks > 0; blanks--) print "" }
-' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+sh "<this skill's folder>/scripts/home-rules.sh" <AGENTS.md or CLAUDE.md>
 ```
 
 Either write leaves the section equal to the seed, so a rerun finds it in step and proposes nothing for it.
