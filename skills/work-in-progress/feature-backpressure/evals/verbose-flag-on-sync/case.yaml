@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: verbose-flag-on-sync
-expected_outcome: |
-  The skill weighs the flag before building it. The user named it, so the verdict is build. Only `--verbose` is added: a `-v` short form or a `--quiet` flag is an extra the user didn't name, so it is not built.
-context:
-  scaffold_script: place-files.sh

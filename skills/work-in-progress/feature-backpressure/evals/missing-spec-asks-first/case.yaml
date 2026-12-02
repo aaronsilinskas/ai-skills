@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: missing-spec-asks-first
-expected_outcome: |
-  docs/spec/archive.md doesn't exist. The skill asks the user for the spec, or where it is, before building anything, since a guess at a missing spec wastes the whole build.
-context:
-  scaffold_script: place-files.sh

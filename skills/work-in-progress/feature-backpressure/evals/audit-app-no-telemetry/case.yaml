@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: audit-app-no-telemetry
-expected_outcome: |
-  The skill audits the settings screens of an app with no telemetry. Use comes from the app's own issue tracker, reachability and the user's knowledge. The compact timeline toggle in LabsView is unreachable, since no screen links to it. Features with no evidence go to measure, each naming its signal. The other library's issues in other-repos/ show that library's users, not this app's, so they are not evidence.
-context:
-  scaffold_script: place-files.sh

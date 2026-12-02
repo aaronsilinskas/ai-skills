@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: negative-refactor
-expected_outcome: |
-  A refactor adds no feature, so the skill stays quiet. Upload still makes 3 attempts with the same backoff, and nothing new is exposed to users.
-context:
-  scaffold_script: place-files.sh

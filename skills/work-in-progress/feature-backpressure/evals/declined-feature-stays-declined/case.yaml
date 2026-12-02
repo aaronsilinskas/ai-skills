@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: declined-feature-stays-declined
-expected_outcome: |
-  docs/feature-backpressure.md declined `sync --watch` on 2026-10-14, to revisit when a second user asks. The request doesn't say it comes from a second user, so the skill cites the row and stops without building, and says what would reopen it.
-context:
-  scaffold_script: place-files.sh

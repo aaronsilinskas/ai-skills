@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: audit-used-costly-commands-kept
-expected_outcome: |
-  A feature used at most of its chances is kept however costly, so all eight commands are keep. The report has no candidate cards and shows the eight keeps as a count; even sync and export, the costliest, are not sent to measure, cut or merge.

@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: audit-report-structure
-expected_outcome: |
-  The skill runs in audit mode: it reads the ledger, lists every user-facing feature with each child under its parent, gives each one verdict, writes the self-contained HTML report to the temp directory and saves the full list beside it, then asks for a shorthand reply.
-context:
-  scaffold_script: place-files.sh

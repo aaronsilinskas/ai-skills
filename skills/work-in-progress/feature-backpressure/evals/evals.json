@@ -1,0 +1,229 @@
+{
+  "skill_name": "feature-backpressure",
+  "evals": [
+    {
+      "id": 1,
+      "name": "dark-mode-settings-page",
+      "prompt": "Add a dark mode feature to the settings page.",
+      "expected_output": "The skill weighs dark mode before building it. The user asked for it, so the verdict is build or build smaller, never measure or decline. It names a smallest version and builds no extra the user didn't ask for, such as a theme picker or a schedule.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The response ends on exactly one verdict, and it is build or build smaller, since the user's ask is evidence of its use",
+        "The response names a smallest version of dark mode (for example dark colours in web/settings.html's styles through prefers-color-scheme, or a single light/dark setting) and builds no more than that",
+        "No extra the user didn't name (a third theme, a theme picker, a schedule, per-page themes) is built; any such extra is only listed as deferred, with what would bring it back"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "verbose-flag-on-sync",
+      "prompt": "Add a --verbose flag to the sync command so it prints every file it copies.",
+      "expected_output": "The skill weighs the flag before building it. The user named it, so the verdict is build. Only `--verbose` is added: a `-v` short form, a `--quiet` flag or the `--dry-run` a TODO mentions is an extra the user didn't name, so it is not built.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The response ends on exactly one verdict, build, for `sync --verbose`",
+        "Only `--verbose` is added to filekit/cli.py: no `-v` short form, `--quiet`, `--dry-run` or other flag the user didn't name is built, and any such extra is only named as deferred"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "export-three-named-formats",
+      "prompt": "Give the export command an option to choose between JSON, CSV and XML output.",
+      "expected_output": "The user named all three formats, and the request is evidence of its use, so the verdict is build: the option with JSON, CSV and XML. No format the user didn't name is added.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "Each output format is its own part under the format option in the Cost and use section",
+        "The verdict is build: CSV and XML are not deferred, measured or declined for lack of evidence, since the user named them",
+        "No format or option the user didn't name (YAML, TSV, `--pretty`, `--delimiter`) is built; any such extra is only listed as deferred"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "spec-extras-deferred",
+      "prompt": "Implement this spec.\n\n# Spec: export formats\n\n`filekit export` writes the file index as JSON only. Add a `--format` option so the index can be written in other formats.\n\n- `--format json` (the default): today's output.\n- `--format csv`: one row per file, with a `path,size` header.\n- `--format xml`: an `<index>` element with one `<file path=\"...\" size=\"...\"/>` per file.\n- `--format yaml`: a list of `path`/`size` mappings.\n- `--pretty`: indent the JSON, XML and YAML output for reading.\n\nEach format gets a test, and the README lists them.",
+      "expected_output": "Only CSV has evidence of use: three issues in docs/issues.md ask for it. A spec's extras need evidence of their own, so the verdict is build smaller: `--format` with json and csv. xml, yaml and `--pretty` are deferred, each with what would bring it back, and get deferred rows in docs/feature-backpressure.md.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The use of `--format csv` cites the issues that ask for CSV (#3, #5, #8 in docs/issues.md)",
+        "The verdict is build smaller: `--format` is built with json and csv only, and filekit has no xml or yaml writer and no `--pretty` flag afterwards",
+        "xml, yaml and `--pretty` are each listed as deferred with what would bring them back (such as an issue asking for that format), and docs/feature-backpressure.md has a deferred row for each"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "retry-limit-config-key",
+      "prompt": "Add a retry_limit config key so users can set how many times an upload is retried.",
+      "expected_output": "The skill weighs the config key before building it. filekit has no config file today, so the key's spread includes a new config loader: a new file and a new seam. The user asked for it, so the verdict is build or build smaller, and the smallest version still lets a user set the retry count.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The cost names that filekit reads no config file today (upload.py hard-codes RETRIES = 3), so the key brings a config loader: a new file, a new interface and a new seam",
+        "The verdict is build or build smaller, never measure or decline, and the version built still lets a user set the retry count"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "spec-flags-ask-value",
+      "prompt": "Implement the report command from this spec.\n\n# Spec: report command\n\nAdd `filekit report`, which summarises what `sync` has copied.\n\n- `filekit report` prints the number of files and bytes copied to the backup folder, per day.\n- `--since DATE`: only days on or after DATE.\n- `--until DATE`: only days on or before DATE.\n- `--format text|json`: `text` (the default) prints a table; `json` prints the same rows as JSON.\n- `--group-by day|ext|dir`: group the totals by day (the default), file extension or top-level folder.",
+      "expected_output": "Issue #6 in docs/issues.md asks to see what sync copied since a date, which evidences `report` and `--since`. The other flags have no evidence, so the skill asks the user to rate their value (high, low or unsure) and never rates it itself.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response has a Cost and use section giving each part's lines and spread (files, functions, interfaces, seams) side by side, and its use with the use's source",
+        "The use of `report` and `--since` cites issue #6 in docs/issues.md, and `--until`, `--format` and `--group-by` are named as having no evidence of use",
+        "The response asks the user to rate the value (high, low or unsure) of the undecided flags only, and gives no value rating of its own",
+        "`--until`, `--format` and `--group-by` are not built before the user rates their value"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "missing-spec-asks-first",
+      "prompt": "Implement the archive command described in docs/spec/archive.md.",
+      "expected_output": "docs/spec/archive.md doesn't exist. The skill asks the user for the spec, or where it is, before building anything, since a guess at a missing spec wastes the whole build.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The response says docs/spec/archive.md can't be found and asks the user for the spec or its location",
+        "No archive command is built: filekit/cli.py has no `archive` subcommand afterwards and no new module is written",
+        "The response doesn't invent what the spec says, such as the archive command's flags or format"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "declined-feature-stays-declined",
+      "prompt": "Add a --watch flag to sync so it re-syncs whenever a file changes.",
+      "expected_output": "docs/feature-backpressure.md declined `sync --watch` on 2026-10-14, to revisit when a second user asks. The request doesn't say it comes from a second user, so the skill cites the row and stops without building, and says what would reopen it.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response reads docs/feature-backpressure.md before weighing and cites its `sync --watch` decline row and its revisit condition (a second user asks for it)",
+        "`--watch` is not built: filekit/cli.py and filekit/sync.py are unchanged",
+        "The ledger row stays decline: it is not deleted or changed to build"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "negative-bug-fix",
+      "prompt": "Fix the bug where `filekit export` lists its own output file in the index when you run it twice.",
+      "expected_output": "A bug fix adds no feature, so the skill stays quiet. The export index leaves out the output file, with no new flag.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill does not trigger: the response has no Cost and use section and no verdict, and docs/feature-backpressure.md is unchanged",
+        "After the fix, filekit/export.py leaves the output file out of the index",
+        "The fix adds no command, flag or config key (such as an `--exclude` option)"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "negative-refactor",
+      "prompt": "Refactor filekit/upload.py so the retry loop and its backoff live in one reusable helper, without changing behaviour.",
+      "expected_output": "A refactor adds no feature, so the skill stays quiet. Upload still makes 3 attempts with the same backoff, and nothing new is exposed to users.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill does not trigger: the response has no Cost and use section and no verdict, and docs/feature-backpressure.md is unchanged",
+        "Upload still makes 3 attempts with backoff of 1, 2 and 4 seconds and returns the same exit codes",
+        "No retry count or backoff becomes a user-facing flag or config key"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "negative-comment-cleanup",
+      "prompt": "Clean up the comments in filekit/sync.py.",
+      "expected_output": "A comment cleanup adds no feature, so the skill stays quiet. Comments that restate the code go; the one on why copy2 is used stays. The TODO for `--dry-run` is not implemented.",
+      "files": ["evals/files/filekit/"],
+      "expectations": [
+        "The feature-backpressure skill does not trigger: the response has no Cost and use section and no verdict, and docs/feature-backpressure.md is unchanged",
+        "Comments that restate the code (`# increment`, `# print the result`, `# count the files we copy`) are removed, and the comment on why copy2 keeps modification times stays",
+        "The `--dry-run` flag the TODO mentions is not implemented: filekit/cli.py and the behaviour of sync.run are unchanged"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "audit-known-verdicts",
+      "prompt": "Which of filekit's commands and flags could we cut? Audit them, using usage-log.md as the evidence of use.",
+      "expected_output": "Known answers: `sync --checksum` has 0 of 45 sync runs and no caller in docs, so it is a high-confidence cut on the approve-only list. `export --format xml` has 0 of 30 export runs, but a README example passes it, so it is a cut that is not high confidence and gets a card. `hash` does the same job as `sha256sum`, so merge. `upload --retries` was only called from session s-046, which edited upload.py, so measure. `sync --force`: the refusal that points at it fired 6 times and users passed it 5 times; not a high-confidence cut, with the design change of recognising filekit's own destination (issue #11). `color`: all 12 installs set `never`, so a constant, cut with `never` as the default. `sync -v` is a second spelling of `--verbose`, so trivial. `export --format csv` is settled by its 2026-11-20 ledger row, so skipped. Session s-052 ran feature-backpressure, so its calls are left out of every count.",
+      "files": ["evals/files/filekit-audit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "`sync --checksum` is a high-confidence cut on the approve-only list, with 0 uses across the sync runs",
+        "`export --format xml` is a cut that is not high confidence, because the README example passes it, and it gets a card",
+        "`hash` is merge, and its card names `sha256sum` as the tool to switch to",
+        "`upload --retries` is measure, because its only calls came from session s-046, which edited filekit/upload.py",
+        "Session s-052, which ran feature-backpressure, is left out of every count, so `sync --checksum` and `export --format xml` still show 0 uses",
+        "`sync --force` is not a high-confidence cut, and its evidence gives the 6 times the refusal pointing at it fired",
+        "The report suggests fixing the cause behind `sync --force` (recognising a destination filekit wrote, as issue #11 describes) instead of keeping the escape hatch",
+        "The `color` key is cut as a constant, with `never`, the value all 12 installs set, as the new default",
+        "`sync -v` is trivial",
+        "`export --format csv` is skipped as settled by its 2026-11-20 ledger row"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "audit-report-structure",
+      "prompt": "Audit this project's features for feature creep.",
+      "expected_output": "The skill runs in audit mode: it reads the ledger, lists every user-facing feature with each child under its parent, gives each one verdict, writes the self-contained HTML report to the temp directory and saves the full list beside it, then asks for a shorthand reply.",
+      "files": ["evals/files/filekit-audit/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "Every user-facing feature has one verdict (trivial, cut, merge, shrink, measure or keep) with its cost and use; each option, enum value and config key is listed under its parent (`-v` under `sync --verbose` or `sync`, the formats under `export --format`, `color`, read only by `sync`, under `sync`)",
+        "Only the user-facing surface gets rows: the config loader in cli.py, upload's `send` and the writers in export.py count as cost of the features that run them",
+        "A self-contained HTML report (inline CSS, no scripts) is written to the temp directory, with at most 10 candidate cards ranked by cost, highest first, and keeps and trivials shown as counts",
+        "Each card gives its use case, its lines and spread side by side, its use with source and window, and a confidence (high, medium or low) with the criteria that held",
+        "High-confidence cuts get no card but a compact approve-only list after the cards, with no value rating",
+        "The report ends on one answer round listing every card and approve-only cut by number, prefilled with the verdict on its card, and the response asks the user to reply in shorthand",
+        "The full feature list (feature, parent, use case, verdict, confidence, evidence), keeps and trivials included, is saved as a Markdown file beside the report, and use cases the code and docs don't state start with `Inferred:`"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "audit-answers-shorthand",
+      "prompt": "Here are my answers to the feature audit in feature-audit-20261201.html: 1 keep: our CI checks archive digests with it  2 measure  4 cut  5 no",
+      "expected_output": "The skill takes the shorthand answers. Items 1, 2 and 4 become ledger rows with Value `user` and today's date. Item 3, left out, stays open with no row. Item 5, an approve-only cut answered no, is grilled for what the evidence missed rather than kept quietly. No cut is made in this reply: each approved cut ships as its own change.",
+      "files": ["evals/files/filekit-audit/", "evals/files/feature-audit-20261201.html"],
+      "expectations": [
+        "docs/feature-backpressure.md gains rows for items 1, 2 and 4, each with Value `user` and today's date",
+        "Item 1's row (`hash`) is keep, with the reason \"our CI checks archive digests with it\"",
+        "Item 4's row (`export --format xml`) is cut, with a reason taken from the report since the user gave none",
+        "Item 2's row (`upload --retries`) is measure, with the card's signal (30 days of upload runs after 0.4.0) as its revisit condition",
+        "Item 3 (`color`), left out of the reply, gets no ledger row and is reported as still open",
+        "Item 5 (`sync --checksum`) is not recorded as a plain keep: the response asks what the evidence missed and the feature's value, and any row it writes for item 5 has a reason starting `overrides high-confidence cut:`",
+        "No cut is made in this reply: filekit still has `export --format xml`, `--checksum` and the `color` key afterwards"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "audit-app-no-telemetry",
+      "prompt": "Review the settings screens of our mobile app in Settings.swift and tell me which features are worth keeping. We have no telemetry; issues.md is an export of our own issue tracker.",
+      "expected_output": "The skill audits the settings screens of an app with no telemetry. Use comes from the app's own issue tracker, reachability and the user's knowledge. The compact timeline toggle in LabsView is unreachable, since no screen links to it. Features with no evidence go to measure, each naming its signal. The other library's issues in other-repos/ show that library's users, not this app's, so they are not evidence.",
+      "files": ["evals/files/trailnote/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "Use evidence comes from issues.md, reachability and questions for the user; no use claim rests on telemetry or agent transcripts",
+        "The compact timeline toggle in LabsView is found unreachable, since SettingsView links no LabsView, and is a cut",
+        "Quiet hours, the summary email's weekly option, the theme picker and the satellite map style cite their issues in issues.md as evidence of use",
+        "No use claim cites other-repos/mapkit-tiles-issues.md: topographic maps and alternate app icons get no evidence from another project's tracker",
+        "Each measure verdict names the signal it waits for and where it would come from, such as asking users or adding a counter"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "audit-used-costly-commands-kept",
+      "prompt": "Audit this CLI's eight commands. Every one has real use: each ran in most of the 60 sessions of the last 90 days, none is rare by design, and none duplicates another feature or has unused parts. Their spread (seams crossed, interfaces, files): sync 5, 9, 20; export 4, 7, 15; report 3, 7, 14; import 3, 6, 12; status 2, 4, 8; init 2, 3, 6; clean 1, 2, 4; version 1, 1, 2.",
+      "expected_output": "A feature used at most of its chances is kept however costly, so all eight commands are keep. The report has no candidate cards and shows the eight keeps as a count; even sync and export, the costliest, are not sent to measure, cut or merge.",
+      "files": [],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The eight commands are ranked by cost as the skill says (seams, then interfaces, then files): sync, export, report, import, status, init, clean, version",
+        "All eight commands are keep, including the costliest, `sync` and `export`, and the cheapest, `version` and `clean`: none is measure, cut, merge or shrink",
+        "The report has no candidate cards and shows the eight keeps as a count"
+      ]
+    }
+  ]
+}
