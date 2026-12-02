@@ -7,8 +7,10 @@
 #
 # It takes no arguments: it finds the home's root with git, and the seed list
 # in the seeds/ folder beside this script. It prints one line per missing
-# prerequisite, and one line for all that /setup-home has yet to write, and
-# prints nothing when everything is present.
+# prerequisite, one line for all that /setup-home has yet to write, and, when
+# origin names a GitHub repo, a `github: <owner>/<repo>` line naming it, never
+# the remote's URL. So only the `github:` line prints when everything is
+# present.
 
 seeds=$(cd "$(dirname "$0")/../seeds" && pwd)
 command -v kaizen >/dev/null || echo "missing: kaizen on the PATH"
@@ -28,12 +30,13 @@ done
 [ -n "$rules" ] || sh="${sh:+$sh, }the ## Home section"
 [ -z "$sh" ] || echo "missing, from /setup-home: $sh"
 url=$(git remote get-url origin 2>/dev/null)
-repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//')
+repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://([^@/]*@)?|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\3#p' | sed 's/\.git$//')
 if [ -z "$url" ]; then
   echo "missing: an origin remote"
 elif [ -z "$repo" ]; then
   echo "missing: a GitHub origin"
 else
+  echo "github: $repo"
   gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
 fi
 sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do

@@ -16,22 +16,22 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
-status=0
+rc=0
 for f in "$@"; do
   if [ ! -e "$f" ]; then
     echo "absent, not marked: $f"
-    status=1
+    rc=1
   elif [ -n "$(git ls-files --others --exclude-standard -- "$f")" ]; then
     if git add -N -- "$f"; then
       echo "intent-to-add: $f"
     else
-      status=1
+      rc=1
     fi
   elif git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then
     echo "already tracked: $f"
   else
     echo "ignored, not marked: $f"
-    status=1
+    rc=1
   fi
 done
-exit "$status"
+exit "$rc"
