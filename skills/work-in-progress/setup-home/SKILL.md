@@ -482,7 +482,61 @@ Either write leaves the section equal to the seed, so a rerun finds it in step a
 
 ## Add-project mode
 
-_To be written: `/setup-home add <path>`, registering one more project through its page, its README link and its folder access._
+`/setup-home add <path>` registers one more project: its page, its link in `projects/README.md` and its **Folder access** entry.
+It runs the **Process** steps, scoped to those three parts, and writes them as **Project registry** and **Settings** say; this section adds only what is particular to one project.
+
+**Before exploring.**
+
+1. Run the **Prerequisites** check, as in a full run.
+2. With no path after `add`, ask the user for the project's folder.
+3. A home with no registry yet, where `projects/README.md` is absent or the **New home** check prints `new home`, can't take a project: tell the user to run `/setup-home` first, and stop.
+
+**Refusals.** Each of these ends the run with the reason, and writes nothing:
+
+- a path that isn't a git checkout's root;
+- the home's own root, or any other checkout of the home's repo;
+- a path inside the home;
+- a checkout whose `origin` is not a GitHub repo `gh` reaches.
+
+This prints the first three; run it from the root, with `dir` set to the path as given, quoted so the shell keeps a leading `~`:
+
+```sh
+dir="<the path>"
+case "$dir" in "~") dir=$HOME ;; "~/"*) dir="$HOME/${dir#"~/"}" ;; esac
+home_git=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
+main=$(dirname "$home_git")
+root=$(pwd -P)
+if ! real=$(cd "$dir" 2>/dev/null && pwd -P) || ! top=$(git -C "$real" rev-parse --show-toplevel 2>/dev/null); then
+  echo "refused: not a git checkout"
+elif [ "$real" != "$(cd "$top" && pwd -P)" ]; then
+  echo "refused: not its checkout's root"
+elif [ "$(cd "$real" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" = "$home_git" ]; then
+  echo "refused: the home's own repo"
+else
+  case "$real/" in
+    "$root"/* | "$main"/*) echo "refused: inside the home" ;;
+    *) echo "ok" ;;
+  esac
+fi
+```
+
+Then read the project's facts from its folder, as **Project registry** says: its `path`, its `owner/repo` from `origin`, and its `github` and `public` from `gh repo view`.
+An empty `owner/repo`, or a `gh repo view` that fails, is the fourth refusal.
+
+**Explore** only the three parts, not the other sections, and skip reading the issue tracker: no part here depends on it.
+
+- The **project's page** is the readable page whose `path` names the project's folder, once a leading `~` is expanded to `$HOME`.
+- **Registered**: the project's page exists, the README links it, and `permissions.additionalDirectories` names its folder.
+  A registered project is **in step**: say so, and write nothing.
+- No project's page, and `projects/<page name>.md` exists naming another path: a **taken page name**, a finding with no write, as **Project registry** lists it; the run writes nothing for this project.
+- Otherwise each part missing is proposed: the page from [seeds/project-page.md](seeds/project-page.md), its link line, and its folder's entry appended to `permissions.additionalDirectories`, or the settings file's shape as a finding.
+
+The **summary**'s first line names the project's `github` and `path` in place of the tracker, and its table has one row per part.
+The project's page agreeing with GitHub, and every other page and settings entry, are the full run's to audit: the summary leaves them out, and this mode proposes no change to them.
+
+**The project's repo is read only.** This mode runs only `git -C <folder>` reads and `gh repo view` against it: it writes no file there and creates no label, since a project's own setup belongs to that project.
+
+Done when the run is refused or stopped with its reason, or each of the three parts is in step, written, declined, or a finding recorded for the end report.
 
 ## End report
 
