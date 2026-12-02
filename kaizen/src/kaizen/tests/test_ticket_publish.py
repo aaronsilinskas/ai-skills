@@ -356,3 +356,23 @@ def test_a_private_projects_ticket_body_with_an_own_reference_is_published(kaize
     )
 
     assert len(shell.ran("issue", "create")) == 1
+
+
+def test_the_dropped_wait_timeout_option_is_rejected(kaizen, tmp_path, capsys):
+    shell = _publishing_shell(RELAY)
+
+    with pytest.raises(SystemExit) as exited:
+        kaizen(["ticket", "publish", _bodies(tmp_path, "Fine.\n"), "--wait-timeout", "5"], shell)
+
+    assert exited.value.code == 2
+    assert "unrecognized arguments: --wait-timeout 5" in capsys.readouterr().err
+    assert shell.calls == []
+
+
+def test_publish_looks_up_the_domain_docs_pr_before_creating_any_issue(kaizen, tmp_path):
+    shell = _publishing_shell(RELAY)
+
+    assert kaizen(["ticket", "publish", _bodies(tmp_path, "Fine.\n")], run=shell) == 0
+
+    lookup = shell.calls.index(shell.ran("pr", "list", "--head", "spec-300-domain-docs")[0])
+    assert lookup < shell.calls.index(shell.ran("issue", "create")[0])

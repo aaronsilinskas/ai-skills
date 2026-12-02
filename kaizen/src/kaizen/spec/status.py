@@ -6,10 +6,8 @@ still count is ``TicketBlockers``'s reading, shared with ``kaizen ticket start -
 """
 
 import argparse
-import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from kaizen.shared.branch import find_integration_branch, integration_branch, parse_ticket_branch
 from kaizen.shared.command_records import HomeCommand
@@ -73,7 +71,6 @@ def status(
     spec: int,
     run: Runner,
     *,
-    as_json: bool = False,
     home: Home,
     say: Say = print,
 ) -> None:
@@ -86,9 +83,6 @@ def status(
     integrated = fetch_integrated_issues(checkout, spec, found, run) if found else set()
     tickets = _tickets(project, spec, integrated, home.registry, run)
     frontier = _frontier(tickets)
-    if as_json:
-        say(json.dumps(_as_json(project.github, spec, started, tickets, frontier), indent=2))
-        return
     say(f"{project.name} project at {checkout}")
     if found is not None and not found.on_origin:
         say(f"integration: {branch}, local only until its first integration pushes it")
@@ -208,45 +202,6 @@ def _numbers(tickets: list[Ticket]) -> str:
     return ", ".join(f"#{t.issue.number}" for t in tickets)
 
 
-def _as_json(
-    github: str, spec: int, started: bool, tickets: list[Ticket], frontier: Frontier
-) -> dict[str, Any]:
-    return {
-        "repo": github,
-        "spec": spec,
-        "integration_branch": integration_branch(spec),
-        "integration_started": started,
-        "tickets": [
-            {
-                "number": t.issue.number,
-                "title": t.issue.title,
-                "state": t.issue.state,
-                "state_reason": t.issue.state_reason,
-                "skipped": t.skipped,
-                "labels": t.issue.labels,
-                "assignees": t.issue.assignees,
-                "open_blockers": [
-                    {
-                        "repo": b.ref.github,
-                        "number": b.ref.number,
-                        "title": b.title,
-                        "state": b.state,
-                        "integrated": b.ref in t.blockers.integrated,
-                    }
-                    for b in t.blockers.all_open
-                ],
-                "blockers_outside_home": t.blockers.outside,
-                "integrated": t.integrated,
-                "worktree": t.worktree,
-            }
-            for t in tickets
-        ],
-        "frontier": [t.issue.number for t in frontier.ready],
-        "held": [{"number": t.issue.number, "reason": t.held_reason} for t in frontier.held],
-        "frontier_none_reason": frontier.none_reason,
-    }
-
-
 def add_parser(subparsers: Subparsers) -> None:
     parser = subparsers.add_parser(
         "status",
@@ -272,11 +227,8 @@ def add_parser(subparsers: Subparsers) -> None:
         ),
     )
     parser.add_argument("spec", type=int, help="the spec's issue number")
-    parser.add_argument(
-        "--json", action="store_true", help="print the same fields as JSON, with stable names"
-    )
     parser.set_defaults(command=HomeCommand(_command))
 
 
 def _command(args: argparse.Namespace, run: Runner, home: Home) -> None:
-    status(args.spec, run, home=home, as_json=args.json)
+    status(args.spec, run, home=home)

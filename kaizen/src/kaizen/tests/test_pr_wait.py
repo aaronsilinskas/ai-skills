@@ -265,3 +265,14 @@ def test_a_directory_that_is_not_a_worktree_is_passed_to_gh_as_a_branch(tmp_path
 
     assert _wait(shell, clock, lines, target="docs") == 0
     assert shell.ran("gh", "pr", "checks", "docs")
+
+
+def test_the_dropped_interval_option_is_rejected(kaizen, capsys):
+    shell = Shell({})
+
+    with pytest.raises(SystemExit) as exited:
+        kaizen(["pr", "wait", "42", "--interval", "5"], shell)
+
+    assert exited.value.code == 2
+    assert "unrecognized arguments: --interval 5" in capsys.readouterr().err
+    assert shell.calls == []

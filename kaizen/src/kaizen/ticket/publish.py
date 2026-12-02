@@ -16,7 +16,7 @@ edge shows up immediately.
 Tickets cite the spec's glossary and ADR entries, so before creating anything the command
 waits for the spec's domain-docs PR (branch ``spec-<parent>-domain-docs``, opened by
 ``kaizen spec publish``) to merge. A spec with no such PR is not waited for; one closed
-unmerged, or still open at ``--wait-timeout``, stops the publish.
+unmerged, or still open after 15 minutes, stops the publish.
 
 Manifest shape (``body_file`` paths are relative to the manifest)::
 
@@ -288,12 +288,6 @@ def add_parser(subparsers: Subparsers) -> None:
     parser.add_argument(
         "--dry-run", action="store_true", help="check the manifest and print the plan"
     )
-    parser.add_argument(
-        "--wait-timeout",
-        type=float,
-        default=900,
-        help="seconds to wait for the spec's domain-docs PR to merge (default 900)",
-    )
     parser.set_defaults(command=HomeCommand(_command))
 
 
@@ -315,7 +309,7 @@ def _command(args: argparse.Namespace, run: Runner, home: Home) -> None:
         for ticket in tickets:
             print(f"- {ticket.key}: {ticket.title} (blocked by {ticket.blocked_by or 'none'})")
         return
-    wait_for_domain_docs(parent, run, timeout=args.wait_timeout)
+    wait_for_domain_docs(parent, run)
     numbers = publish(project.github, parent, labels, tickets, run)
     print("\n".join(read_back(numbers, run)))
 

@@ -11,9 +11,8 @@ from kaizen.shared.common import Runner, Say, Subparsers
 from kaizen.shared.home import Home
 from kaizen.shared.ticket_worktree import fetch_base, resolve_ticket_worktree, uncommitted
 
-Section = Literal["base", "log", "stat"]
-"""A section ``kaizen ticket diff`` can print on its own: the base commit, the commits or the
-stat."""
+Section = Literal["base", "stat"]
+"""A section ``kaizen ticket diff`` can print on its own: the base commit or the stat."""
 
 
 def diff(
@@ -42,12 +41,9 @@ def diff(
     if only == "base":
         say(_merge_base(git, base, run))
         return
-    queries: dict[Section, list[str]] = {
-        "log": [*git, "log", "--oneline", f"{base}..HEAD"],
-        "stat": [*git, "diff", "--stat", f"{base}...HEAD"],
-    }
-    if only is not None:
-        say(_body(run(queries[only])))
+    stat = [*git, "diff", "--stat", f"{base}...HEAD"]
+    if only == "stat":
+        say(_body(run(stat)))
         return
 
     changes = [*git, "diff", f"{base}...HEAD"]
@@ -59,8 +55,9 @@ def diff(
         merge_base = "no merge base: HEAD shares no history with it"
     say(f"base: {base} ({merge_base})")
     say(_ancestry(str(ticket.path), base, run))
-    say(f"commits ahead ({base}..HEAD):\n{_body(run(queries['log']))}")
-    say(f"stat ({base}...HEAD):\n{_body(run(queries['stat']))}")
+    commits = [*git, "log", "--oneline", f"{base}..HEAD"]
+    say(f"commits ahead ({base}..HEAD):\n{_body(run(commits))}")
+    say(f"stat ({base}...HEAD):\n{_body(run(stat))}")
     say(f"diff ({base}...HEAD):\n{_body(run(changes))}")
     if status := uncommitted(ticket, run):
         say(
@@ -106,7 +103,6 @@ _SECTION_HELP: dict[Section, str] = {
         "the merge base of the base and HEAD, a commit SHA that stays put while the base"
         " branch moves on, to run code-review from"
     ),
-    "log": "the commits ahead",
     "stat": "the stat",
 }
 

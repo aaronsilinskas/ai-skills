@@ -25,8 +25,6 @@ def abandon(
     *,
     home: Home,
     cwd: Path | None = None,
-    force: bool = False,
-    reason: str | None = None,
     dry_run: bool = False,
     say: Say = print,
 ) -> None:
@@ -43,28 +41,20 @@ def abandon(
     _refuse_locked(ticket, checkout, run)
     refuse_hook_inside(checkout, ticket.path, run)
     open_prs = _unmerged_open_prs(ticket, run)
-    if force:
-        say("--force: any uncommitted changes in the worktree are discarded")
-    else:
-        refuse_uncommitted(
-            ticket,
-            run,
-            fix="commit and ship them, or pass --force to discard them with the ticket",
-        )
-        say("worktree is clean")
+    refuse_uncommitted(
+        ticket, run, fix="commit and ship them, or discard them yourself, then rerun"
+    )
+    say("worktree is clean")
     base = f"origin/{ticket.default_branch}"
     ahead = commits_ahead(ticket, base, run)
     commits = "commit" if ahead == 1 else "commits"
     say(f"{ticket.branch} has {ahead} {commits} {base} lacks, dropped with the branch")
     on_origin = origin_has_branch(checkout, ticket.branch, run)
     github = ticket.project.github
-    comment = ["--comment", reason] if reason else []
-    commented = f" with the comment {reason!r}" if reason else ""
-    remove = ["git", "-C", checkout, "worktree", "remove", *(["--force"] if force else [])]
 
     if dry_run:
         for pr in open_prs:
-            say(f"would close PR #{pr['number']}{commented}: {pr['url']}")
+            say(f"would close PR #{pr['number']}: {pr['url']}")
         if on_origin:
             say(f"would delete {ticket.branch} on origin")
         say(f"would remove worktree {ticket.path}")
@@ -73,12 +63,12 @@ def abandon(
         return
 
     for pr in open_prs:
-        run(["gh", "-R", github, "pr", "close", str(pr["number"]), *comment])
-        say(f"closed PR #{pr['number']}{commented}: {pr['url']}")
+        run(["gh", "-R", github, "pr", "close", str(pr["number"])])
+        say(f"closed PR #{pr['number']}: {pr['url']}")
     if on_origin:
         run(["git", "-C", checkout, "push", "-q", "origin", "--delete", ticket.branch])
         say(f"deleted {ticket.branch} on origin")
-    run([*remove, str(ticket.path)])
+    run(["git", "-C", checkout, "worktree", "remove", str(ticket.path)])
     say(f"removed worktree {ticket.path}")
     run(["git", "-C", checkout, "branch", "-D", ticket.branch])
     say(f"deleted local branch {ticket.branch}")
@@ -93,7 +83,7 @@ def add_parser(subparsers: Subparsers) -> None:
             "Check that the command runs outside the worktree, that the worktree is not "
             "locked, that the shared pre-commit hook does not run from an interpreter inside it, "
             "that the branch builds past every merged PR's head, and that the worktree is "
-            "clean (unless --force); then close the branch's open PR, delete the branch on "
+            "clean; then close the branch's open PR, delete the branch on "
             "origin if it is there, remove the ticket worktree and force-delete its local "
             "branch, dropping its commits. The issue stays open. Works for a docs change's "
             "docs-<slug> branch too. Refuses a spec's ticket worktree "
@@ -104,20 +94,12 @@ def add_parser(subparsers: Subparsers) -> None:
     parser.add_argument(
         "worktree", type=Path, help="the ticket worktree path `kaizen ticket start` printed"
     )
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="remove the worktree even with uncommitted changes, discarding them",
-    )
-    parser.add_argument("--reason", help="a comment to post on the PR as it is closed")
     parser.add_argument("--dry-run", action="store_true", help="run only queries; print the plan")
     parser.set_defaults(command=HomeCommand(_command))
 
 
 def _command(args: argparse.Namespace, run: Runner, home: Home) -> None:
-    abandon(
-        args.worktree, run, force=args.force, reason=args.reason, home=home, dry_run=args.dry_run
-    )
+    abandon(args.worktree, run, home=home, dry_run=args.dry_run)
 
 
 def _refuse_running_inside(ticket: TicketWorktree, cwd: Path) -> None:

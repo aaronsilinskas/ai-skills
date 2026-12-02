@@ -196,14 +196,8 @@ def add_parser(subparsers: Subparsers) -> None:
         default=DEFAULT_TIMEOUT,
         help=f"seconds to wait in all (default: {DEFAULT_TIMEOUT})",
     )
-    parser.add_argument(
-        "--interval",
-        type=float,
-        default=DEFAULT_INTERVAL,
-        help=f"seconds between polls (default: {DEFAULT_INTERVAL})",
-    )
     parser.set_defaults(command=HomeCommand(_command))
 
 
 def _command(args: argparse.Namespace, run: Runner, home: Home) -> int:
-    return wait(args.pr, run, timeout=args.timeout, home=home, interval=args.interval)
+    return wait(args.pr, run, timeout=args.timeout, home=home)
