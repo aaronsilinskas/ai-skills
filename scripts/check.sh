@@ -9,10 +9,11 @@
 #   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
 #      a. No em-dash (U+2014) in any git-tracked file outside .claude/skills/,
 #         which holds Matt's installed copies that this repo doesn't own.
-#      b. Every skill, each skills/<bucket>/<skill>/SKILL.md and each
-#         kaizen-only kaizen/skills/<skill>/SKILL.md, has a `description:`
-#         that parses as a YAML scalar (quote it when it contains ": ").
-#         Checks c to e cover the same skills.
+#      In b to e, a skill is a skills/<bucket>/<skill>/ directory or a
+#      kaizen/skills/<skill>/ one. The latter are kaizen-only skills, which
+#      belong to kaizen and which `npx skills add` of this repo skips.
+#      b. Every skill's SKILL.md has a `description:` that parses as a YAML
+#         scalar (quote it when it contains ": ").
 #      c. Every skill has agents/openai.yaml, and its
 #         `allow_implicit_invocation` matches `disable-model-invocation`:
 #         false for a user-invoked skill, absent or true otherwise.
@@ -23,7 +24,8 @@
 #   2. Wiring parity:
 #      a. Every skills/<bucket>/<skill> directory appears exactly once in a
 #         README bucket table, and the README lists no skill that isn't on disk.
-#         kaizen/skills/ gets no row: the README's tables list general skills.
+#         Kaizen-only skills get no row: the README lists the skills that
+#         `npx skills add` of this repo installs.
 #      b. Every plugins/<plugin> has one .claude-plugin/marketplace.json entry,
 #         at the version its .claude-plugin/plugin.json gives, and one row in
 #         the README's plugin table; neither lists a plugin that isn't on disk.
@@ -149,7 +151,7 @@ def yaml_scalar_problem(value: str) -> Optional[str]:
         return 'contains " #" unquoted, which starts a comment; quote it'
     return None
 
-# The general skills, and the kaizen-only skills that the general install skips.
+# skills/<bucket>/<skill>, and the kaizen-only kaizen/skills/<skill>.
 SKILL_FILES = glob.glob("skills/*/*/SKILL.md") + glob.glob("kaizen/skills/*/SKILL.md")
 skills = sorted(os.path.dirname(p) for p in SKILL_FILES)
 problems = []
