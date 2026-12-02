@@ -55,8 +55,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/pr.py`: the GitHub PR steps the ship and finish commands share.
 - `shared/worktree.py`: worktree listing, adding a **ticket worktree**, the **scratch worktree** a command adds and removes in one run, and the guard against removing a worktree the pre-commit hook runs from.
 - `shared/command.py`: runs a project's shell command and maps the ticket's and base's outcomes to one of `kaizen ticket compare`'s verdicts.
-- `shared/python_comments.py`: the one reader of a Python source's comments, for the comment hooks and the comment-only check.
-- `shared/comment_only.py`: the check that a change only deletes or shrinks Python comments and docstrings, which lets `ticket ship` auto-merge a comment-only ticket.
+- `shared/python_comments.py`: the one reader of a Python source's comments, for the comment hooks.
 
 ## Command groups
 
