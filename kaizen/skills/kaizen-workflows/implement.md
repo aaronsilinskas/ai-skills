@@ -80,6 +80,13 @@ Report one verdict, quoting each command and its results on each side as evidenc
 - **pre-existing**: it fails every run on both. Name the test in the report, so it can be filed as its own issue.
 - **flaky**: any other mix of results, or the test alone and its file disagree. Name the test in the report too.
 
+## A no-op run is not evidence
+
+A real-data run is a **no-op** when it writes nothing: every item is held, skipped or filtered out, or the input is empty.
+It shows only that the code chose to do nothing; the write path never ran, and limits that only real data reaches, such as a line length or a file size, stay untested by fixtures.
+When the ticket's real-data run is a no-op, copy the real data to a scratch location and run the change there on input that makes it write, so every write the feature makes runs at least once on real data.
+In the report, name the run that exercised the write path: its command, the data it ran on and what it wrote.
+
 ## Review findings
 
 Commit before you review. The skill runs `code-review` before its commit step, but `code-review` reviews commits, so it can't see uncommitted work.
