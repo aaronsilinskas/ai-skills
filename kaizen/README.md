@@ -54,7 +54,7 @@ To move to the latest release, pinned or not, run `uv tool install kaizen-kit@la
 
 After upgrading, run `kaizen home sync` in each home to bring its workflow instructions (the synced files) up to date with the new templates.
 A home records the release that last synced it as its synced version, in `kaizen.toml`.
-Every command compares the two: a newer install warns to run `kaizen home sync`, and an older one refuses until you run `uv tool install kaizen-kit@latest`.
+Every command refuses an install older than that until you run `uv tool install kaizen-kit@latest`.
 
 ## Use
 
@@ -75,8 +75,6 @@ Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or 
 ### Specs and tickets
 
 `kaizen spec start <N>` pushes a spec's integration branch, `spec-<N>`, to `origin` at once.
-`kaizen spec start <N> --local` creates it only as a local branch instead, so a spec's tickets can start before anything is pushed.
-`kaizen ticket start --spec`, `ticket diff` and `ticket compare` use the local branch while `origin` lacks it, and the spec's first `kaizen spec integrate` pushes it and deletes the local copy.
 
 `kaizen ticket start <project> <issue> --spec <N>` warns about each open blocker not yet integrated into `spec-<N>`, naming it, and starts the ticket anyway.
 `kaizen spec status <N>` leaves such a ticket off its frontier.

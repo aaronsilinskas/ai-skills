@@ -175,14 +175,14 @@ def test_a_failed_ancestry_check_is_an_error_not_a_verdict(kaizen, capsys):
     assert "is not an ancestor" not in captured.out
 
 
-def test_a_spec_ticket_whose_integration_branch_is_only_local_diffs_against_it(kaizen, capsys):
+def test_a_spec_tickets_base_is_origins_even_when_the_clone_has_a_local_spec_branch(kaizen):
     shell = _shell(heads="", local="abc123\n")
 
     assert kaizen(["ticket", "diff", _worktree(SPEC_BRANCH), "--base"], run=shell) == 0
 
-    assert capsys.readouterr().out == f"{MERGE_BASE}\n"
-    assert shell.ran("merge-base", "spec-117", "HEAD")
-    assert not shell.ran("fetch")
+    assert shell.ran("fetch")
+    assert shell.ran("merge-base", "origin/spec-117", "HEAD")
+    assert not shell.ran("for-each-ref")
 
 
 def test_base_is_the_merge_base_of_the_fetched_base_and_head(kaizen, capsys):

@@ -191,11 +191,6 @@ DRY_RUNS = {
     "ticket abandon": DryRun(
         lambda t: [WORKTREE], "would force-delete local branch fix-5-x", _ON_TICKET
     ),
-    "ticket compare": DryRun(
-        lambda t: [WORKTREE, "--", "true"],
-        "would run 3 times in a scratch worktree at origin/main: true",
-        _ON_TICKET,
-    ),
 }
 """One dry run of each command that has ``--dry-run``, with ``--dry-run`` right after the
 command's name."""

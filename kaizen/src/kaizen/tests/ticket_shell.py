@@ -9,13 +9,6 @@ from kaizen.shared.home import Home
 
 Reply = str | BaseException | Callable[[list[str]], str]
 
-FOOTER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-"""The line every PR body ``kaizen`` opens in a home that sets no footer should end with, as a
-literal."""
-
-HOME_FOOTER = "Opened by the fixture home's bot"
-"""A PR footer a fixture home's marker sets."""
-
 RELAY = Path("/fixture/relay")
 """The main checkout of ``relay`` in the home ``cli_home`` builds: the toplevel a test that runs the
 CLI there has git report."""
@@ -46,12 +39,11 @@ def home_for(projects: Path) -> Home:
 
 
 def write_marker(root: Path, settings: str = "", synced_version: str | None = RELEASE) -> None:
-    """Writes the marker of a fixture home at *root*: its registry folder ``projects``, its
-    *synced_version* (none when ``None``; by default ``RELEASE``, the version the tests run as,
-    so no command warns), the *settings* (marker lines such as home settings, tables among
-    them), then its leak table."""
+    """Writes the marker of a fixture home at *root*: its *synced_version* (none when ``None``;
+    by default ``RELEASE``, the version the tests run as, so no command warns), the *settings*
+    (marker lines such as home settings, tables among them), then its leak table."""
     version = "" if synced_version is None else f'synced_version = "{synced_version}"\n'
-    (root / "kaizen.toml").write_text(f'registry = "projects"\n{version}{settings}{_LEAK}')
+    (root / "kaizen.toml").write_text(f"{version}{settings}{_LEAK}")
 
 
 def cli_home(tmp_path: Path, settings: str = "", synced_version: str | None = RELEASE) -> Path:

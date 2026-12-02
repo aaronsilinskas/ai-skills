@@ -68,13 +68,9 @@ def recordable_version(running: str, command: str, *, alternative: str | None = 
     return version
 
 
-def check_synced_version(
-    running: str, synced: Version | None, marker: str, warn: Say, *, syncing: bool = False
-) -> None:
-    """Compares the *running* version with the *synced* version a home's *marker* records:
-    refuses on an older install, and *warn*s once on a running version that is not ``X.Y.Z``, on
-    a newer install and on a home that records none. With *syncing*, for the command that
-    records the version, it only refuses, since that command is the fix the warnings name."""
+def check_synced_version(running: str, synced: Version | None, warn: Say) -> None:
+    """Compares the *running* version with the *synced* version a home records: refuses on an
+    older install, and *warn*s once on a running version that is not ``X.Y.Z``."""
     ours = Version.parse(running)
     if ours is None:
         warn(
@@ -82,18 +78,9 @@ def check_synced_version(
             " synced version is not compared with it"
         )
         return
-    if synced is None:
-        if not syncing:
-            warn(f"this home's {marker} records no synced version: run `kaizen home sync`")
-        return
-    if ours < synced:
+    if synced is not None and ours < synced:
         raise RefusalError(
             f"kaizen {running} is older than this home's synced version {synced}", UPGRADE
-        )
-    if ours > synced and not syncing:
-        warn(
-            f"kaizen {running} is newer than this home's synced version {synced}:"
-            " run `kaizen home sync`"
         )
 
 

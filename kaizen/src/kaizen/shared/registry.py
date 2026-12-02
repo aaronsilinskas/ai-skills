@@ -444,8 +444,8 @@ KEYS = (
         "optional",
         "comma-separated git-ignored paths relative to the project root, such as a downloaded"
         " tool, with no globs.",
-        "`kaizen ticket start` and `kaizen ticket compare` symlink each one from the main"
-        " checkout into the worktrees they make.",
+        "`kaizen ticket start` symlinks each one from the main checkout into the worktrees it"
+        " makes.",
     ),
 )
 """Every key a page may set, in the order a page lists them."""
@@ -457,7 +457,7 @@ _NBSP = "\u00a0"
 _STARTER_README = """\
 # Projects
 
-This folder is the home's project registry, the folder its `kaizen.toml` names as `registry`.
+This folder is the home's project registry, `projects/` beside its `kaizen.toml`.
 Each project the home's sessions work on, the home itself included, has one page here,
 `<name>.md`, and `<name>` is the name `kaizen` commands take for it.
 A page starts with a frontmatter block of `key: value` lines between two `---` lines, which `kaizen`

@@ -24,12 +24,9 @@ class HomeCommand:
 
 @dataclass(frozen=True)
 class InstallCommand:
-    """A command also passed the running ``Install``.
-    ``records_version`` says whether a run records the running version as the home's synced
-    version, which the synced version check needs to know."""
+    """A command also passed the running ``Install``."""
 
     handler: Callable[[Namespace, Runner, Home, Install], int | None]
-    records_version: Callable[[Namespace], bool]
 
 
 @dataclass(frozen=True)

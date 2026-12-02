@@ -6,7 +6,7 @@ import subprocess
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import Runner, Say, Subparsers
 from kaizen.shared.home import Home
-from kaizen.shared.labels import Label, repo_labels
+from kaizen.shared.labels import DEFAULT_WORKFLOW_LABELS, Label, repo_labels
 from kaizen.shared.registry import Project, all_projects, resolve
 
 
@@ -19,7 +19,7 @@ def create_missing_labels(
     say: Say = print,
 ) -> int:
     """Creates, in the GitHub repo of the project called *name* (default: every registered
-    project), each of the home's workflow labels it lacks, and warns about one present with another
+    project), each workflow label it lacks, and warns about one present with another
     colour or description, which it never edits. Every repo's labels are listed before any is
     created, and a repo two projects share is handled once. Returns 1 when a creation failed, after
     trying every other one; 0 otherwise."""
@@ -28,7 +28,7 @@ def create_missing_labels(
     failed = False
     for repo, present in labels_by_repo.items():
         failed |= not _create_missing_in_repo(
-            repo, home.workflow_labels, present, run, dry_run, say
+            repo, DEFAULT_WORKFLOW_LABELS, present, run, dry_run, say
         )
     return 1 if failed else 0
 
@@ -92,12 +92,11 @@ def add_parser(subparsers: Subparsers) -> None:
         help="create the workflow labels a project's GitHub repo lacks",
         description=(
             "Create, in each registered project's GitHub repo (or the named project's), every "
-            "workflow label of the home it lacks, with its colour and description: the labels "
-            "the home's marker sets, or the default set when it sets none. A label already "
-            "there is never edited or deleted: one with another colour or description is "
-            "reported as a warning and left. Prints one summary line per repo, and exits 1 when "
-            "any creation failed, after trying the rest. Run it when a project is added to the "
-            "registry."
+            "workflow label it lacks, with its colour and description, from kaizen's one set. A "
+            "label already there is never edited or deleted: one with another colour or "
+            "description is reported as a warning and left. Prints one summary line per repo, "
+            "and exits 1 when any creation failed, after trying the rest. Run it when a project "
+            "is added to the registry."
         ),
     )
     parser.add_argument(

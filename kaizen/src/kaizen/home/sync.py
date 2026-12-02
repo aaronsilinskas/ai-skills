@@ -9,6 +9,7 @@ from kaizen.shared.command_records import InstallCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, unified_diff
 from kaizen.shared.home import (
     MARKER,
+    REGISTRY,
     SETTINGS,
     Home,
     SettingsError,
@@ -257,13 +258,13 @@ def add_parser(subparsers: Subparsers) -> None:
             f'"{CHECK_FIX}". It also fails when the marker records no synced version. It writes '
             "nothing and makes no network call, so a home's CI can run it.\n\n"
             "--check also validates the home marker and every registry page, as the commands "
-            f"that read them do: {MARKER} must parse as TOML, hold its required keys and name a "
-            "registry folder that exists, or the run is refused before anything else; each page "
-            "(every .md in the registry folder but README.md) must parse as every command that "
-            "reads it parses it: a frontmatter block of key: value lines, its required keys "
-            "present and every key well formed, as the registry folder's README lists them. "
-            "It lists each invalid page "
-            "with its problem beside the differing files, so one run shows everything, and "
+            f"that read them do: {MARKER} must parse as TOML and hold its required keys, and the "
+            f"home must have its {REGISTRY}/ registry folder, or the run is refused before "
+            "anything else; each page (every .md in the registry folder but README.md) must "
+            "parse as every command that reads it parses it: a frontmatter block of key: value "
+            "lines, its required keys present and every key well formed, as the registry "
+            "folder's README lists them. It lists each invalid page with its problem beside the "
+            "differing files, so one run shows everything, and "
             f'fails with the fix "{PAGE_FIX}".'
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -285,9 +286,7 @@ def add_parser(subparsers: Subparsers) -> None:
         help="with --dry-run, preview a local build's synced files and diffs against the home, "
         "to check a template change before release; a release build ignores it",
     )
-    parser.set_defaults(
-        command=InstallCommand(_command, records_version=lambda args: not args.check)
-    )
+    parser.set_defaults(command=InstallCommand(_command))
 
 
 def _command(args: argparse.Namespace, run: Runner, home: Home, install: Install) -> None:

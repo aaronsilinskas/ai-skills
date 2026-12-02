@@ -71,9 +71,8 @@ def add_parser(subparsers: Subparsers) -> None:
         "diff",
         help="print a ticket's commits, stat and diff against its base",
         description=(
-            "Fetch only the ticket's base from origin: origin/spec-<N> for a spec's ticket"
-            " (or the local spec-<N>, fetching nothing, while a spec started with"
-            " `kaizen spec start --local` has it only locally), else origin/<default branch>."
+            "Fetch only the ticket's base from origin: origin/spec-<N> for a spec's ticket,"
+            " else origin/<default branch>."
             " Then print the base ref with its merge base with HEAD (a SHA that stays put"
             " while the base branch moves on, which --base prints alone), whether it is an"
             " ancestor of HEAD (and the merge that fixes it when not), the commits ahead"

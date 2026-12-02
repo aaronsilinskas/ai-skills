@@ -53,7 +53,7 @@ def _prose_lines(text: str) -> list[tuple[int, str]]:
 
 
 def rendered_synced_files() -> dict[str, str]:
-    """Every synced file as a generic home with the default registry folder renders it."""
+    """Every synced file as a generic home renders it."""
     root = Path("/home")
     return render(Home(root=root, registry=root / REGISTRY, leak_own=()), _WIDE_VERSION)
 

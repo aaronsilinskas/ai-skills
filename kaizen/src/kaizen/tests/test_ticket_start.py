@@ -651,16 +651,11 @@ def test_start_refuses_when_git_cannot_list_the_base_for_the_tracked_check(tmp_p
     assert not shell.ran("worktree", "add")
 
 
-def test_with_spec_started_locally_the_worktree_is_based_on_the_local_integration_branch(
-    tmp_path,
-):
+def test_with_spec_start_refuses_a_spec_branch_only_the_clone_has(tmp_path):
     shell = _shell(integration="", local="abc123\n")
-    lines: list[str] = []
 
-    start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=lines.append)
+    with pytest.raises(RefusalError, match=r"origin has no spec-25(.|\n)*kaizen spec start 25`"):
+        start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=quiet)
 
-    (add,) = shell.ran("worktree", "add")
-    assert add[-1] == "spec-25"
-    assert shell.ran("log", "--merges")[0][-1] == "spec-25"
-    assert not shell.ran("fetch", "-q")
-    assert "whose integration branch is local only (started with --local)" in " ".join(lines)
+    assert not shell.ran("for-each-ref")
+    assert not shell.ran("worktree", "add")

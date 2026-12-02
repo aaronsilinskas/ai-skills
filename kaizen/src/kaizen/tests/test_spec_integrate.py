@@ -43,6 +43,7 @@ def _shell(**overrides: Reply) -> Shell:
     answers: dict[tuple[str, ...], Reply] = {
         ("rev-parse", "--abbrev-ref", "HEAD"): overrides.get("branch", f"{BRANCH}\n"),
         ("ls-remote",): REMOTE_HEAD,
+        ("for-each-ref",): overrides.get("local", ""),
         ("status", "--porcelain"): overrides.get("status", ""),
         ("rev-list", "--count"): overrides.get("ahead", "2\n"),
         ("grep",): overrides.get("grep", failed("git grep")),
@@ -133,6 +134,18 @@ def test_integrate_pushes_only_the_integration_branch_never_the_ticket_branch(tm
     integrate(_worktree(tmp_path), shell, home=home_for(projects), say=quiet)
 
     assert [cmd[3:] for cmd in shell.ran("push")] == [["push", "origin", "HEAD:refs/heads/spec-25"]]
+
+
+def test_integrate_merges_into_origins_branch_whatever_the_clone_holds(tmp_path):
+    projects = _setup(tmp_path)
+    shell = _shell(local="abc123\n")
+
+    integrate(_worktree(tmp_path), shell, home=home_for(projects), say=quiet)
+
+    (add,) = shell.ran("worktree", "add")
+    assert add[-1] == "origin/spec-25"
+    assert not shell.ran("for-each-ref")
+    assert not shell.ran("branch", "-D", "spec-25")
 
 
 def test_the_merge_subject_names_the_ticket_branch(tmp_path):
