@@ -1,0 +1,23 @@
+---
+name: kaizen-workflows
+description: "Work in progress. A kaizen home's rules for running to-spec, to-tickets, implement, implement-spec, triage and to-idea. Use before running any of them, or before creating, reading or linking issues in a kaizen home."
+---
+
+# kaizen workflows
+
+The rules a kaizen home follows when it runs the vendored skills, kept here so the vendored skills stay as installed.
+
+## Precedence
+
+Where rules differ, the home overlay wins over these notes, and these notes win over the vendored skill.
+
+Read the home overlay, `docs/agents/home-overlay.md` in the home, alongside the notes file below.
+Each of its headings names the notes file its rules add to, such as `## issue-conventions.md: the tracker repo`.
+The overlay is the home's own file, which neither this skill nor any tool writes.
+A home with no overlay follows these notes as written.
+
+## Notes
+
+Read the notes file for the work in hand:
+
+- Issue-tracker work (creating, reading or linking issues, `triage`, `to-idea`): [issue-conventions.md](issue-conventions.md).
