@@ -54,7 +54,7 @@ To move to the latest release, pinned or not, run `uv tool install kaizen-kit@la
 
 After upgrading, run `kaizen home sync` in each home to bring its workflow instructions (the synced files) up to date with the new templates.
 A home records the release that last synced it as its synced version, in `kaizen.toml`.
-Every command compares the two: a newer install warns to run `kaizen home sync`, and an older one refuses until you run `uv tool install kaizen-kit@latest`.
+Every command refuses an install older than that until you run `uv tool install kaizen-kit@latest`.
 
 ## Use
 

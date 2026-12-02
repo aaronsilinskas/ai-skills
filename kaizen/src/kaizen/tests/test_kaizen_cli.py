@@ -529,17 +529,6 @@ def test_home_sync_is_the_only_command_passed_the_install():
     assert given_install == ["home sync"]
 
 
-@pytest.mark.parametrize(
-    ("argv", "records"), [([], True), (["--check"], False)], ids=["sync", "check"]
-)
-def test_home_sync_records_the_version_except_with_check(argv, records):
-    parser = command_parsers()["home sync"]
-    command = parser.get_default("command")
-    assert isinstance(command, InstallCommand)
-
-    assert command.records_version(parser.parse_args(argv)) is records
-
-
 def test_kaizen_help_introduces_the_home_and_the_exit_line_without_listing_commands(
     tmp_path, capsys
 ):

@@ -37,7 +37,7 @@ from kaizen.shared.command_records import (
     InstallCommand,
 )
 from kaizen.shared.common import RefusalError, Runner, StepFailedError, run_subprocess
-from kaizen.shared.home import MARKER, Home, find_home
+from kaizen.shared.home import Home, find_home
 from kaizen.shared.version import Install, LatestRelease, check_synced_version, latest_on_pypi
 from kaizen.spec import finish as spec_finish
 from kaizen.spec import integrate
@@ -129,11 +129,11 @@ def _run(
         match command:
             case HomelessCommand(handler):
                 returned = handler(args, run, start, environ, install)
-            case InstallCommand(handler, records_version):
-                home = _checked_home(start, environ, install, syncing=records_version(args))
+            case InstallCommand(handler):
+                home = _checked_home(start, environ, install)
                 returned = handler(args, run, home, install)
             case HomeCommand(handler):
-                home = _checked_home(start, environ, install, syncing=False)
+                home = _checked_home(start, environ, install)
                 returned = handler(args, run, home)
             case _:
                 assert_never(command)
@@ -155,15 +155,10 @@ def _run(
     return code
 
 
-def _checked_home(
-    start: Path, environ: Mapping[str, str], install: Install, *, syncing: bool
-) -> Home:
-    """The home found from *start*, once the synced version check passes; *syncing* says the run
-    records the running version, so the check only refuses an older install."""
+def _checked_home(start: Path, environ: Mapping[str, str], install: Install) -> Home:
+    """The home found from *start*, once the synced version check passes."""
     home = find_home(start, environ, warn_on_stderr)
-    check_synced_version(
-        install.version, home.synced_version, MARKER, warn_on_stderr, syncing=syncing
-    )
+    check_synced_version(install.version, home.synced_version, warn_on_stderr)
     return home
 
 
