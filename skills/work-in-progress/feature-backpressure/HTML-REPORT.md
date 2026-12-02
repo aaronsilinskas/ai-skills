@@ -6,7 +6,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 
 - **Candidates** are the features whose verdict is cut, merge, shrink or measure, less the high-confidence cuts, which go to the approve-only list.
 - A candidate parent's card carries its children: its options and modes, and the enum values under them. A child whose parent is keep or trivial gets a card of its own, named with its parent (`pr wait --interval`, `export --format xls`).
-- Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its children's, compared as the skill's **Cost** says.
+- Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its children's, compared as [AUDIT.md](AUDIT.md)'s **Ranking** says.
 - Show the top 10 as cards. Close the list with a count of the candidates left out, by verdict, so the user can ask for the next batch.
 - **Approve-only**: every high-confidence cut, outside the cap, after the cards, each named with its parent. One whose parent has a card sits on that card instead.
 - Number the cards and then the approve-only cuts in one sequence, so each answer names its item by number. A child on a parent's card takes a letter after its parent's number (`3a`, `3b`).
@@ -55,8 +55,8 @@ The project, the scope audited, the commit, the date, and one line of totals: fe
 One `<article>` per candidate:
 
 - **Title**: its number, the feature's name as a user types or sees it (`project add`), its verdict as a badge, and its confidence as a second badge (`high`, `medium` or `low`). The verdict is the one the skill decided, and the answer round prefills it.
-- **Use case**: the feature's use case from the skill's scan, one or two sentences on who uses it and for what, with its `Inferred:` mark when it has one. It sits right under the title, so the user knows what the feature is before weighing it.
-- **Cost and use**, side by side in the `.sides` grid. Cost: its lines and its spread on two lines, as the skill's **Cost** defines them, and a few words for any failure mode they miss. Use: the count across its chances, its source, and the window it covers, counted by the skill's **Counting use** rules. For a feature rare by design, say so and give its trigger's rate and its outcomes. For a feature a message points users at, give how often that message fired.
+- **Use case**: the feature's use case from the audit's scan, one or two sentences on who uses it and for what, with its `Inferred:` mark when it has one. It sits right under the title, so the user knows what the feature is before weighing it.
+- **Cost and use**, side by side in the `.sides` grid. Cost: its lines and its spread on two lines, as the skill's **Cost** defines them, and a few words for any failure mode they miss. Use: the count across its chances, its source, and the window it covers, counted by [AUDIT.md](AUDIT.md)'s **Counting use** rules. For a feature rare by design, say so and give its trigger's rate and its outcomes. For a feature a message points users at, give how often that message fired.
 - **Added**: the date of the commit that added it.
 - **Action**: one sentence. For a cut, what goes; for a merge, what it folds into, naming the outside tool to switch to when it is one; for a shrink, which parts go; for a measure, the signal it waits for and where it would come from. For an error path or escape hatch the app could resolve itself, a second sentence gives the design change: fix the cause, drop the escape hatch.
 - **Confidence**: each of its verdict's criteria, marked held or not held.
