@@ -29,6 +29,8 @@ kaizen ticket start <project> <issue>
 `<project>` is a `projects/` page name.
 Its output is the ticket (title, body and comments), so don't fetch the issue again. State the title, as the skill asks.
 Do all edits, tests and commits inside the worktree path it prints.
+An agent launched with `isolation: "worktree"` can't: isolation confines its writes and git commands to its own worktree, so the ticket worktree `kaizen ticket start` makes is unusable to it.
+When writes or git commands in the ticket worktree are refused for that reason, stop and say so in your report, so you are relaunched without isolation.
 Never run `pre-commit install` in a ticket worktree: the main checkout's install covers every worktree.
 Every worktree shares one hook, so an install there points it at that worktree's environment, and every commit fails once the worktree is gone.
 `kaizen ticket finish`, `kaizen ticket abandon` and `kaizen spec integrate` refuse to remove a worktree the hook runs from, naming the reinstall command.

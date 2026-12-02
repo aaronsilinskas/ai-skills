@@ -30,7 +30,7 @@ There is no draft PR: `kaizen spec ship` opens the PR, ready for review, once th
 
 ## One ticket worktree per implementer (skill step 4)
 
-Launch implementers without `isolation: "worktree"`, which creates worktrees of the repo the session started in, not the project.
+Launch implementers without `isolation: "worktree"`: isolation confines an agent's writes and git commands to its own worktree, so the ticket worktree `kaizen ticket start` makes is unusable to it.
 Instead start each ticket's worktree yourself and hand the implementer its path:
 
 ```sh
