@@ -20,6 +20,7 @@ That skill owns what any home needs: the project registry and its pages' `path`,
 This skill writes none of them; when the home lacks what `setup-home` writes, tell the user to run `/setup-home`, then run this skill again.
 
 The seed files this skill writes from are in [seeds/](seeds/).
+Its scripts are in [scripts/](scripts/): run each by path from this skill's base directory, the folder that holds this `SKILL.md`, as `sh <base directory>/scripts/<script>.sh`, with its inputs as arguments, so it runs the same from zsh or bash.
 
 ## Process
 
@@ -63,21 +64,52 @@ Run the **Prerequisites** check first; when it stops the run, report what it fou
 Then explore one section at a time, in the order **Sections** lists them, running that section's **Read** in calls of its own: the files, seeds and commands it names, and nothing another section reads.
 A section's seeds are read when that section runs, so each output stays short enough to read whole.
 Test a file's presence (`[ -f <file> ]`) before reading it, so an absent file is a state you record rather than a failed command.
+Read with commands that work alike on macOS and Linux: `grep -n` to find a line, then `sed -n '<first>,<last>p' <file>` to print the lines around it, or the whole file when it is short; `sed -n l <file>` shows a line's tabs and trailing spaces.
 
 Done when you know each section's current state and what it would propose.
 
 ### 3. Send the summary
 
-Send the **summary** as a plain message, before any question: a table with one row per section and part under **Sections**, the **Prerequisites** aside, each marked **in step**, **missing** or **differs**, with a few words on what is missing or differs.
-The **Leak check** row gives what its run found, or, when the marker doesn't exist yet, says it runs after the writes.
+The **summary** is a gate: the asking step begins only after it has gone out.
+Send it as a message of its own, in a turn that asks nothing: no question in its text and no question tool call beside it.
 It is the user's map of the whole home, so send it on every run: a new home, an audit, and a rerun where every row is in step.
 
-Done when the summary table has gone out in a message of its own, and no question has been asked yet.
+Fill in this template: the tracker line, then one row per section and part under **Sections**, in their order, the **Prerequisites** aside.
+
+```markdown
+Tracker: GitHub Issues on `<owner>/<repo>`; <new home | audit>
+
+| Section | Part | State | What |
+| --- | --- | --- | --- |
+| Home marker and settings | `KAIZEN_HOME` | <state> | <a few words> |
+| Home marker and settings | Home marker | <state> | <a few words> |
+| Hook entries | | <state> | <a few words> |
+| Doc pointers and overlay | Issue-tracker doc | <state> | <a few words> |
+| Doc pointers and overlay | Home overlay | <state> | <a few words> |
+| Doc pointers and overlay | `## Agent skills` pointers | <state> | <a few words> |
+| Registry keys | `<page>` | <state> | <a few words> |
+| Leak check | | <state> | <a few words> |
+```
+
+Each row's state is one of:
+
+- **in step**: nothing to change;
+- **missing**: the home lacks it, and the **What** column names what;
+- **differs**: the home holds it in another form, and **What** names how;
+- **skipped**: the run will not propose it, and **What** says why, such as the **Leak check** before the marker exists ("runs after the writes");
+- **finding**: something no write of this skill fixes, such as a settings file that is not a JSON object, or a leak check refusal.
+
+**Registry keys** has one row per page.
+
+Done when the filled template has gone out in a message of its own, and no question has been asked yet.
 
 ### 4. Ask, section by section
 
-Take the sections in the order **Sections** lists them: one section, one answer, then the next.
-A section whose parts are confirmed on their own asks once per part.
+Begin only after the summary message has gone out.
+
+Take the sections in the order **Sections** lists them.
+Each question covers one part, or one section that has no parts, with its own full draft.
+One call to the question tool may carry up to four such questions, in that order; a part that needs an earlier answer first waits for the next call.
 The **Leak check** runs without a question; only a finding of its run is put to the user, as that section says.
 
 - Lead each question with the recommended answer, so the user can accept it in a word.
@@ -135,40 +167,10 @@ The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): o
 It holds one set, `kaizen-workflows`, since `setup-home` checks the sets any home needs; the user grows it by adding rows, and the check reads the markers from it.
 A set is a whole: check only its marker skill, and offer only the whole set's install, never one of its skills on its own.
 
-Run this from the root, with `seeds` set to the absolute path of this skill's `seeds/` folder; it prints one line per missing prerequisite, and one line for all that `/setup-home` has yet to write:
+Run the check from the root; it reads the seed list from this skill's `seeds/` folder, and prints one line per missing prerequisite, and one line for all that `/setup-home` has yet to write:
 
 ```sh
-seeds=<this skill's seeds/ folder>
-command -v kaizen >/dev/null || echo "missing: kaizen on the PATH"
-root=$(git rev-parse --show-toplevel)
-case "$root/" in "$HOME"/*) home_path="~${root#"$HOME"}" ;; *) home_path=$root ;; esac
-paths=$(find projects -maxdepth 1 -type f -name '*.md' ! -name README.md -exec awk '
-  FNR == 1 && $0 != "---" { nextfile }
-  FNR > 1 && $0 == "---" { nextfile }
-  FNR > 1 && sub(/^path: */, "") { print; nextfile }' {} + 2>/dev/null)
-sh=
-printf '%s\n' "$paths" | grep -Fxq -e "$home_path" -e "$root" || sh="the home's page in projects/"
-rules=
-for f in AGENTS.md CLAUDE.md; do
-  [ -f "$f" ] && grep -q '^## Home *$' "$f" && rules=1
-done
-[ -n "$rules" ] || sh="${sh:+$sh, }the ## Home section"
-[ -z "$sh" ] || echo "missing, from /setup-home: $sh"
-url=$(git remote get-url origin 2>/dev/null)
-repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//')
-if [ -z "$url" ]; then
-  echo "missing: an origin remote"
-elif [ -z "$repo" ]; then
-  echo "missing: a GitHub origin"
-else
-  gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
-fi
-sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do
-  for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
-    [ -d "$d/$m" ] && continue 2
-  done
-  echo "missing skill set: $set (no $m)"
-done
+sh <base directory>/scripts/prerequisites.sh
 ```
 
 A `missing skill set:` line names a set whose marker skill the folder check didn't find; drop each one whose marker the session already lists, as `<skill>` or `<plugin>:<skill>`.
@@ -374,7 +376,13 @@ Its fixes edit what the other sections wrote, so it runs after their writes; whi
 Run it without asking: the user is asked only about a finding, never whether to run the check.
 
 **New files.** The check searches tracked files only (`git grep` over the working tree), so a file the sections created and the user has not yet added is invisible to it.
-So running the check after the other sections' writes starts by marking each such file **intent-to-add**: `git add -N -- <file>...`, naming each file the sections wrote that `git ls-files --others --exclude-standard -- <file>` lists.
+So running the check after the other sections' writes starts by marking each file the sections created **intent-to-add**, through this skill's script, from the home's root, with each file its own argument:
+
+```sh
+sh <base directory>/scripts/intent-to-add.sh kaizen.toml .pre-commit-config.yaml docs/agents/home-overlay.md
+```
+
+It marks each untracked file it is given and prints one line per file: `intent-to-add:`, `already tracked:`, or, for a file it could not mark, `ignored, not marked:` or `absent, not marked:`.
 Intent-to-add records only the path, no content, so `git grep` reads the file from the working tree while a plain `git commit` still takes nothing from it until the user stages it.
 
 **Read.** Run `kaizen project leak-check 2>&1` from the home's root.
