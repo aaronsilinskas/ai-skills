@@ -21,6 +21,8 @@ This skill writes none of them; when the home lacks what `setup-home` writes, te
 
 The seed files this skill writes from are in [seeds/](seeds/).
 Its scripts are in [scripts/](scripts/): run each by path from this skill's base directory, the folder that holds this `SKILL.md`, as `sh <base directory>/scripts/<script>.sh`, with its inputs as arguments, so it runs the same from zsh or bash.
+Some commands exit non-zero by design, to report state rather than a failure: `hook-entries.sh` when an entry is missing or the git hook is not installed, `registry-keys.sh check` and the other scripts' `check` when the file needs a write, `diff -u` when it shows a diff, and the **Home marker**'s `public: true` check when the page is not public.
+So a tool call that ends in one of them reports an error even when it worked: read its output for the result.
 
 ## Process
 
@@ -225,6 +227,11 @@ On an audit the marker exists: this part proposes nothing.
 
 The marker's `own` list holds the home's repo and path, which a public home's leak check then refuses wherever the home's files hold them, the marker and the home's page included.
 When the home's page says `public: true`, say so beside the marker, and let the user decide whether to make the repo private before the **Leak check** section runs.
+This prints the home's page when it does, its `path` the home path or the root, and nothing when it doesn't:
+
+```sh
+grep -l -x -e 'path: <home path>' -e "path: $(git rev-parse --show-toplevel)" projects/*.md | xargs grep -l -x 'public: true'
+```
 
 Write the marker after this section's other write, so a run stopped partway leaves no marker and a rerun still takes the new-home path.
 The **Leak check** section's run after the writes parses the marker first, so it checks the marker too: its refusal naming `kaizen.toml` is a finding of this part.
@@ -548,7 +555,14 @@ Close every run with one report, also when the **Prerequisites** check stopped i
   gh pr create --fill
   ```
 
-  On a branch other than the default one, leave out the `git switch`.
+  On a branch other than the default one, leave out the `git switch`; this prints which, from the current branch and the repo's default one:
+
+  ```sh
+  branch=$(git branch --show-current)
+  default=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)
+  if [ -n "$branch" ] && [ "$branch" != "$default" ]; then echo "leave out the git switch: on $branch"; else echo "keep the git switch: on ${branch:-a detached HEAD}"; fi
+  ```
+
   To leave a file marked intent-to-add out of the commit instead, `git reset -- <file>` unmarks it, leaving it untracked.
 - **Not leak-checked**: when the leak check ran, the files it did not search, apart from the skill installs, which the **Skill installs** bullet names.
   It searches tracked files and the ones marked intent-to-add, so a pass covers only those, never the whole home.
