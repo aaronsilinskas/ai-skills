@@ -31,10 +31,12 @@ Cost is a rough estimate from token counts and a built-in price table (`PRICES` 
 
 ## Settings
 
-Set these in `/config`, or under `pluginConfigs` in `~/.claude/settings.json`:
+Set these in `/config`, or under `pluginConfigs` in `~/.claude/settings.json`.
+The key there is the plugin's name, `@`, and the marketplace's name: `agent-progress@ai-skills` when installed from this repo.
+Options under any other key are ignored, and the defaults apply.
 
 ```json
-{ "pluginConfigs": { "agent-progress": { "options": { "autoOpen": "any", "stepBrief": "all" } } } }
+{ "pluginConfigs": { "agent-progress@ai-skills": { "options": { "autoOpen": "any", "stepBrief": "all" } } } }
 ```
 
 - `autoOpen`: `plan` (the default) opens the panel by itself when the main session reports a plan. `any` also opens it when any subagent starts. `session` opens it once when each session starts, and not again after you close it. `never` opens it only when you ask. The panel opens itself at most once per run.
