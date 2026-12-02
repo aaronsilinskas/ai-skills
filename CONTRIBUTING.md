@@ -42,7 +42,7 @@ It works from any directory.
 
 1. **Conventions:** no em-dash in any git-tracked file outside `.claude/skills/`; and for every skill, under `skills/` or `kaizen/skills/`: its `description:` parses as YAML; it has an `agents/openai.yaml` whose `allow_implicit_invocation` matches its `disable-model-invocation`; no user-invoked skill calls another user-invoked skill through the Skill tool (Matt's skills under `.claude/skills/` count too); and its `name:` is its directory's name. The skills under `kaizen/skills/` are kaizen-only: they belong to kaizen, and `npx skills add` of this repo skips them.
 2. **Wiring parity:** every `skills/<bucket>/<skill>` directory appears exactly once in a README bucket table (kaizen-only skills get no row); every `plugins/<plugin>` has one entry in `.claude-plugin/marketplace.json`, at its `plugin.json` version, and one row in the README's plugin table; `skills-lock.json` names exactly the skills in `.claude/skills/`. None of them lists anything that isn't on disk.
-3. **Links:** every relative link in a git-tracked Markdown file names a tracked file or directory. Matt's copies and kaizen's templates, whose links resolve where they are rendered, are skipped.
+3. **Links:** every relative link in a git-tracked Markdown file names a tracked file or directory. Matt's copies, kaizen's templates and `setup-home`'s seeds, whose links resolve where they are rendered, are skipped.
 4. **Plugins:** `claude plugin validate .` passes, and `claude plugin test` passes for each plugin. Without the `claude` CLI on the PATH it reports SKIP; CI installs it.
 5. **kaizen:** `kaizen/scripts/check.sh` passes (see [kaizen](#kaizen)).
 
