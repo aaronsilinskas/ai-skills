@@ -106,10 +106,15 @@ A local edit is overwritten, and the home's git history keeps it (ADR 0004).
 _Avoid_: vendored file, template, generated file
 
 **Home overlay**:
-The home's own notes that sit beside its synced files and hold the rules only that home follows.
-It adds to the synced files and never edits them, and syncing never touches it.
-Syncing overwrites local edits to synced files, so a home's own rules belong here (ADR 0004).
+The home's own notes that hold the rules only that home follows.
+It adds to the sidecar skill's rules and wins where they differ, as the sidecar skill's rules win over the vendored skill's.
+Only the home writes it: no tool or skill install touches it.
 _Avoid_: override, customisation, local patch
+
+**Sidecar skill**:
+A skill of our own, installed beside vendored skills, that carries the rules refining how a home runs them, without editing the vendored skills.
+A home's agent docs point agents to it before they run the skills it refines.
+_Avoid_: patch skill, wrapper skill, overlay skill
 
 **Managed settings**:
 The part of a home's Claude Code settings that syncing owns: only the git stash deny rule, whose entries `kaizen home sync` and `kaizen home init` add to the settings' deny list.
