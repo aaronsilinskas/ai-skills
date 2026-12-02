@@ -24,7 +24,9 @@ This is a prompt-driven skill, not a script: explore, present what you found, co
 - **Add a project**, `/setup-home add <path>`: registers one more project, as **Add-project mode** says.
 
 **Reruns.** Every write is idempotent: each section's in-step test is the state its own write leaves, and each write is skipped when the home already holds it.
-So a rerun straight after a full run reports every section **in step**, proposes nothing and writes nothing, and a rerun after a partial run proposes only what is left.
+So a rerun straight after a full run reports every section **in step**, proposes nothing and writes nothing, and its end report says "Nothing written".
+A rerun after a partial run, stopped partway or with parts declined, proposes only what is left, and a finding stays a finding, never a proposal, until the user fixes it.
+**Add-project mode** follows the same rule: a rerun for a project it registered reports the project in step.
 
 **What it leaves alone.**
 It builds on the output of `/setup-matt-pocock-skills`, which is user-invoked: when that output is missing, tell the user to run `/setup-matt-pocock-skills`, then run this skill again.
@@ -56,8 +58,8 @@ A section's seeds are read when that section runs, so each output stays short en
 Record what you find as a state, never as a failed command:
 
 - Test a file's presence (`[ -f <file> ]`) before reading it, so an absent file is the state **absent**.
-- A `CLAUDE.md` with no `AGENTS.md`, or both files, is a layout the sections that write them handle.
-- A file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and left for the user.
+- A `CLAUDE.md` with no `AGENTS.md`, or both files, is a layout **Home rules** handles.
+- A file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and listed under **Left for you**.
 
 Done when you know the tracker's class and each section's current state and what it would propose.
 
@@ -65,7 +67,7 @@ Done when you know the tracker's class and each section's current state and what
 
 Send the **summary** as a plain message, before any question.
 Its first line names the tracker found, **GitHub Issues** or **other**, so the user can correct a wrong reading before any question.
-Then a table with one row per section and part under **Sections**, the **Prerequisites** aside, each marked **in step**, **missing**, **differs** or **skipped**, with a few words on what is missing or differs, or why it is skipped.
+Then a table with one row per section and part under **Sections**, each marked **in step**, **missing**, **differs** or **skipped**, with a few words on what is missing or differs, or why it is skipped.
 It is the user's map of the whole home, so send it on every run: a new home, an audit, and a rerun where every row is in step.
 
 Done when the summary table has gone out in a message of its own, and no question has been asked yet.
@@ -88,7 +90,7 @@ Done when every section or part not in step has been asked with its full draft.
 
 Let the user edit any draft before it is written.
 Collect every section's answer first: nothing is written, and no command that changes the home or its GitHub repo runs, until every presented section is confirmed or declined.
-A section the user declines stays as it is, and the end report lists it as left for them.
+A section or part the user declines stays as it is, and the end report lists it under **Left for you**.
 
 Done when every presented section is confirmed, as drafted or as the user edited it, or declined.
 
@@ -97,7 +99,7 @@ Done when every presented section is confirmed, as drafted or as the user edited
 Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them.
 Check each file's state again just before its write, so a write the home already holds is skipped.
 
-Write each file from its seed, with only the placeholders filled, using `sed` on the seed file rather than typing the content out, so the written file can't drift from the seed.
+Write each file that has a seed from it, with only the placeholders filled, using `sed` or `awk` on the seed file rather than typing the content out, so the written file can't drift from the seed.
 For example, with `seeds` set to the absolute path of this skill's `seeds/` folder:
 
 ```sh
@@ -249,7 +251,7 @@ The registry is `projects/README.md`, which links every page under `## Pages`, a
 A page's first line is `---`, then a **frontmatter** block of `key: value` lines, then a closing `---`, then a `# <page name>` heading and free notes.
 This skill writes three keys, in this order:
 
-- `path`: the project's folder, its checkout root, written `~/<rest>` when it is under `$HOME`, so no page holds the user name, and absolute otherwise.
+- `path`: the project's folder, its checkout root, in the form **New home** gives the home path: from `~` when it is under `$HOME`, absolute otherwise.
 - `github`: the project's GitHub repo as `owner/repo`, GitHub's own answer from `gh repo view`.
 - `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
 
@@ -288,7 +290,7 @@ That is the format kaizen's registry parser reads, so a home this skill set up i
 - A page with no link in the `## Pages` list, one this run proposes included: the link line, inserted among the links in name order, shown as a diff of the README.
   With no `## Pages` heading, the diff appends a `## Pages` section holding the links at the README's end.
 
-Each of these is a finding, with no write proposed, listed in the end report as left for the user:
+Each of these is a finding, with no write proposed, listed in the end report under **Left for you**:
 
 - an unreadable page, naming what is wrong with it;
 - a readable page that doesn't agree with GitHub, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
@@ -320,7 +322,7 @@ Done when the README exists, a readable page names the root and every page has i
 - On confirmation, edit the file in place: change only the part's entries, and keep every other key and entry, in order.
   When the file is absent, create it with two-space JSON indent and a trailing newline.
   With both parts confirmed, write them in the order below, the second editing the file the first left.
-- A file that is not a JSON object, or whose `permissions` is not an object, or whose `deny` or `additionalDirectories` is not a list, is a finding: say which, propose no edit for either part, and list it in the end report as left for the user.
+- A file that is not a JSON object, or whose `permissions` is not an object, or whose `deny` or `additionalDirectories` is not a list, is a finding: say which, propose no edit for either part, and list it in the end report under **Left for you**.
   An absent `permissions`, `deny` or `additionalDirectories` is no finding: the part that needs it adds it.
 
 #### Folder access
@@ -410,7 +412,7 @@ The differing labels get one yes/no, never a question per label: "Update these N
 When the part has only creates, or only updates, the options are **Yes** (recommended) and **No**.
 When it has both, the options are **Create and update** (recommended), **Create only** and **Neither**, so the update stays its own yes/no.
 Labels are shared by the whole repo, so the table shows exactly what each update replaces.
-On a declined update, the end report notes it once, as one line naming the labels left as they are.
+On a declined update, the end report notes it once under **Left for you**, as one line naming the labels left as they are.
 
 **Propose the doc.** The doc part is in step when the file equals the draft.
 Otherwise ask its own question, whose preview holds the draft as the file's content when the file is absent, or the file's diff against the draft when they differ.
@@ -540,4 +542,34 @@ Done when the run is refused or stopped with its reason, or each of the three pa
 
 ## End report
 
-_To be written: one report closing every run (**Written**, **In step**, **Left for you**, **Skill problems**, commit through a PR, **Skill installs**, restart)._
+Close every run with one report.
+A run that ends early reports only why: the **Prerequisites** check's list of fixes when it stopped the run, the refusal when the home is nested, and the reason when **Add-project mode** refused or stopped.
+Otherwise the report holds the parts below, in this order; leave out a part with nothing in it, except **Written**, which says "Nothing written" on a run that wrote nothing.
+
+- **Written**: each file created or changed and each command run, such as a `gh label create`, under its section.
+- **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; in **Add-project mode**, the project's parts that were already in step.
+  The **Prerequisites** check is a gate, not a section, so it has no entry.
+  A skipped **Workflow labels** goes here too, saying the tracker is not GitHub Issues.
+- **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: the page to repair and what is wrong with it, the page key to set to GitHub's answer, the page name to settle by renaming one of two projects, the link with no page to remove, the settings file to fix by hand, the labels whose update was declined, in one line, and each `gh label` command that failed, with gh's message.
+  A declined part comes back as a proposal when the user runs `/setup-home` again.
+- **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, a command it built wrong, or an instruction that didn't fit the home.
+  Say what happened and how the run worked around it, and ask the user to report it as an issue on `aaronsilinskas/ai-skills`.
+  These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
+- **Commit through a PR**: when the run wrote a file, the writes are uncommitted, and the files it created are untracked.
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with the commands in a code block the user can copy, naming every file the run wrote in place of a placeholder.
+  For example, after a run that wrote the registry and the labels doc:
+
+  ```sh
+  git switch -c setup-home
+  git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md
+  git commit -m "Set up the home"
+  ```
+
+  Then push the branch and open the PR, such as with `gh pr create --fill`.
+  On a branch other than the default one, leave out the `git switch`.
+- **Skill installs**: on a run that wrote a file, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
+  - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
+  - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
+- **Restart**: when the run changed `.claude/settings.json`, tell the user that the new folder access and deny rule apply from the next session started in the home, since a session reads its settings once, at its start.
+
+Done when the report holds every write, every in-step section or part, every leftover and every skill problem of this run, and its commands name real files.
