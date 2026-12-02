@@ -66,6 +66,7 @@ One module per command; each group's `--help` lists them.
   `ticket/common.py` holds the group's gh queries and its refusal of a closed issue.
 - `spec/`: publish a spec, and start, integrate, ship, finish or report the status of its integration branch.
   `spec/common.py` reads a spec's sub-issues and each ticket's blockers.
+  An open blocker not yet integrated keeps a ticket off `spec status`'s frontier, and `ticket start --spec` warns about it but starts the ticket.
 - `project/`: `project add`, which registers a project with the home, `project leak-check`, and `project labels`.
 - `issue/`: `issue show`, `issue link` and `issue publish`, built on the issue graph.
 - `pr/`: `pr wait`, which waits for a PR's checks and exits by their outcome.

@@ -134,48 +134,63 @@ def test_with_spec_the_worktree_is_on_a_spec_ticket_branch_from_the_integration_
     assert not shell.ran("push")
 
 
-def test_with_spec_start_refuses_a_ticket_with_an_open_blocker_not_yet_integrated(tmp_path):
-    shell = _shell(blockers=_blockers((1356, "open"), (9, "open", "owner/other")))
-    projects = _proto(tmp_path)
-    register(tmp_path, "other", "owner/other")
+def test_with_spec_a_ticket_with_an_open_blocker_not_yet_integrated_starts_with_a_warning(
+    kaizen, tmp_path, capsys
+):
+    blockers = _blockers((1356, "open", "acme/relay"), (9, "open", "owner/other"))
+    shell = _shell(blockers=blockers)
+    register(tmp_path / "cli-home", "other", "owner/other")
 
-    with pytest.raises(RefusalError) as refused:
-        start("proto", 1358, "x", shell, home=home_for(projects), spec=25, say=quiet)
+    code = kaizen(["ticket", "start", "relay", "1358", "--slug", "x", "--spec", "25"], shell)
 
-    message = str(refused.value)
-    assert "#1358 has open blocker(s) not integrated into spec-25: #1356, owner/other#9" in message
-    assert "kaizen spec integrate" in message
-    assert "--ignore-blockers" in message
-    assert not shell.ran("worktree", "add")
+    assert code == 0
+    assert shell.ran("worktree", "add")
+    out = capsys.readouterr().out
+    assert (
+        "warning: issue #1358 has open blocker(s) not integrated into spec-25: "
+        "#1356, owner/other#9; starting anyway" in out
+    )
 
 
 @pytest.mark.parametrize("state", ["open", "closed"])
-def test_with_spec_a_blocker_outside_the_home_refuses_without_naming_its_repo(tmp_path, state):
+def test_with_spec_a_blocker_outside_the_home_warns_without_naming_its_repo(tmp_path, state):
     shell = _shell(blockers=_blockers((9, state, "stranger/repo")))
+    lines: list[str] = []
 
-    with pytest.raises(RefusalError) as refused:
-        start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=quiet)
+    start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=lines.append)
 
-    message = str(refused.value)
-    assert "not integrated into spec-25: an issue outside this home" in message
-    assert "stranger" not in message
+    output = "\n".join(lines)
+    assert "not integrated into spec-25: an issue outside this home" in output
+    assert "stranger" not in output
     assert not any("stranger" in word for call in shell.calls for word in call)
+    assert shell.ran("worktree", "add")
 
 
-def test_with_spec_a_closed_blocker_does_not_refuse(tmp_path):
+def test_ignore_blockers_is_rejected_by_argument_parsing(kaizen):
+    argv = ["ticket", "start", "relay", "1358", "--spec", "25", "--ignore-blockers"]
+
+    with pytest.raises(SystemExit):
+        kaizen(argv, _shell())
+
+
+def test_with_spec_a_closed_blocker_starts_without_a_warning(tmp_path):
     shell = _shell(blockers=_blockers((1356, "closed")))
+    lines: list[str] = []
 
-    start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=quiet)
+    start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=lines.append)
 
     assert shell.ran("worktree", "add")
+    assert not any(line.startswith("warning:") for line in lines)
 
 
-def test_with_spec_a_blocker_already_integrated_into_the_spec_does_not_refuse(tmp_path):
+def test_with_spec_a_blocker_already_integrated_into_the_spec_starts_without_a_warning(tmp_path):
     shell = _shell(blockers=_blockers((1357, "open")))
+    lines: list[str] = []
 
-    start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=quiet)
+    start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), spec=25, say=lines.append)
 
     assert shell.ran("worktree", "add")
+    assert not any(line.startswith("warning:") for line in lines)
 
 
 def test_with_spec_the_integration_is_read_from_the_integration_branch_just_fetched(tmp_path):
@@ -188,34 +203,6 @@ def test_with_spec_the_integration_is_read_from_the_integration_branch_just_fetc
     assert fetch[0][-1] == "+refs/heads/spec-25:refs/remotes/origin/spec-25"
     assert log[0][-1] == "origin/spec-25"
     assert shell.calls.index(fetch[0]) < shell.calls.index(log[0])
-
-
-def test_with_ignore_blockers_start_starts_anyway_and_prints_the_blockers(tmp_path):
-    shell = _shell(blockers=_blockers((1356, "open")))
-    lines: list[str] = []
-
-    start(
-        "proto",
-        1358,
-        "x",
-        shell,
-        home=home_for(_proto(tmp_path)),
-        spec=25,
-        ignore_blockers=True,
-        say=lines.append,
-    )
-
-    assert shell.ran("worktree", "add")
-    assert "--ignore-blockers: starting before open blocker(s) #1356 are in spec-25" in lines
-
-
-def test_start_refuses_ignore_blockers_without_a_spec(tmp_path):
-    shell = _shell()
-
-    with pytest.raises(RefusalError, match="--ignore-blockers applies only to a spec's ticket"):
-        start("proto", 1358, "x", shell, home=home_for(_proto(tmp_path)), ignore_blockers=True)
-
-    assert not shell.calls
 
 
 def test_with_spec_start_refuses_when_origin_has_no_integration_branch(tmp_path):
