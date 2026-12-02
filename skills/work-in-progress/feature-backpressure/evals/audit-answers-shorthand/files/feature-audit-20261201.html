@@ -15,7 +15,7 @@
     <main>
       <header>
         <h1>Feature audit of filekit</h1>
-        <p>Scope: the whole CLI. Date: 2026-12-01. 13 features: 4 commands, 5 options, 3 enum values, 1 config key. Verdicts: 1 merge, 1 measure, 3 cut, 6 keep, 1 trivial, 1 settled by the ledger. 1 candidate is a high-confidence cut.</p>
+        <p>Scope: the whole CLI. Date: 2026-12-01. 14 features: 4 commands, 6 options, 3 enum values, 1 config key. Verdicts: 1 merge, 1 measure, 3 cut, 7 keep, 1 trivial, 1 settled by the ledger. 1 candidate is a high-confidence cut.</p>
       </header>
       <section id="candidates">
         <article>
@@ -34,7 +34,7 @@
           <p>Value: ask.</p>
         </article>
         <article>
-          <h2>3. <code>color</code> config key <span class="badge">cut</span> <span class="badge">medium</span></h2>
+          <h2>3. <code>sync</code> config key <code>color</code> <span class="badge">cut</span> <span class="badge">medium</span></h2>
           <p>Use case: a user turns off coloured output in a terminal that shows escape codes.</p>
           <p>Cost: ~15 lines; 2 files, 2 functions, 1 config key, no seam. Use: all 12 installs set it to <code>never</code>.</p>
           <p>Action: drop the key and make <code>never</code> the behaviour.</p>
@@ -53,7 +53,7 @@
         <p>5. <code>sync --checksum</code>: a user compares files by content rather than by date. ~10 lines. 0 of 45 sync runs, no caller. Goes: the flag and its branch.</p>
       </section>
       <section id="rest">
-        <p>Keep: 6 (<code>sync</code>, <code>sync --verbose</code>, <code>sync --force</code>, <code>export</code>, <code>export --format json</code>, <code>upload</code>). Trivial: 1. Ledger: 1 row skipped as settled (<code>export --format csv</code>).</p>
+        <p>Keep: 7 (<code>sync</code>, <code>sync --verbose</code>, <code>sync --force</code>, <code>export</code>, <code>export --format</code>, <code>export --format json</code>, <code>upload</code>). <code>sync --force</code> is kept with a design change: recognise a destination filekit wrote (issue #11), then drop the flag. Trivial: 1. Ledger: 1 row skipped as settled (<code>export --format csv</code>).</p>
         <p>Full list: feature-audit-20261201.md</p>
       </section>
       <section id="answers">
