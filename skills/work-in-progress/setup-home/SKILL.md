@@ -64,30 +64,38 @@ Done when you know each section's current state and what it would propose.
 
 ### 3. Present findings and ask
 
-Summarise what is present and what is missing.
+Open with the **summary**, in one message of its own, before the first question: a table with one row per section and part under **Sections**, the **Prerequisites** aside, each marked **in step**, **missing** or **differs**, with a few words on what is missing or differs.
+It is the user's map of the whole home, so send it on every run, a rerun where every row is in step included.
+
 Then take the sections in the order **Sections** lists them: one section, one answer, then the next.
+A section whose parts are confirmed on their own asks once per part.
 
-- Lead each section with the recommended answer, so the user can accept it in a word.
-- Report a section with nothing to change as **in step**, in one line, and move on without asking.
-- Show each file's proposed content, or for a file that exists, its diff.
-- Name each command the section would run, such as a label create or `pre-commit install`.
+- Lead each question with the recommended answer, so the user can accept it in a word.
+- A section or part with nothing to change is **in step**: the summary reported it, so move on without asking.
+- Show the **draft** in the question, in full: each file's proposed content, or for a file that exists, its diff, and each command the section would run, written out as it will run with its values filled in, such as each `gh label create` or `pre-commit install`.
+  The user confirms only what they have read, so a one-line description of a file or a command is a summary, not a draft.
+  When the question tool gives an option a preview, put the draft there: Claude Code's `AskUserQuestion` shows an option's `preview` as monospace Markdown, so the recommended option's preview holds the draft.
+  Otherwise send the draft in a message just before the question.
 
-Done when every section has been reported in step or presented with its proposal.
+Done when the summary went out before the first question, and every section or part not in step has been asked with its full draft.
 
 ### 4. Confirm
 
 Let the user edit any draft before it is written.
-Nothing is written, and no command that changes the home or its repo runs, before the user confirms that section.
+Collect every section's answer first: nothing is written, and no command that changes the home or its repo runs, until every presented section is confirmed or declined.
 A section the user declines stays as it is, and the end report lists it as left for them.
 
 Done when every presented section is confirmed, as drafted or as the user edited it, or declined.
 
 ### 5. Write
 
-Write what each confirmed section proposed, and run its commands.
+Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them, since a later section needs what an earlier one writes: the home marker and the registry page before the leak check runs.
 Check each file's state again just before its write, so a write the home already holds is skipped.
 
-Done when every confirmed section's files are written or skipped as already held, and each of its commands has run or failed with its message recorded for the end report.
+The **Leak check** is the one section with a second round.
+Its findings come from the files just written, so once the leak check has run, present each finding with its draft fix as in step 3, confirm, and write, as that section says.
+
+Done when every confirmed section's files are written or skipped as already held, each of its commands has run or failed with its message recorded for the end report, and each leak finding has been presented and answered.
 
 ### 6. Report
 
@@ -102,25 +110,35 @@ Each section reads, proposes and writes only its own files, after confirmation.
 Check every prerequisite before any other section, then report all the missing ones together.
 The check tests presence only: it never reads a version, a lock file or a lock hash, so an upstream update or the install layout never fails it.
 
+This skill never installs a skill.
+How a home installs its skills is the home's choice: project or user scope, copied or linked, vendored with a lock file, or a plugin.
+An install by this skill would make that choice for the home, so it reports each missing skill with a command the user runs, or adapts to the home's own method.
+
 | Prerequisite | Present when | Fix when missing |
 | --- | --- | --- |
 | `kaizen` | `command -v kaizen` finds it | `uv tool install kaizen-kit` |
-| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills` |
+| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills`, after installing it when the session doesn't list it: `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/setup-matt-pocock-skills` |
 | A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
-| Each skill on the seed list | `<skill>` is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The fix the seed list gives for that skill |
+| Each skill on the seed list | The session already lists it among its skills, however it was installed, a plugin's skill (`<plugin>:<skill>`) included; otherwise `<skill>` is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The install command the seed list gives for that skill |
 
-The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill the home needs, with its install command.
-It starts with `kaizen-workflows` and `to-idea`, and the user grows it by adding rows; the check reads the names from it.
+The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill the home needs, with its source and install command.
+It holds `kaizen-workflows`, the workflow skills it refines (`to-spec`, `to-tickets`, `implement`, `implement-spec`, `triage` and `grill-with-docs`) and `to-idea`; the user grows it by adding rows, and the check reads the names from it.
 
-Run this from the root, with `seeds` set to the absolute path of this skill's `seeds/` folder; it prints one line per missing prerequisite:
+Run this from the root, with `seeds` set to the absolute path of this skill's `seeds/` folder; it prints one line per missing prerequisite, and one line for all the missing output of `/setup-matt-pocock-skills`:
 
 ```sh
 seeds=<this skill's seeds/ folder>
 command -v kaizen >/dev/null || echo "missing: kaizen on the PATH"
-grep -qs '^## Agent skills' AGENTS.md CLAUDE.md || echo "missing: the ## Agent skills block"
-for f in issue-tracker triage-labels domain; do
-  [ -f "docs/agents/$f.md" ] || echo "missing: docs/agents/$f.md"
+block=
+for f in AGENTS.md CLAUDE.md; do
+  [ -f "$f" ] && grep -q '^## Agent skills' "$f" && block=1
 done
+mp=
+[ -n "$block" ] || mp="the ## Agent skills block"
+for f in issue-tracker triage-labels domain; do
+  [ -f "docs/agents/$f.md" ] || mp="${mp:+$mp, }docs/agents/$f.md"
+done
+[ -z "$mp" ] || echo "missing, from /setup-matt-pocock-skills: $mp"
 url=$(git remote get-url origin 2>/dev/null)
 repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//')
 if [ -z "$url" ]; then
@@ -138,7 +156,14 @@ sed -nE 's/^\| `([^`]+)` \|.*/\1/p' "$seeds/prerequisite-skills.md" | while read
 done
 ```
 
-When anything is missing, list every missing prerequisite with its fix from the table, in one message.
+A `missing skill:` line names a skill the folder check didn't find; drop each one whose skill the session already lists.
+
+When anything is missing, list every missing prerequisite in one message, one row per distinct fix:
+
+- the output of `/setup-matt-pocock-skills` is one row, naming each missing file and the block;
+- each missing skill is its own row, with its name, its source and its install command from the seed list in a code block the user can copy.
+
+Close with an ask that names each missing skill, such as "Install `to-spec` and `kaizen-workflows`, then run `/setup-matt-pocock-skills`".
 Then stop: run no other section and write nothing, and tell the user to run this skill again once the fixes are in.
 
 Done when nothing is missing, or the user has the full list of what is missing and its fixes and the run has stopped.
@@ -252,11 +277,13 @@ Compare each seed label with the label of the same name, colours lowercased:
 - **differs**: the colour or description is not the seed's;
 - **in step**: both match.
 
+The labels that come out missing are the **missing set**; record it, since the write works from it.
+
 Read `docs/agents/workflow-labels.md` and compare it with the seed, byte for byte.
 
 **Propose.**
 
-- For each missing label, the command that creates it from the seed:
+- For each label in the missing set, the command that creates it from the seed:
   `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`.
 - Each label that differs, with its colour and description beside the seed's, as a report only.
   Labels are shared by the whole repo, so the user edits these by hand if they want them changed.
@@ -265,11 +292,16 @@ Read `docs/agents/workflow-labels.md` and compare it with the seed, byte for byt
 
 Report the section **in step** when no label is missing and the file matches the seed; a label that differs is still reported, without asking.
 
-**Write.** After confirmation, run each create command, then write the file from the seed.
+**Write.** After confirmation, run one create command per label in the missing set, built from that set and its seed entries, so the creates cover exactly the labels the Read step found missing.
 Never pass `--force` to `gh label create`: it edits a label already there.
 When a create fails, report it with gh's message and carry on with the rest.
 
-Done when every seed label exists in the repo, `docs/agents/workflow-labels.md` matches its seed, and each label that differs has been reported.
+Then verify once: run the Read step's `gh label list` again and check that each label in the missing set is now there.
+Off a terminal `gh label create` prints nothing on success, so this list is the only sign the creates took; report a label still absent as a failed create.
+
+Then write the file from the seed.
+
+Done when every seed label exists in the repo, as the verifying list shows, `docs/agents/workflow-labels.md` matches its seed, and each label that differs has been reported.
 
 ### Doc pointers and overlay
 
@@ -398,7 +430,7 @@ Done when the leak check finds nothing, or each finding left has a fix the user 
 Close every run with one report, also when the **Prerequisites** check stopped it (then it is that check's list of fixes).
 
 - **Written**: each file created or changed, and each command run, such as a `gh label create` or `pre-commit install`, under its section.
-- **In step**: the sections and parts with nothing to change, one line for all of them.
+- **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; labels are part of **Workflow labels**, never an entry of their own.
 - **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a label whose colour or description differs, a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `code_paths` key, its `check` key when the page has none (with the check candidates found, or `check: none` when there were none), a `kaizen project add` command for each project to register, and each leak finding or refusal left.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
