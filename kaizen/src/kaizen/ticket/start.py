@@ -78,8 +78,8 @@ def start(
         if spec is not None:
             _refuse_outside_spec(project.github, checkout, spec, issue, run)
             say(
-                f"issue #{issue} is a sub-issue of spec #{spec}, whose integration branch is"
-                " on origin"
+                f"issue #{issue} is a sub-issue of spec #{spec}, whose integration branch is on"
+                " origin"
             )
             base = f"origin/{integration_branch(spec)}"
             _refuse_pending_blockers(
@@ -259,9 +259,10 @@ def _refuse_outside_spec(github: str, checkout: str, spec: int, issue: int, run:
             f"issue #{issue} is not a sub-issue of spec #{spec} in {github}",
             "check the issue and spec numbers, or add the issue to the spec's sub-issues",
         )
-    if not origin_has_branch(checkout, integration_branch(spec), run):
+    branch = integration_branch(spec)
+    if not origin_has_branch(checkout, branch, run):
         raise RefusalError(
-            f"origin has no {integration_branch(spec)}, spec #{spec}'s integration branch",
+            f"origin has no {branch}, spec #{spec}'s integration branch",
             f"run `kaizen spec start {spec}` first, or check the spec number",
         )
 
