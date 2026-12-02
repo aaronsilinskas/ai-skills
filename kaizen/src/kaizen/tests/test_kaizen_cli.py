@@ -286,6 +286,27 @@ def test_the_spec_groups_help_names_more_than_publishing(tmp_path, capsys):
     assert "publish a grilled spec and run" in out
 
 
+def test_the_ticket_groups_help_does_not_list_compare(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["ticket", "--help"], cwd=tmp_path, env={})
+
+    # Each subcommand's row opens at column 4; wrapped help lines are indented further.
+    rows = capsys.readouterr().out.splitlines()
+    listed = {row.split()[0] for row in rows if row.startswith("    ") and row[4:5].isalpha()}
+    assert "diff" in listed
+    assert "compare" not in listed
+
+
+def test_ticket_compare_is_rejected_by_argument_parsing(kaizen):
+    shell = Shell({})
+
+    with pytest.raises(SystemExit) as exit_info:
+        kaizen(["ticket", "compare", "worktree", "--", "true"], run=shell)
+
+    assert exit_info.value.code == 2
+    assert shell.calls == []
+
+
 def test_the_project_groups_help_says_it_creates_the_workflow_labels(tmp_path, capsys):
     with pytest.raises(SystemExit):
         main(["project", "--help"], cwd=tmp_path, env={})

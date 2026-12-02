@@ -53,14 +53,13 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/issue_graph.py`: the issue reads and the parent and blocked-by edge writes the `issue`, `spec` and `ticket` groups share.
 - `shared/pr.py`: the GitHub PR steps the ship and finish commands share.
 - `shared/worktree.py`: worktree listing, adding a **ticket worktree**, the **scratch worktree** a command adds and removes in one run, and the guard against removing a worktree the pre-commit hook runs from.
-- `shared/command.py`: runs a project's shell command and maps the ticket's and base's outcomes to one of `kaizen ticket compare`'s verdicts.
 - `shared/python_comments.py`: the one reader of a Python source's comments, for the comment hooks.
 
 ## Command groups
 
 One module per command; each group's `--help` lists them.
 
-- `ticket/`: publish a spec's tickets, and start, ship, finish, abandon, diff or compare one ticket.
+- `ticket/`: publish a spec's tickets, and start, ship, finish, abandon or diff one ticket.
   `ticket/common.py` holds the group's gh queries and its refusal of a closed issue.
 - `spec/`: publish a spec, and start, integrate, ship, finish or report the status of its integration branch.
   `spec/common.py` reads a spec's sub-issues and each ticket's blockers.
