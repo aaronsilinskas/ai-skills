@@ -10,6 +10,7 @@ The `setup-home` skill writes this file and creates the labels the repo lacks; i
 | `needs-info`          | `#d876e3` | Waiting on reporter for more information     | Triage role: an issue waiting on its reporter.                               |
 | `ready-for-agent`     | `#0e8a16` | Fully specified, ready for an AFK agent      | Triage role: an issue an agent can build without a human.                    |
 | `ready-for-human`     | `#1d76db` | Requires human implementation                | Triage role: an issue only a human can build.                                |
+| `wontfix`             | `#ffffff` | This will not be worked on                   | Triage role: an issue closed without being built.                            |
 | `idea`                | `#c5def5` | Idea captured to revisit later               | An idea `to-idea` captured, not yet a spec or a ticket.                      |
 | `spec`                | `#5319e7` | Published, grilled spec ready for to-tickets | A spec, whose sub-issues are the tickets `to-tickets` cuts from it.          |
 | `wayfinder:map`       | `#bfd4f2` | Wayfinder map                                | The one map issue of a `wayfinder` run, whose child issues are its tickets.  |
@@ -18,6 +19,4 @@ The `setup-home` skill writes this file and creates the labels the repo lacks; i
 | `wayfinder:grilling`  | `#bfd4f2` | Wayfinder grilling                           | A wayfinder ticket settled by grilling the user.                             |
 | `wayfinder:task`      | `#bfd4f2` | Wayfinder task                               | A wayfinder ticket for manual work that must happen before a decision.       |
 
-The four triage roles above, with `wontfix`, are the five triage roles, and [triage-labels.md](triage-labels.md) maps each role to its label.
-`wontfix` is GitHub's default label, so it is not a workflow label.
-Every other role is defined here.
+The five triage roles above are the ones [triage-labels.md](triage-labels.md) maps to this repo's labels; every other role is defined here.
