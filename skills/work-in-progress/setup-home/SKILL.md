@@ -50,8 +50,14 @@ Done when you know the mode.
 
 Run the **Prerequisites** check first; when it stops the run, report what it found and end there.
 
-Then read the issue tracker, once: `docs/agents/issue-tracker.md`, which the **Prerequisites** check has found.
-Class it as **GitHub Issues** when it is the `/setup-matt-pocock-skills` GitHub template, the one that sends issue operations to `gh issue` (`grep -q 'gh issue' docs/agents/issue-tracker.md` succeeds), and as **other** otherwise.
+Then class the issue tracker, `docs/agents/issue-tracker.md`: **GitHub Issues** when it is the `/setup-matt-pocock-skills` GitHub template, the one that sends issue operations to `gh issue`, and **other** otherwise.
+This command is the whole read, so don't open the file.
+It prints the class, and `other` when the file is absent, though the **Prerequisites** check stops such a run first:
+
+```sh
+if [ -f docs/agents/issue-tracker.md ] && grep -q 'gh issue' docs/agents/issue-tracker.md; then echo "GitHub Issues"; else echo other; fi
+```
+
 Only **Workflow labels** depends on the class.
 
 Then explore one section at a time, in the order **Sections** lists them, running each section's reads in calls of its own: the files, seeds and commands it names, and nothing another section reads.
@@ -485,7 +491,12 @@ It prints a table with one row per label in the two sets, the creates first: the
 Then each command as it will run, with every value written out, such as `gh label create idea -R acme/home --color c5def5 --description "Idea captured to revisit later"`.
 The current values are this run's `gh label list`, and the names those of `triage-labels.md` as it reads now; where a label or name came from before this run is unknown, so the question leaves it unsaid.
 
-The differing labels get one yes/no, never a question per label: "Update these N labels to the seed's colour and description?"
+The part is one question, never one per label, and its wording names each half it holds:
+
+- only creates: "Create these N labels?"
+- only updates: "Update these N labels to the seed's colour and description?"
+- both: "Create these N labels, and update these M to the seed's colour and description?"
+
 When the part has only creates, or only updates, the options are **Yes** (recommended) and **No**.
 When it has both, the options are **Create and update** (recommended), **Create only** and **Neither**, so the update stays its own yes/no.
 Labels are shared by the whole repo, so the table shows exactly what each update replaces.
@@ -532,8 +543,25 @@ The section is this skill's, kept equal to the seed, so the seed's opening line 
 
 Two parts, each with its own summary row, proposed and confirmed on its own: the **`## Home` section** and the **CLAUDE.md import**.
 
-**Read**, in calls of this section's own: test each of `AGENTS.md` and `CLAUDE.md` for presence, then read each present one whole from disk with `cat`, and the seed.
-The diff you show comes from what this read printed.
+**Read**, in calls of this section's own.
+First the layout, which prints one line per file: `absent`, or `present`, then whether it holds a `## Home` line, and whether `CLAUDE.md` only imports `AGENTS.md`:
+
+```sh
+for f in AGENTS.md CLAUDE.md; do
+  if [ ! -f "$f" ]; then echo "$f: absent"; continue; fi
+  s="$f: present"
+  grep -q '^## Home[[:space:]]*$' "$f" && s="$s, holds ## Home"
+  if [ "$f" = CLAUDE.md ] && grep -q '^[[:space:]]*@AGENTS\.md[[:space:]]*$' "$f" &&
+    ! grep -qv -e '^[[:space:]]*$' -e '^[[:space:]]*@AGENTS\.md[[:space:]]*$' "$f"; then
+    s="$s, only imports AGENTS.md"
+  fi
+  echo "$s"
+done
+```
+
+From it, pick the section's file as **`## Home` section** says, then run both parts' checks, `home-rules.sh --check <file>` and `claude-import.sh --check`.
+When both print `in step`, the read is done: skip the whole-file reads below, since neither part proposes anything.
+Otherwise, or when the file is the user's to choose, read each present file whole from disk with `cat`, and the seed; the diff you show comes from what this read printed.
 To see trailing spaces or line endings, `sed -n l <file>` shows them on macOS and Linux alike.
 
 #### `## Home` section
@@ -658,7 +686,8 @@ An exit 1, an `origin` that isn't GitHub's or a `gh repo view` that fails, is th
 - A taken page name is a finding with no write, as **Project registry** lists it; the run writes nothing for this project.
 - Otherwise each part missing is proposed, each in its own question with its draft: the **Page**, from [seeds/project-page.md](seeds/project-page.md), which `registry.sh page --print "<the path>"` prints; its **README link** line, whose diff is `sh "<this skill's folder>/scripts/registry-link.sh" --print <name> | diff -u projects/README.md -`; and its folder's entry appended to `permissions.additionalDirectories` for **Folder access**, or the settings file's shape as a finding.
   As in a full run, the link is written only when the page exists or its part was confirmed.
-- **Folder access** reads only this project's folder: pass `settings.sh dirs` the one `path` its page writes, and ignore every `extra:` line, which names another project's entry, the full run's to audit.
+- **Folder access** reads only this project's folder: pass `settings.sh dirs` the facts' `path`, which a new page writes, and which names the same folder as an existing page's `path`, since folders compare in any form.
+  Ignore every `extra:` line, which names another project's entry, the full run's to audit.
   The folder is held when the read prints no `missing:` line.
 
 The **summary**'s first line, in place of the tracker line, is `Project: <github> at <path>`, with the project's `github` and its `path` as its page writes it, such as `Project: acme/widgets at ~/<folder>`.
