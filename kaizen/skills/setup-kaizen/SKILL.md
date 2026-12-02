@@ -264,17 +264,16 @@ A part the home already holds is in step and proposes nothing, so a rerun after 
 
 `/setup-matt-pocock-skills` seeds `docs/agents/issue-tracker.md`, but the file is the home's, and this part writes it whole from [seeds/issue-tracker.md](seeds/issue-tracker.md).
 The seed sends every issue operation to `kaizen-workflows`' issue conventions, so the home holds one set of issue commands.
-The one part of the file a home keeps is its **PR section**: the lines from `## Pull requests as a triage surface` to the next `## ` heading or the file's end, which hold the "PRs as a request surface" flag that `/triage` reads and the `gh pr` commands it uses.
+The one thing a home keeps from its file is the value of its **PR flag**, the "PRs as a request surface" flag that `/triage` reads: the word after `**PRs as a request surface:` on the flag's line, such as `yes` or `no`.
+Every other line comes from the seed, the pull-request commands beside the flag included, so a fix to the seed reaches every home on its next run.
 
-**Draft.** The seed up to its PR section, then the PR section:
-
-- the file has one: that section exactly as the file holds it, so its flag keeps its value;
-- the file has none: the seed's, with `<flag>` replaced by `no`.
+**Draft.** The seed, with `<flag>` replaced by the file's PR flag value, or by `no` when the file is absent or holds no flag line.
 
 **Propose.**
 
 - The file equals the draft: in step.
-- Otherwise: propose the draft as the whole file, and show the diff.
+- Otherwise: propose the draft as the whole file, and show its diff whole, every line written out.
+  The rewrite touches most of the file, and the user confirms only the lines they have read, so a long diff is still shown in full, never cut short with `...`.
   A rerun of `/setup-matt-pocock-skills` brings back its own version, and the next run proposes the draft again.
 
 Leave `triage-labels.md` and `domain.md` as they are: neither restates a rule `kaizen-workflows` gives.
@@ -289,22 +288,31 @@ Leave `triage-labels.md` and `domain.md` as they are: neither restates a rule `k
 
 #### `## Agent skills` pointers
 
-The pointers are the `### kaizen workflows` subsection in [seeds/agent-skills-pointers.md](seeds/agent-skills-pointers.md).
-They go in whichever of `AGENTS.md` or `CLAUDE.md` at the root holds the `## Agent skills` block.
-When both hold one, ask the user which file to write.
+Two pointers, both in whichever of `AGENTS.md` or `CLAUDE.md` at the root holds the `## Agent skills` block:
+
+- the `### kaizen workflows` subsection, from [seeds/agent-skills-pointers.md](seeds/agent-skills-pointers.md);
+- the `### Issue tracker` subsection `/setup-matt-pocock-skills` wrote, whose line sends issues through the `gh` CLI; [seeds/issue-tracker-pointer.md](seeds/issue-tracker-pointer.md) points it at `kaizen issue` and the issue conventions instead, with `<owner>/<repo>` replaced by the home's GitHub repo.
+
+When both files hold the block, ask the user which file to write.
 Never create the other file.
 
-The block runs from its `## Agent skills` line to the next `## ` heading or the end of the file.
+The block runs from its `## Agent skills` line to the next `## ` heading or the end of the file, and a subsection from its `### ` heading to the next `### ` or `## ` heading.
 
-- The block holds no `### kaizen workflows` heading: propose appending the seed as the block's last subsection, with a blank line before it and one after when another `## ` section follows, and show the diff.
-- The subsection exists and matches the seed: in step.
-- The subsection differs from the seed: this skill writes the pointers, so propose the seed in its place, and show the diff of that subsection.
+The `### kaizen workflows` seed has a line naming `docs/agents/workflow-labels.md`, which `/setup-home` writes only on a GitHub Issues home.
+When that file is absent, the subsection's draft is the seed without that line, and it is compared and written that way.
 
+- The block holds no `### kaizen workflows` heading: propose appending its draft as the block's last subsection, with a blank line before it and one after when another `## ` section follows.
+- The `### kaizen workflows` subsection matches its draft: in step.
+  Differs: this skill writes the pointers, so propose the draft in its place.
+- The `### Issue tracker` subsection differs from its seed: propose the filled seed in its place.
+  Matches, or the block holds none: nothing to change, since `docs/agents/issue-tracker.md` carries the issue rules.
+
+Show the proposed edits as one diff of the file.
 Every other line of the file stays as it is.
 
 **Write.** After each part's confirmation, make its edit, checking just before it that the home still lacks what the part proposed.
 
-Done when `issue-tracker.md` equals its draft, `home-overlay.md` exists, and the `## Agent skills` block holds the seed's subsection, or the user declined what is missing.
+Done when `issue-tracker.md` equals its draft, `home-overlay.md` exists, and the `## Agent skills` block holds the `### kaizen workflows` draft and, when it has an `### Issue tracker` subsection, the filled issue-tracker pointer, or the user declined what is missing.
 
 ### Registry keys
 
@@ -409,11 +417,14 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 - **Written**: each file created or changed, and each command run, such as `pre-commit install`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, from **Home marker and settings** to **Leak check**, one line for all of them; the **Prerequisites** check is a gate, not a section, so it has no entry.
 - **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, each page's `check` left unset, with the check candidates found, each page **Registry keys** couldn't read or whose `path` is no checkout, a `/setup-home add <path>` run for each project to register, and each leak finding or refusal left.
-- **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, or an instruction that didn't fit the home.
+- **Skill problems**: each fault of this skill met during the run, such as one of its scripts or commands failing or printing a wrong result, or an instruction that didn't fit the home.
+  A fault the run worked around goes here too, such as a command that failed and was rerun another way: the run recovered, but the skill still holds the fault.
+  So whenever the run met one, the report holds this heading.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
 - **Commit through a PR**: the writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
-  List the files marked intent-to-add, and call them intent-to-add, not staged: the index holds their paths but none of their content, so `git status` lists them as new files under the changes not staged for commit.
+  List the files marked intent-to-add under that name, the one `git add -N` gives them, here and in every message about them: the index holds their paths but none of their content, so they are unstaged, and `git status` lists them as new files under the changes not staged for commit.
+  Such as: "Marked intent-to-add, paths only, content unstaged: kaizen.toml, .pre-commit-config.yaml."
   Give the two commands that settle them, each in a code block the user can copy, naming every one of those files in place of a placeholder: `git add -- <files>` stages them, and `git reset -- <files>` unmarks them, leaving them untracked.
   For example, after a run that marked three files:
 
