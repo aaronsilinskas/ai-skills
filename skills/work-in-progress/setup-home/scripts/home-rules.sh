@@ -8,16 +8,38 @@
 #     has none.
 # Prints what it did.
 #
-# Usage: sh home-rules.sh <file>
+# With --check it changes nothing and prints the section's state: "absent"
+# with no ## Home line, "in step" when the section, its trailing blank lines
+# dropped, equals the seed, and "differs" otherwise.
+#
+# Usage: sh home-rules.sh [--check] <file>
 # <file> is AGENTS.md or CLAUDE.md, relative to the current directory or absolute.
 
+check=
+[ "${1-}" = --check ] && { check=1; shift; }
 if [ $# -ne 1 ] || [ ! -f "$1" ]; then
-  echo "usage: sh home-rules.sh <AGENTS.md or CLAUDE.md>" >&2
+  echo "usage: sh home-rules.sh [--check] <AGENTS.md or CLAUDE.md>" >&2
   exit 2
 fi
 file=$1
 seed="$(cd "$(dirname "$0")/../seeds" && pwd)/home-rules.md"
 [ -f "$seed" ] || { echo "home-rules.sh: no seed at $seed" >&2; exit 1; }
+
+if [ -n "$check" ]; then
+  if ! grep -q '^## Home[[:space:]]*$' "$file"; then
+    echo absent
+    exit 0
+  fi
+  # The section runs to the next "## " heading or the end; blank lines are
+  # held back until a line follows them, so trailing ones drop out.
+  section=$(awk '
+    in_home && /^## / { exit }
+    /^## Home[[:space:]]*$/ { in_home = 1; print; next }
+    in_home && /^[[:space:]]*$/ { blanks++; next }
+    in_home { for (; blanks > 0; blanks--) print ""; print }' "$file")
+  if [ "$section" = "$(cat "$seed")" ]; then echo "in step"; else echo differs; fi
+  exit 0
+fi
 
 if grep -q '^## Home[[:space:]]*$' "$file"; then
   action=replaced

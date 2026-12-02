@@ -123,16 +123,24 @@ Done when every presented section is confirmed, as drafted or as the user edited
 ### 6. Write
 
 Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them.
-Check each file's state again just before its write, so a write the home already holds is skipped.
+Every write goes through the command or script its section names, never a tool of your own choosing such as `jq` or an editor, so each run writes the same bytes; only an edit the user made to a draft is applied by hand.
 
-Write each file that has a seed from it, with only the placeholders filled, using `sed` or `awk` on the seed file rather than typing the content out, so the written file can't drift from the seed.
+Just before each write, test the file again by its content, not only its presence, so a write the home already holds is skipped:
+
+- a file written whole from a seed: build the confirmed draft in a temporary file, from the seed as below, and compare with `cmp -s <draft> <file>`; equal means held;
+- an edit made by a script: its section's read, run again, which prints nothing for a held settings entry, `linked` for a held README link, and `in step` for a held `## Home` section.
+
+A file the read found absent that now exists with other content, such as a half-finished earlier write, is neither skipped nor overwritten: leave it, and list it under **Left for you**.
+
+Write each file that has a seed from it, with only the placeholders filled, using `sed` on the seed file rather than typing the content out, so the written file can't drift from the seed.
 For example, with `seeds` set to the absolute path of this skill's `seeds/` folder:
 
 ```sh
 sed -e "s|<placeholder>|$value|g" "$seeds/<seed file>" > <file>
 ```
 
-An edit the user made to a draft is applied to the filled file after the `sed`.
+A seed with nothing to fill is copied with `cp "$seeds/<seed file>" <file>`; `sed` with no expression would read the seed's path as its script.
+An edit the user made to a draft is applied to the filled file after the `sed` or `cp`.
 
 Done when every confirmed section's files are written or skipped as already held, and each of its commands has run or failed with its message recorded for the end report.
 
@@ -197,6 +205,7 @@ So it reports each missing set with the install the user runs.
 | The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md` and `domain.md` | The user runs `/setup-matt-pocock-skills`; it ships with Matt Pocock's skills, so when that set is missing too, its row comes first |
 | `gh` signed in | `gh auth status` succeeds | `gh auth login` |
 | A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, in SSH or HTTPS form, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
+| `python3` | `python3 -c 'import json'` succeeds; `scripts/settings.sh` reads and edits `.claude/settings.json` with it, since no JSON tool ships with both macOS and Linux | Install Python 3: on macOS, `xcode-select --install`, whose Command Line Tools also bring `git`; on Linux, the distribution's `python3` package |
 | Each skill set on the seed list | Its marker skill is present: the session lists it among its skills, as `<skill>` or `<plugin>:<skill>`, however it was installed; otherwise it is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The whole set's install from the seed list |
 
 `triage-labels.md` is no prerequisite: `/setup-matt-pocock-skills` writes it only when the `triage` skill is installed.
@@ -229,6 +238,7 @@ for f in issue-tracker domain; do
   [ -f "docs/agents/$f.md" ] || mp="${mp:+$mp, }docs/agents/$f.md"
 done
 [ -z "$mp" ] || echo "missing, from /setup-matt-pocock-skills: $mp"
+python3 -c 'import json' >/dev/null 2>&1 || echo "missing: python3"
 auth=1
 gh auth status >/dev/null 2>&1 || { auth=; echo "missing: gh signed in"; }
 url=$(git remote get-url origin 2>/dev/null)
@@ -251,6 +261,7 @@ When anything is missing, list every missing prerequisite in one message, one ro
 
 - each missing skill set is its own row, with its name and its install from the seed list, a command in a code block the user can copy;
 - the output of `/setup-matt-pocock-skills` is one row, naming each missing file and the block;
+- `python3` missing is one row, with its install;
 - `gh` signed out is one row, `gh auth login`;
 - a missing or non-GitHub `origin` is one row, and `gh` unable to reach the repo another.
 
@@ -341,7 +352,7 @@ Each of these is a finding, with no write proposed, listed in the end report und
 An existing page is never rewritten, whatever its state: the page is the user's once written.
 The section is in step when both parts are and it has no finding.
 
-**Write.** After confirmation, `mkdir -p projects`, then write each confirmed part, the page first, checking just before each write that the file is still absent.
+**Write.** After confirmation, `mkdir -p projects`, then write each confirmed part, the page first, each only while the file is still absent, as step 6 says: an existing page is never rewritten.
 Set `page_path` with its `~` quoted, as `page_path="~/<rest>"`, so the shell keeps the `~`; zsh ties a variable called `path` to `PATH`, hence the longer name.
 The page:
 
@@ -357,7 +368,13 @@ sed -e "s|<name>|$name|g" "$seeds/registry-readme.md" > projects/README.md
 sed -e '/^- \[<name>\]/d' "$seeds/registry-readme.md" > projects/README.md
 ```
 
-Then add each other missing link to the README in place, as its diff showed.
+Then add each other missing link to the README in place with this script, one run per page name; it inserts `- [<page name>](<page name>.md)` among the `## Pages` links in name order, ignoring letter case, or appends a `## Pages` section holding it when the README has none, and prints what it did:
+
+```sh
+sh "<this skill's folder>/scripts/registry-link.sh" <page name>
+```
+
+The same script reads and previews: `--check <page name>` prints `linked` or `missing`, and the link's diff for the proposal is `sh "<this skill's folder>/scripts/registry-link.sh" --print <page name> | diff -u projects/README.md -`.
 
 Done when the README exists, a readable page names the root and every page has its link, or the user declined what is missing, and every finding is recorded for the end report.
 
@@ -374,18 +391,43 @@ Done when the README exists, a readable page names the root and every page has i
 - A file that is not a JSON object, or whose `permissions` is not an object, or whose `deny` or `additionalDirectories` is not a list, is a finding: say which, propose no edit for either part, and list it in the end report under **Left for you**.
   An absent `permissions`, `deny` or `additionalDirectories` is no finding: the part that needs it adds it.
 
+Every read and edit of the file goes through one script, run from the root, which needs `python3` (see **Prerequisites**):
+
+```sh
+sh "<this skill's folder>/scripts/settings.sh" shape
+```
+
+`shape` prints `absent`, `ok`, or `finding:` and what is wrong; on a finding, every other command of the script prints the same line, exits 3 and writes nothing.
+Each part below names its read and its edit.
+An edit run with `--print` before its command writes the edited file to stdout and leaves the file alone, so the proposal's diff is that output against the file, such as `sh "<this skill's folder>/scripts/settings.sh" --print add-deny <entry> | diff -u .claude/settings.json -`; with the file absent, the output is the new file's content.
+An edit keeps the file's own indent, and prints one line per value: what it added or removed, or that the file already held it.
+It writes the whole file back as JSON, one entry per line, so a hand-formatted file, such as one with a list on one line, comes out reformatted; the `--print` diff shows that too, so the user sees it before confirming.
+
 #### Folder access
 
 `permissions.additionalDirectories` opens each registered project's folder to sessions started in the home, so it holds exactly the **registered folders**: the `path` of each readable page in `projects/`, one this run proposes included, except the home's page.
 On a new home, or one whose only page is its own, that set is empty.
 
-Read the list from `.claude/settings.json`, as the **Settings** rules say, and compare it with the registered folders as folders: expand a leading `~` to `$HOME` and drop a trailing `/` on both sides first.
+The list and the registered folders compare as folders, a leading `~` expanded to `$HOME` and a trailing `/` dropped on both sides.
+This read passes each registered folder as its page's `path`, quoted so the shell keeps its `~`, and passes none when the set is empty:
 
-- A registered folder no entry names: propose appending it, written as its page's `path` is, from `~` when it is under `$HOME`.
-- An entry naming a registered folder in another form, such as absolute for a `~` path: it matches, and stays as it is.
-- An entry naming no registered folder, the home's root included: propose removing it, one line each, as its own option, since the user may have added it on purpose and keep it.
+```sh
+sh "<this skill's folder>/scripts/settings.sh" dirs "<path>" ...
+```
 
-The part is **in step** when every registered folder has an entry and every entry names one.
+- `missing: <folder>`, a registered folder no entry names: propose appending it, written as its page's `path` is, from `~` when it is under `$HOME`.
+- An entry naming a registered folder in another form, such as absolute for a `~` path: it matches, prints nothing, and stays as it is.
+- `extra: <entry>`, an entry naming no registered folder, the home's root included: propose removing it, one line each, as its own option, since the user may have added it on purpose and keep it.
+
+The part is **in step** when the read prints nothing.
+The edits, one value per folder or entry the user confirmed:
+
+```sh
+sh "<this skill's folder>/scripts/settings.sh" add-dir "<path>"
+sh "<this skill's folder>/scripts/settings.sh" remove-dir "<entry>"
+```
+
+`remove-dir` takes the entry as the read printed it, exactly as the file writes it.
 
 Done when the list holds every registered folder and nothing else, or the user declined what differs.
 
@@ -394,8 +436,14 @@ Done when the list holds every registered folder and nothing else, or the user d
 Every worktree of a repo shares one stash, so a bare `git stash pop` in one session can take another session's work.
 The rule is two entries in `permissions.deny`: `"Bash(git stash*)"` and `"Bash(git -C * stash*)"`.
 
-The part is in step when `deny` holds both, each as that exact string.
+The part is in step when `deny` holds both, each as that exact string, so this read prints nothing; it prints `missing: <entry>` for each one absent:
+
+```sh
+sh "<this skill's folder>/scripts/settings.sh" deny 'Bash(git stash*)' 'Bash(git -C * stash*)'
+```
+
 Otherwise propose appending each missing entry after the entries already there, leaving every other entry where it is.
+The edit is the same command with `add-deny` in place of `deny`; it appends only the entries `deny` lacks.
 
 Done when `permissions.deny` holds both entries, or the user declined the part, or the file's shape is a finding.
 
@@ -480,7 +528,13 @@ Then verify with exactly one more run of the Read step's `gh label list`, after 
 Check that each created label is now there, and that each updated label now has the seed's colour and description.
 Off a terminal `gh label create` and `gh label edit` print nothing on success, so this list is the only sign they took; report a label it shows wrong as a failed command.
 
-**Write the doc.** After confirmation, write the file from the seed with `sed`, one `-e` per renamed triage label, or with none when there are no renames, such as for a home that renamed `needs-triage` to `triage`:
+**Write the doc.** After confirmation, with no renames copy the seed:
+
+```sh
+cp "$seeds/workflow-labels.md" docs/agents/workflow-labels.md
+```
+
+With renames, write it from the seed with `sed`, one `-e` per renamed triage label, such as for a home that renamed `needs-triage` to `triage`:
 
 ```sh
 sed -e 's|`needs-triage`|`triage`|g' "$seeds/workflow-labels.md" > docs/agents/workflow-labels.md
@@ -511,12 +565,17 @@ To see trailing spaces or line endings, `sed -n l <file>` shows them on macOS an
 - Both, each with its own content, otherwise: ask the user which file, leading with the one holding the `## Agent skills` block; the summary row says the file is the user's to choose.
 
 **The section** runs from its `## Home` line to the line before the next `## ` heading, or to the file's end.
-Compare it with the seed after dropping its trailing blank lines, which belong to the gap before the next heading:
+Compare it with the seed after dropping its trailing blank lines, which belong to the gap before the next heading.
+This prints the section's state, `absent`, `in step` or `differs`, from that comparison, so the test is never made by eye:
 
-- Absent: propose the seed as a new section just before the `## Agent skills` line, with one blank line after it, and show the diff.
+```sh
+sh "<this skill's folder>/scripts/home-rules.sh" --check <AGENTS.md or CLAUDE.md>
+```
+
+- `absent`: propose the seed as a new section just before the `## Agent skills` line, with one blank line after it, and show the diff.
   When the file has no `## Agent skills` line, propose it at the file's end, after one blank line.
-- Equal to the seed: in step.
-- Different: propose the seed in its place, and show the diff of that section alone.
+- `in step`: equal to the seed, so nothing is proposed.
+- `differs`: propose the seed in its place, and show the diff of that section alone.
   A user who wants their changes kept moves them to a section of their own, which this skill leaves alone.
 
 **Write.** The seed has no placeholders, so it is spliced in as it is, never retyped.
