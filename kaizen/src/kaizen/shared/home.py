@@ -5,7 +5,6 @@ A home declares itself with ``kaizen.toml`` at its root::
 
     registry = "projects"            # the registry folder, relative to the home root
     synced_version = "0.1.0"         # the release that last synced it; kaizen writes this line
-    pr_footer = "…"                  # optional: the last line of each PR kaizen opens; "" for none
     auto_merge_comment_only = false  # optional, default true: the comment-only check's switch
     [leak]
     own = ["owner/home-repo", "/path/to/home"]   # kept out of this home's public projects
@@ -37,8 +36,6 @@ MARKER = "kaizen.toml"
 ENV_VAR = "KAIZEN_HOME"
 REGISTRY = "projects"
 """The registry folder a fresh marker names."""
-PR_FOOTER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-"""The PR footer of a home whose marker sets none."""
 SETTINGS = ".claude/settings.json"
 """The Claude Code settings file, relative to the home root, whose ``env`` sets ``KAIZEN_HOME``."""
 
@@ -75,8 +72,6 @@ class Home:
     leak_allow_repos: tuple[str, ...] = ()
     """``owner/repo`` names outside the home's registry that the leak check lets its projects
     mention."""
-    pr_footer: str = PR_FOOTER
-    """The line every PR ``kaizen`` opens in this home ends with; empty for no footer line."""
     workflow_labels: tuple[Label, ...] = DEFAULT_WORKFLOW_LABELS
     """The labels ``kaizen project labels`` creates in each project's repo: the marker's whole set
     when it sets one, the default set otherwise."""
@@ -172,10 +167,6 @@ registry = "{REGISTRY}"
 # The kaizen release that last synced this home's synced files. kaizen home sync writes it, and
 # every kaizen command compares it with the installed release, so don't edit it by hand.
 {_synced_version_line(synced_version)}
-# The line every PR kaizen opens in this home ends with, after a blank line. Set it to "" to open
-# PRs with no footer line.
-# pr_footer = {json.dumps(PR_FOOTER, ensure_ascii=False)}
-
 # Whether kaizen ticket ship may auto-merge a comment-only change in this home's projects; a
 # project also opts in on its registry page. Default true; set false to turn the check off
 # home-wide.
@@ -399,7 +390,6 @@ def _read_marker(root: Path) -> Home:
     registry = root / data["registry"]
     if not registry.is_dir():
         raise refuse(f"names a registry folder that does not exist: {registry}")
-    pr_footer = _pr_footer(data, refuse)
     workflow_labels = _workflow_labels(data, refuse)
     auto_merge_comment_only = _auto_merge_comment_only(data, refuse)
     synced_version = _synced_version(data, refuse)
@@ -409,7 +399,6 @@ def _read_marker(root: Path) -> Home:
         leak_own=tuple(own),
         leak_allow_paths=paths,
         leak_allow_repos=repos,
-        pr_footer=pr_footer,
         workflow_labels=workflow_labels,
         auto_merge_comment_only=auto_merge_comment_only,
         synced_version=synced_version,
@@ -468,12 +457,3 @@ def _synced_version(
     if version is None:
         raise refuse("is malformed: 'synced_version' must be a version X.Y.Z, such as \"0.1.0\"")
     return version
-
-
-def _pr_footer(data: Mapping[str, object], refuse: Callable[[str], RefusalError]) -> str:
-    footer = data.get("pr_footer", PR_FOOTER)
-    if not isinstance(footer, str):
-        raise refuse("is malformed: 'pr_footer' must be a string")
-    if footer and not footer.strip():
-        raise refuse("is malformed: 'pr_footer' is only whitespace; set it to \"\" for no footer")
-    return footer.strip()

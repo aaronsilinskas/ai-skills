@@ -99,13 +99,13 @@ def add_parser(subparsers: Subparsers) -> None:
             "that origin has spec-<N> and that every open sub-issue of the spec has an "
             "integration merge in origin/spec-<N>'s history (sub-issues closed as not planned "
             "are skipped), run the leak check on the PR title and the exact body it sends, "
-            "Closes lines and footer included (all but the tickets' Closes lines before any gh "
+            "Closes lines included (all but the tickets' Closes lines before any gh "
             "call, and the whole body again once the sub-issues name them), and on "
             "the integration branch's tip, then open a PR, ready for "
             "review, from spec-<N> into the default branch, or reuse the open one and update its "
             "title and body from --title and --body-file. The body "
-            "starts with 'Closes #<spec>' and a 'Closes #<ticket>' line per integrated ticket "
-            "and ends with the home's PR footer unless it already does or the footer is empty."
+            "starts with 'Closes #<spec>' and a 'Closes #<ticket>' line per integrated ticket, "
+            "followed by the body file as written."
         ),
     )
     parser.add_argument("spec", type=int, help="the spec's issue number")

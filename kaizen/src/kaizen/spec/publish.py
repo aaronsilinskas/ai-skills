@@ -40,7 +40,7 @@ from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, run_or_refuse
 from kaizen.shared.home import Home
 from kaizen.shared.leak import leak_check, leak_check_text
-from kaizen.shared.pr import enable_auto_merge, with_footer
+from kaizen.shared.pr import enable_auto_merge
 from kaizen.shared.registry import Project, resolve_current
 
 GLOSSARY = "GLOSSARY.md"
@@ -232,9 +232,7 @@ def publish(
     say(f"committed the domain docs on {branch}")
     leak_check(Path(project.path), home, run, "HEAD", public=project.public)
     run(["git", "push", "-u", "origin", branch])
-    pr_body = with_footer(
-        f"Domain-doc edits from grilling spec #{number}.\n\nRefs #{number}\n", home.pr_footer
-    )
+    pr_body = f"Domain-doc edits from grilling spec #{number}.\n\nRefs #{number}\n"
     pr = run(["gh", "pr", "create", "--title", message, "--body", pr_body]).strip().splitlines()[-1]
     enable_auto_merge(pr, run)
     run(["git", "checkout", "main"])
