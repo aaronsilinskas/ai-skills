@@ -102,7 +102,41 @@ Stub: the hook entries and `pre-commit install` fill this section.
 
 ### Workflow labels
 
-Stub: the workflow labels and `workflow-labels.md` fill this section.
+The home's repo holds every workflow label, and `docs/agents/workflow-labels.md` lists them with the role each marks.
+The label set is [seeds/workflow-labels.json](seeds/workflow-labels.json), kaizen's default set, which `kaizen project labels` and `kaizen issue publish`'s label check also use.
+The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
+This section never touches `triage-labels.md`, which keeps its mapping of the triage roles.
+
+**Read.** Take the repo from `origin` with `gh repo view --json nameWithOwner -q .nameWithOwner`, then list its labels:
+
+```sh
+gh label list -R <owner/repo> --limit 1000 --json name,color,description
+```
+
+Compare each seed label with the label of the same name, colours lowercased:
+
+- **missing**: no label of that name;
+- **differs**: the colour or description is not the seed's;
+- **in step**: both match.
+
+Read `docs/agents/workflow-labels.md` and compare it with the seed, byte for byte.
+
+**Propose.**
+
+- For each missing label, the command that creates it from the seed:
+  `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`.
+- Each label that differs, with its colour and description beside the seed's, as a report only.
+  Labels are shared by the whole repo, so the user edits these by hand if they want them changed.
+- The seed as `workflow-labels.md`'s content when the file is missing, or its diff against the file when they differ.
+  On an existing home that file is a frozen copy from kaizen's last sync, and the diff shows how it moves to the seed.
+
+Report the section **in step** when no label is missing and the file matches the seed; a label that differs is still reported, without asking.
+
+**Write.** After confirmation, run each create command, then write the file from the seed.
+Never pass `--force` to `gh label create`: it edits a label already there.
+When a create fails, report it with gh's message and carry on with the rest.
+
+Done when every seed label exists in the repo, `docs/agents/workflow-labels.md` matches its seed, and each label that differs has been reported.
 
 ### Doc pointers and overlay
 
