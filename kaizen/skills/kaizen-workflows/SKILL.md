@@ -1,6 +1,6 @@
 ---
 name: kaizen-workflows
-description: "Work in progress. A kaizen home's rules for running to-spec, to-tickets, implement, implement-spec, triage and to-idea. Use before running any of them, or before creating, reading or linking issues in a kaizen home."
+description: "A kaizen home's rules for running to-spec, to-tickets, implement, implement-spec, triage and to-idea. Use before running any of them, or before creating, reading or linking issues in a kaizen home. Work in progress."
 ---
 
 # kaizen workflows
@@ -20,4 +20,4 @@ A home with no overlay follows these notes as written.
 
 Read the notes file for the work in hand:
 
-- Issue-tracker work (creating, reading or linking issues, `triage`, `to-idea`): [issue-conventions.md](issue-conventions.md).
+- Issue-tracker work (creating, reading or linking issues, `triage`, `to-idea`, `wayfinder`): [issue-conventions.md](issue-conventions.md).

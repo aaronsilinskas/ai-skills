@@ -21,7 +21,7 @@ Each command's `--help` says what it checks and does; this map holds only what `
 - `kaizen/scripts/line_length_check.py`: refuses a prose line over the synced-file width limit, so kaizen's templates keep to it.
 - `kaizen/skills/`: kaizen-only skills, which a home installs by URL and `npx skills add` of the repo skips.
   The root `scripts/check.sh` checks their conventions, as it does the general skills'.
-- `kaizen/skills/kaizen-workflows/`: the **sidecar skill**, a router `SKILL.md` and the notes files it routes to, one per kind of work.
+- `kaizen/skills/kaizen-workflows/`: the **sidecar skill**: a short `SKILL.md` that sends an agent to the notes file for its kind of work.
 
 Paths below are relative to `kaizen/src/kaizen/`.
 
@@ -93,5 +93,5 @@ One module per command; each group's `--help` lists them.
 - `project add` prompts only through its `ask` seam, set only when stdin is a terminal, and refuses a missing required key otherwise.
 - `home sync` refuses a local build unless it is `--dry-run --allow-dev`, since a plain sync would record a version that is not `X.Y.Z`.
 - Tests replace git and gh with the recording runner, except the `*_git.py` tests, which run real git in a temporary repo and never touch GitHub; fixtures use generic homes, owners and paths, and `test_dry_run.py` fails on any git or gh call a `--dry-run` makes that is not a query.
-- The sidecar skill names no home, owner, repo or local path; it names a home file as plain text, never a link (ADR 0002).
+- The sidecar skill names no home, owner, repo or local path (ADR 0002), and names a home file as plain text, since its links resolve only inside the skill.
 - Rendered synced files keep prose lines to the width `kaizen/scripts/line_length_check.py` allows, and no template names a real home, owner, repo or path.

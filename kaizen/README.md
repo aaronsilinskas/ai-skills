@@ -56,7 +56,7 @@ It is work in progress, still being vetted, and its rules may change.
 npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skills/kaizen-workflows
 ```
 
-Run the same command again to update it.
+`npx skills update` updates it from the same URL.
 
 ## Upgrade
 
