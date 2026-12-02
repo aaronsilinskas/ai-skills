@@ -336,27 +336,38 @@ It registers no project and writes no README line; registering one is `/setup-ho
 - For each page lacking either key, the project's **checkout**: its `path`, a leading `~` expanded to `$HOME`.
   A `path` that is not a git checkout's root is a finding with no write: the folder moved or isn't cloned here, and the user fixes the page or clones the project.
   Read the checkout only with `git -C <dir>` and file reads: this section writes nothing there.
-- For a page lacking `check`, the checkout's **check candidates**, the commands in its tracked files that could be its check command:
+- For a page lacking `check`, the checkout's **check candidates**, the commands in its tracked files that check the project: they run its tests, linters, format or type checks, or a script named for checking.
   - `scripts/check.sh`, as `bash scripts/check.sh`, the one `kaizen project add` detects;
-  - each `run:` step of a workflow in `.github/workflows/`;
+  - each `run:` step of a workflow in `.github/workflows/` whose command is a check, such as `bash scripts/check.sh`, `npm test`, `pytest` or `ruff check .`;
   - a package manifest's check or test entry, such as a `check`, `test` or `lint` script in `package.json`, a `check` or `test` target in a `Makefile` or `justfile`, or a test tool configured in `pyproject.toml`.
 
-  No candidate means the project has nothing to run, which the page declares as `check: none`.
+  A workflow step that installs, sets up, builds, releases or deploys, such as `npm install --global <tool>`, `uv sync`, `uv build` or a release script, is no candidate, and neither is a `defaults:` block's `run:` key, which sets the shell or folder for the steps and runs nothing.
+  One command found in several places, such as `scripts/check.sh` that a workflow step also runs, is one candidate.
 - For a page lacking `code_paths`, the checkout's **code paths**.
   Start from what `kaizen project add` detects, the top-level tracked directories: `git -C <dir> ls-files | sed -n 's#/.*#/#p' | sort -u`.
-  Keep each one holding code or scripts, such as `scripts/`, `src/`, `tests/` or `.github/`, and drop each holding only docs or agent files, such as `docs/`, `projects/`, `wiki/` or `.claude/`.
+  Keep each one whose files run or ship, Markdown included, since a docs change's PR must never alter them:
+  - code and scripts, such as `scripts/`, `src/`, `tests/` or `.github/`;
+  - skills, such as `skills/`, whose `SKILL.md` files are the instructions the project ships;
+  - plugins, such as `plugins/`, with their hooks, commands and skills;
+  - manifest folders, such as `.claude-plugin/`, whose manifests set what installs and at which version.
+
+  Drop each holding only docs or agent files the project doesn't ship, such as `docs/`, `projects/`, `wiki/` or `.claude/`.
   No code path means the project holds no code: `code_paths: ,`.
 
 **Propose.** Each page lacking a key is a part of its own, proposed and confirmed on its own, the home's page first, then the others in name order.
 Its draft is the diff of the page's frontmatter, adding before the closing `---`:
 
-- `check: none`, when the page lacks `check` and the checkout has no candidate;
+- `check: <command>`, when the page lacks `check` and the checkout has exactly one candidate: recommend it, naming where it was found;
+- `check: none`, when the page lacks `check` and the checkout has no candidate, so the project has nothing to run;
 - `code_paths: <code paths>`, comma-separated, or `,` when there are none, when the page lacks `code_paths`.
 
 Name the directories kept and dropped beside the draft, so the user confirms the code paths or edits them.
-With check candidates, the draft leaves `check` out and names the candidates beside it: which one is the check command is the user's call, so they add it to the draft or, later, to the page.
 
-The section is **in step** when every page sets `code_paths`, and each page without `check` has candidates, so no draft would add a line.
+With several candidates, which one is the check command is the user's call, so the draft leaves `check` out.
+The page's `check` is then a **finding**: its summary row's state is **finding**, naming the candidates, or **missing** when the page lacks `code_paths` too, with the candidates named beside the `code_paths` draft.
+When its part is asked, list the candidates beside the draft, so the user can add one to it; otherwise ask nothing about them.
+
+The section is **in step** when every page sets both `check` and `code_paths`.
 
 **Write.** After confirmation, check just before each write that the page still lacks the key, then insert the confirmed lines before the frontmatter's closing `---`, every other line kept, such as with `add` holding the lines:
 
@@ -365,9 +376,9 @@ add=$(printf '%s\n' "check: none" "code_paths: scripts/, src/")
 ADD="$add" awk 'NR > 1 && !done && /^---$/ { print ENVIRON["ADD"]; done = 1 } { print }' "$page" > "$page.tmp" && mv "$page.tmp" "$page"
 ```
 
-A page's `check`, when it has candidates and the user added none, stays unset: the end report lists it under **Left for you**, with the candidates.
+A page's `check`, when it has several candidates and the user added none, stays unset: the end report lists it under **Left for you**, with the candidates.
 
-Done when every readable page sets `code_paths`, and sets `check` or has its candidates recorded for the end report, or the user declined what is missing, and every finding is recorded for the end report.
+Done when every readable page sets `code_paths`, and sets `check` or has its several candidates recorded for the end report, or the user declined what is missing, and every finding is recorded for the end report.
 
 ### Leak check
 
@@ -424,14 +435,21 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 
 - **Written**: each file created or changed, and each command run, such as `pre-commit install`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, from **Home marker and settings** to **Leak check**, one line for all of them; the **Prerequisites** check is a gate, not a section, so it has no entry.
-- **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, each page's `check` left unset, with the check candidates found, each page **Registry keys** couldn't read or whose `path` is no checkout, a `/setup-home add <path>` run for each project to register, and each leak finding or refusal left.
+- **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, each page's `check` left unset, with its check candidates, each page **Registry keys** couldn't read or whose `path` is no checkout, a `/setup-home add <path>` run for each project to register, and each leak finding or refusal left.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts or commands failing or printing a wrong result, or an instruction that didn't fit the home.
   A fault the run worked around goes here too, such as a command that failed and was rerun another way: the run recovered, but the skill still holds the fault.
   So whenever the run met one, the report holds this heading.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
-- **Commit through a PR**: the writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
-  List the files marked intent-to-add under that name, the one `git add -N` gives them, here and in every message about them: the index holds their paths but none of their content, so they are unstaged, and `git status` lists them as new files under the changes not staged for commit.
+- **Commit through a PR**: when this run wrote, or when the home holds files marked intent-to-add, so on a run that wrote nothing too, such as a rerun after a run whose writes were never committed.
+  Those writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
+  This lists every file marked intent-to-add, this run's and earlier runs', each on its own line:
+
+  ```sh
+  git diff --name-only --diff-filter=A
+  ```
+
+  List those files under that name, the one `git add -N` gives them, here and in every message about them: the index holds their paths but none of their content, so they are unstaged, and `git status` lists them as new files under the changes not staged for commit.
   Such as: "Marked intent-to-add, paths only, content unstaged: kaizen.toml, .pre-commit-config.yaml."
   Give the two commands that settle them, each in a code block the user can copy, naming every one of those files in place of a placeholder: `git add -- <files>` stages them, and `git reset -- <files>` unmarks them, leaving them untracked.
   For example, after a run that marked three files:
@@ -440,14 +458,21 @@ Close every run with one report, also when the **Prerequisites** check stopped i
   git add -- kaizen.toml .pre-commit-config.yaml docs/agents/home-overlay.md
   ```
 - **Not leak-checked**: when the leak check ran, the files it did not search.
-  It searches tracked files and the ones this run marked intent-to-add, so a pass covers only those, never the whole home.
+  It searches tracked files and the ones marked intent-to-add, so a pass covers only those, never the whole home.
   List the untracked files it skipped, as `git ls-files --others --exclude-standard --directory` prints them after the check, a folder that is wholly untracked on one line, such as the docs `/setup-matt-pocock-skills` wrote and the user hasn't committed.
   Say they were not searched, and that committing them, or marking them with `git add -N -- <files>` and rerunning this skill, brings them into the check.
   Nothing untracked: leave the bullet out.
-- **Skill installs**: on a run that wrote to the home, never one the **Prerequisites** check stopped, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
+- **Skill installs**: on every run the **Prerequisites** check didn't stop, one that wrote nothing included, while any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked, so a user who left the choice open hears it again.
+  This lists each untracked one, a folder on one line rather than file by file:
+
+  ```sh
+  git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json
+  ```
+
+  Name each one it lists, say what each choice means, and leave it to the user:
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
 - **Restart**: when this run added or changed `env.KAIZEN_HOME`, tell the user to restart the session in the home.
   A session reads its settings once, at its start, so until then `KAIZEN_HOME` keeps its old value in this session, and a `kaizen` command run outside the home's tree finds no home.
 
-Done when the report holds every write, every in-step section, every leftover, every untracked file the leak check skipped and every skill problem of this run, and its commands name real files.
+Done when the report holds every write, every in-step section, every leftover, every file marked intent-to-add, every untracked file the leak check skipped, every untracked skill install and every skill problem of this run, and its commands name real files.
