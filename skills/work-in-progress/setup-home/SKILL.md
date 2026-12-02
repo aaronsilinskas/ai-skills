@@ -468,48 +468,35 @@ On any other tracker it is **skipped**: it reads no label, runs no `gh label` co
 
 Two parts, each proposed and confirmed on its own: the **labels** and the **doc**.
 
-**Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the five triage-role labels in the seed (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) take the home's names when `docs/agents/triage-labels.md` exists.
-In its table, the row whose first column holds the role's default name in backticks gives the home's name in its second column, `Label in our tracker`: the cell's text with its backticks and surrounding spaces stripped, so `` `triage` `` is the name `triage`.
-A role with no row, or no `triage-labels.md`, keeps the seed's name.
+**Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the five triage-role labels in the seed (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) take the home's names from the `Label in our tracker` column of `docs/agents/triage-labels.md`, when it exists.
 Colours and descriptions always come from the seed, and the other labels keep their seed names.
-The **label set** below is the seed with these names applied.
+The **label set** is the seed with these names applied.
 This section only reads `triage-labels.md` and `issue-tracker.md`, never writing either.
 
-**Read**, in calls of this section's own: the two seeds, `docs/agents/triage-labels.md` and `docs/agents/workflow-labels.md` when present, and the repo's labels.
-Take the repo from `origin` with `gh repo view --json nameWithOwner -q .nameWithOwner`, then list its labels:
+**One script.** Every read, preview and write of this section goes through `scripts/labels.sh`, run from the root, which needs `python3` like `settings.sh`.
+It reads the seeds and `triage-labels.md` itself, and the repo's labels with `gh label list --limit 1000 --json name,color,description`, in the repo `gh repo view` names; `-R <owner/repo>` names another.
+When `gh` fails, it prints `labels.sh:` and gh's message and exits 1: record that as a finding of the part.
+Names match ignoring letter case, as GitHub's do, and colours compare lowercased.
+
+**Read the labels**, in a call of this section's own:
 
 ```sh
-gh label list -R <owner/repo> --limit 1000 --json name,color,description
+sh "<this skill's folder>/scripts/labels.sh" --check
 ```
 
-Compare each label in the label set with the repo's label of the same name, colours lowercased:
+It prints `missing: <name>` for each label in the label set the repo lacks, then `differs: <name>` for each whose colour or description is not the seed's, and `ok` when there are none.
+The missing ones are the **missing set**, the differing ones the **differing set**, and the summary's Notes count each, such as "7 missing, 4 differ".
 
-- **missing**: no label of that name;
-- **differs**: the colour or description is not the seed's;
-- **in step**: both match.
+**Propose the labels.** The labels part is in step when the read prints `ok`.
+Otherwise ask one question whose preview is this command's output, as it prints it:
 
-Record the labels that come out missing, the **missing set**, and those that differ, the **differing set**, each with its current colour and description: the preview and the write work from them.
+```sh
+sh "<this skill's folder>/scripts/labels.sh" --print
+```
 
-The doc's **draft** is the seed with each renamed triage label's backticked name replaced by the home's, such as `` `needs-triage` `` by `` `triage` ``; with no renames, the draft is the seed itself.
-Read `docs/agents/workflow-labels.md`, when present, and compare it with the draft, byte for byte.
-
-**Propose the labels.** The labels part is in step when both sets are empty.
-Otherwise ask one question whose preview holds a table like this one, then the commands:
-
-| Label | Change | Current colour | Seed colour | Current description | Seed description |
-| ----- | ------ | -------------- | ----------- | ------------------- | ---------------- |
-| `idea` | create | | `c5def5` | | Idea captured to revisit later |
-| `spec` | update | `ededed` | `5319e7` | Spec | Published, grilled spec ready for to-tickets |
-
-One row per label in the two sets, the creates first; a create's current cells stay empty.
-Below the table, each command as it will run, one line per label, with every value written out: the repo's `owner/repo` as this run read it, and the label's name, colour and description, such as `gh label create idea -R acme/home --color c5def5 --description "Idea captured to revisit later"`.
-A shell variable, such as `$R` for the repo, hides a value from the user, so the preview holds literal values only:
-
-- for each label in the missing set, `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`;
-- for each label in the differing set, `gh label edit <name> -R <owner/repo> --color <color> --description "<description>"`, with the seed's colour and description.
-
-The preview's words state only what this run read: the current values come from this run's `gh label list`, and the triage names from `triage-labels.md` as it reads now.
-Where a label or name came from before this run is unknown to it, so the preview leaves it unsaid.
+It prints a table with one row per label in the two sets, the creates first: the label, create or update, the current and seed colour, and the current and seed description, with an empty current description shown as "(empty)" and current colours lowercased, as a line below the table says.
+Then each command as it will run, with every value written out, such as `gh label create idea -R acme/home --color c5def5 --description "Idea captured to revisit later"`.
+The current values are this run's `gh label list`, and the names those of `triage-labels.md` as it reads now; where a label or name came from before this run is unknown, so the question leaves it unsaid.
 
 The differing labels get one yes/no, never a question per label: "Update these N labels to the seed's colour and description?"
 When the part has only creates, or only updates, the options are **Yes** (recommended) and **No**.
@@ -517,32 +504,39 @@ When it has both, the options are **Create and update** (recommended), **Create 
 Labels are shared by the whole repo, so the table shows exactly what each update replaces.
 On a declined update, the end report notes it once under **Left for you**, as one line naming the labels left as they are.
 
-**Propose the doc.** The doc part is in step when the file equals the draft.
-Otherwise ask its own question, whose preview holds the draft as the file's content when the file is absent, or the file's diff against the draft when they differ.
-
-**Write the labels.** After confirmation, run one create command per label in the missing set and, when the updates were confirmed, one edit command per label in the differing set, each built from its set and the seed, so the commands cover exactly the labels the Read step found.
-An existing label changes only through a confirmed `gh label edit`, so `gh label create` runs without `--force`, which would overwrite one.
-When a command fails, record it with gh's message and carry on with the rest.
-
-Then verify with exactly one more run of the Read step's `gh label list`, after every create and edit, and read its output directly.
-Check that each created label is now there, and that each updated label now has the seed's colour and description.
-Off a terminal `gh label create` and `gh label edit` print nothing on success, so this list is the only sign they took; report a label it shows wrong as a failed command.
-
-**Write the doc.** After confirmation, with no renames copy the seed:
+**Read the doc.** The doc's **draft** is the doc seed with each renamed triage label's backticked name replaced by the home's, its table padded again to fit; with no renames, the draft is the seed itself.
+This prints `absent`, `in step` or `differs`, comparing the file with the draft byte for byte:
 
 ```sh
-cp "$seeds/workflow-labels.md" docs/agents/workflow-labels.md
+sh "<this skill's folder>/scripts/labels.sh" --doc --check
 ```
 
-With renames, write it from the seed with `sed`, one `-e` per renamed triage label, such as for a home that renamed `needs-triage` to `triage`:
+**Propose the doc.** The doc part is in step when the read prints `in step`.
+Otherwise ask its own question, whose preview holds the draft as the file's content when the file is absent, `sh "<this skill's folder>/scripts/labels.sh" --doc --print`, or the file's diff against the draft when they differ, that command's output piped to `diff -u docs/agents/workflow-labels.md -`.
+
+**Write the labels.** After confirmation, run the script with no flag for **Yes** or **Create and update**, or with `--create-only` for **Create only**:
 
 ```sh
-sed -e 's|`needs-triage`|`triage`|g' "$seeds/workflow-labels.md" > docs/agents/workflow-labels.md
+sh "<this skill's folder>/scripts/labels.sh"
+sh "<this skill's folder>/scripts/labels.sh" --create-only
 ```
 
-A rerun after these writes finds both sets empty and the doc equal to its draft, so it proposes nothing for this section.
+It reads the labels again, runs one `gh label create` per label in the missing set and, without `--create-only`, one `gh label edit` per label in the differing set, then verifies them with exactly one more `gh label list`, since off a terminal `gh label create` and `gh label edit` print nothing on success.
+`gh label create` runs without `--force`, which would overwrite an existing label, so a label changes only through a confirmed edit.
+It prints `created: <name>` or `updated: <name>` for each label the list shows as the seed has it, `failed: <command>: <gh's message>` for a command that failed, and `not verified: <name>: <what the list shows>` for a label the list shows wrong; it carries on past a failure, and a held part prints `ok`.
+Record each `failed:` and `not verified:` line as a failed command for the end report.
 
-Done when the section is skipped on a tracker other than GitHub Issues, or when every label in the label set exists in the repo, each differing label is updated or its update declined, as the one verifying list shows, and `docs/agents/workflow-labels.md` equals its draft or its part was declined.
+**Write the doc.** After confirmation, run `--doc --check` again, then write the draft, which prints `wrote: docs/agents/workflow-labels.md`, or `already held: docs/agents/workflow-labels.md` when the file already equals it:
+
+```sh
+sh "<this skill's folder>/scripts/labels.sh" --doc
+```
+
+A doc the read found absent that the check now finds `differs` is left as step 6 says.
+
+A rerun after these writes reads `ok` for the labels and `in step` for the doc, so it proposes nothing for this section.
+
+Done when the section is skipped on a tracker other than GitHub Issues, or when every label in the label set exists in the repo, each differing label is updated or its update declined, as the script's verifying list shows, and `docs/agents/workflow-labels.md` equals its draft or its part was declined.
 
 ### Home rules
 
