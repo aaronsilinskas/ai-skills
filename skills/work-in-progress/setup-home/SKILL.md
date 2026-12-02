@@ -64,30 +64,38 @@ Done when you know each section's current state and what it would propose.
 
 ### 3. Present findings and ask
 
-Summarise what is present and what is missing.
+Open with the **summary**, in one message of its own, before the first question: a table with one row per section and part under **Sections**, the **Prerequisites** aside, each marked **in step**, **missing** or **differs**, with a few words on what is missing or differs.
+It is the user's map of the whole home, so send it on every run, a rerun where every row is in step included.
+
 Then take the sections in the order **Sections** lists them: one section, one answer, then the next.
+A section whose parts are confirmed on their own asks once per part.
 
-- Lead each section with the recommended answer, so the user can accept it in a word.
-- Report a section with nothing to change as **in step**, in one line, and move on without asking.
-- Show each file's proposed content, or for a file that exists, its diff.
-- Name each command the section would run, such as a label create or `pre-commit install`.
+- Lead each question with the recommended answer, so the user can accept it in a word.
+- A section or part with nothing to change is **in step**: the summary reported it, so move on without asking.
+- Show the **draft** in the question, in full: each file's proposed content, or for a file that exists, its diff, and each command the section would run, written out as it will run with its values filled in, such as each `gh label create` or `pre-commit install`.
+  The user confirms only what they have read, so a one-line description of a file or a command is a summary, not a draft.
+  When the question tool gives an option a preview, put the draft there: Claude Code's `AskUserQuestion` shows an option's `preview` as monospace Markdown, so the recommended option's preview holds the draft.
+  Otherwise send the draft in a message just before the question.
 
-Done when every section has been reported in step or presented with its proposal.
+Done when the summary went out before the first question, and every section or part not in step has been asked with its full draft.
 
 ### 4. Confirm
 
 Let the user edit any draft before it is written.
-Nothing is written, and no command that changes the home or its repo runs, before the user confirms that section.
+Collect every section's answer first: nothing is written, and no command that changes the home or its repo runs, until every presented section is confirmed or declined.
 A section the user declines stays as it is, and the end report lists it as left for them.
 
 Done when every presented section is confirmed, as drafted or as the user edited it, or declined.
 
 ### 5. Write
 
-Write what each confirmed section proposed, and run its commands.
+Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them, since a later section needs what an earlier one writes: the home marker and the registry page before the leak check runs.
 Check each file's state again just before its write, so a write the home already holds is skipped.
 
-Done when every confirmed section's files are written or skipped as already held, and each of its commands has run or failed with its message recorded for the end report.
+The **Leak check** is the one section with a second round.
+Its findings come from the files just written, so once the leak check has run, present each finding with its draft fix as in step 3, confirm, and write, as that section says.
+
+Done when every confirmed section's files are written or skipped as already held, each of its commands has run or failed with its message recorded for the end report, and each leak finding has been presented and answered.
 
 ### 6. Report
 
