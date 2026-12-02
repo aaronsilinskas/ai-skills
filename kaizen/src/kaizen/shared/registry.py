@@ -444,8 +444,8 @@ KEYS = (
         "optional",
         "comma-separated git-ignored paths relative to the project root, such as a downloaded"
         " tool, with no globs.",
-        "`kaizen ticket start` and `kaizen ticket compare` symlink each one from the main"
-        " checkout into the worktrees they make.",
+        "`kaizen ticket start` symlinks each one from the main checkout into the worktrees it"
+        " makes.",
     ),
 )
 """Every key a page may set, in the order a page lists them."""

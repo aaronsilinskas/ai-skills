@@ -45,7 +45,7 @@ from kaizen.spec import publish as spec_publish
 from kaizen.spec import ship as spec_ship
 from kaizen.spec import start as spec_start
 from kaizen.spec import status as spec_status
-from kaizen.ticket import abandon, compare, diff, finish, ship, start
+from kaizen.ticket import abandon, diff, finish, ship, start
 from kaizen.ticket import publish as ticket_publish
 
 GROUPS = {
@@ -66,8 +66,8 @@ GROUPS = {
         (spec_publish, spec_start, integrate, spec_ship, spec_finish, spec_status),
     ),
     "ticket": (
-        "publish tickets, run or drop a ticket's git lifecycle, and diff or compare a ticket",
-        (ticket_publish, start, ship, finish, abandon, diff, compare),
+        "publish tickets, run or drop a ticket's git lifecycle, and diff a ticket",
+        (ticket_publish, start, ship, finish, abandon, diff),
     ),
 }
 
