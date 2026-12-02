@@ -112,17 +112,18 @@ The check tests presence only: it never reads a version, a lock file or a lock h
 
 This skill never installs a skill.
 How a home installs its skills is the home's choice: project or user scope, copied or linked, vendored with a lock file, or a plugin.
-An install by this skill would make that choice for the home, so it reports each missing skill with a command the user runs, or adapts to the home's own method.
+An install by this skill would make that choice for the home, so it reports each missing set with a command the user runs, or adapts to the home's own method.
 
 | Prerequisite | Present when | Fix when missing |
 | --- | --- | --- |
 | `kaizen` | `command -v kaizen` finds it | `uv tool install kaizen-kit` |
-| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills`, after installing it when the session doesn't list it: `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/setup-matt-pocock-skills` |
+| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills`; it ships with Matt Pocock's skills, so when that set is missing too, its row comes first |
 | A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
-| Each skill on the seed list | The session already lists it among its skills, however it was installed, a plugin's skill (`<plugin>:<skill>`) included; otherwise `<skill>` is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The install command the seed list gives for that skill |
+| Each skill set on the seed list | Its marker skill is present: the session already lists it among its skills, however it was installed, a plugin's skill (`<plugin>:<skill>`) included; otherwise it is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The whole set's install from the seed list |
 
-The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill the home needs, with its source and install command.
-It holds `kaizen-workflows`, the workflow skills it refines (`to-spec`, `to-tickets`, `implement`, `implement-spec`, `triage` and `grill-with-docs`) and `to-idea`; the user grows it by adding rows, and the check reads the names from it.
+The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill set the home needs, with its marker skill and how to install the whole set.
+It holds three sets: Matt Pocock's skills (marker `setup-matt-pocock-skills`), the engineering skills of `aaronsilinskas/ai-skills` (marker `to-idea`) and `kaizen-workflows`; the user grows it by adding rows, and the check reads the markers from it.
+A set is a whole: check only its marker skill, and offer only the whole set's install, never one of its skills on its own.
 
 Run this from the root, with `seeds` set to the absolute path of this skill's `seeds/` folder; it prints one line per missing prerequisite, and one line for all the missing output of `/setup-matt-pocock-skills`:
 
@@ -148,22 +149,23 @@ elif [ -z "$repo" ]; then
 else
   gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
 fi
-sed -nE 's/^\| `([^`]+)` \|.*/\1/p' "$seeds/prerequisite-skills.md" | while read -r s; do
+sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do
   for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
-    [ -d "$d/$s" ] && continue 2
+    [ -d "$d/$m" ] && continue 2
   done
-  echo "missing skill: $s"
+  echo "missing skill set: $set (no $m)"
 done
 ```
 
-A `missing skill:` line names a skill the folder check didn't find; drop each one whose skill the session already lists.
+A `missing skill set:` line names a set whose marker skill the folder check didn't find; drop each one whose marker the session already lists, as `<skill>` or `<plugin>:<skill>`.
 
 When anything is missing, list every missing prerequisite in one message, one row per distinct fix:
 
 - the output of `/setup-matt-pocock-skills` is one row, naming each missing file and the block;
-- each missing skill is its own row, with its name, its source and its install command from the seed list in a code block the user can copy.
+- each missing skill set is its own row, with its name and its install from the seed list, a command in a code block the user can copy;
+- Matt Pocock's skills' row links his install docs and shows, beside the link, the command they give today for the agent running this skill: read their **Installation** section at run time, for example with `gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw'`, and give the link alone when it can't be read.
 
-Close with an ask that names each missing skill, such as "Install `to-spec` and `kaizen-workflows`, then run `/setup-matt-pocock-skills`".
+Close with an ask that names each missing set, such as "Install Matt Pocock's skills and `kaizen-workflows`, then run `/setup-matt-pocock-skills`".
 Then stop: run no other section and write nothing, and tell the user to run this skill again once the fixes are in.
 
 Done when nothing is missing, or the user has the full list of what is missing and its fixes and the run has stopped.
@@ -454,7 +456,7 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 - **Commit through a PR**: the writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
   List the files marked intent-to-add, and call them intent-to-add, not staged: the index holds their paths but none of their content, so `git status` lists them as new files under the changes not staged for commit.
   `git add -- <file>...` stages them, and `git reset -- <file>...` unmarks them, leaving them untracked.
-- **Skill installs**: when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
+- **Skill installs**: on a run that wrote to the home, never one the **Prerequisites** check stopped, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
 - **Restart**: when this run added or changed `env.KAIZEN_HOME`, tell the user to restart the session in the home.
