@@ -403,12 +403,19 @@ Registering other projects, and settling a page's keys, stays with `kaizen proje
   - a package manifest's check or test entry, such as a `check`, `test` or `lint` script in `package.json`, a `check` or `test` target in a `Makefile` or `justfile`, or a test tool configured in `pyproject.toml`.
 
   No candidate means the home has nothing to run, which a page declares as `check: none`.
+- The home's **code paths**, the paths a docs change may not touch.
+  Start from what `kaizen project add` detects, the top-level tracked directories: the first segment of each path `git ls-files` prints that holds a `/`, with a trailing `/`.
+  Keep each one holding code or scripts, such as `scripts/`, `src/`, `tests/` or `.github/`, and drop each holding only docs or agent files, such as `docs/`, `projects/`, `wiki/` or `.claude/`.
+
+  No code path means the home holds no code, which the page declares as `code_paths: ,`, a list with no entries.
+  An empty `code_paths:` or `code_paths: ""` makes kaizen refuse the page, and a page with no `code_paths` key makes `kaizen ticket start` and `kaizen ticket ship` refuse every docs change.
 
 **Propose.**
 
 - No README: [seeds/registry-readme.md](seeds/registry-readme.md) as `projects/README.md`, with `<repo>` replaced by the page name, shown in full.
-- No page names the home's root: [seeds/home-page.md](seeds/home-page.md) as `projects/<page name>.md`, with `<home path>` and `<owner>/<repo>` filled as in the home marker, `<repo>` replaced by the page name and `<public>` by `true` for a public repo and `false` otherwise, shown in full.
-  With no check candidate, add the line `check: none` after `public:` and drop the `check` item from the page's **Still to settle** list.
+- No page names the home's root: [seeds/home-page.md](seeds/home-page.md) as `projects/<page name>.md`, with `<home path>` and `<owner>/<repo>` filled as in the home marker, `<repo>` replaced by the page name, `<public>` by `true` for a public repo and `false` otherwise, and `<code paths>` by the code paths, comma-separated, or by `,` when there are none, shown in full.
+  Name the directories kept and dropped beside the page, so the user confirms the code paths or edits them.
+  With no check candidate, add the line `check: none` after `public:` and drop the **Still to settle** list, whose one item is `check`.
   With any candidate, leave `check` unset and name the candidates beside the page: which one is the check command is the user's call.
   When the README exists and its `## Pages` list lacks a link to the page, also propose the line `- [<page name>](<page name>.md)` in that list, in name order, or a `## Pages` section holding it at the README's end; show the diff.
 - `projects/<page name>.md` exists but names another path: a finding, with no write proposed.
@@ -423,11 +430,11 @@ Fill each from its seed file rather than typing it out, so the written file is t
 
 ```sh
 sed -e "s|<home path>|$home_path|g" -e "s|<owner>/<repo>|$owner_repo|g" -e "s|<repo>|$page|g" -e "s|<public>|$public|g" \
-  "$seeds/home-page.md" > "projects/$page.md"
+  -e "s|<code paths>|$code_paths|g" "$seeds/home-page.md" > "projects/$page.md"
 ```
 
 Then make the page's `check: none` edit, when it has one, in place.
-The page's `code_paths`, and its `check` when the page has none, stay unset: the end report lists them as left for the user, who adds them to the page.
+The page's `check`, when it has none, stays unset: the end report lists it as left for the user, who adds it to the page.
 
 Done when `projects/README.md` exists and a page names the home's root, or the user declined what is missing.
 
@@ -480,17 +487,27 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 
 - **Written**: each file created or changed, and each command run, such as a `gh label create` or `pre-commit install`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, from **Home marker and settings** to **Leak check**, one line for all of them; the **Prerequisites** check is a gate, not a section, so it has no entry; labels are part of **Workflow labels**, never an entry of their own.
-- **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `code_paths` key, its `check` key when the page has none (with the check candidates found, or `check: none` when there were none), a `kaizen project add` command for each project to register, and each leak finding or refusal left.
+- **Left for you**: each part of the home the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `code_paths` key when an existing page has none, its `check` key when the page has none (with the check candidates found, or `check: none` when there were none), a `kaizen project add` command for each project to register, and each leak finding or refusal left.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
 - **Commit through a PR**: the writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
   List the files marked intent-to-add, and call them intent-to-add, not staged: the index holds their paths but none of their content, so `git status` lists them as new files under the changes not staged for commit.
-  `git add -- <file>...` stages them, and `git reset -- <file>...` unmarks them, leaving them untracked.
+  Give the two commands that settle them, each in a code block the user can copy, naming every one of those files in place of a placeholder: `git add -- <files>` stages them, and `git reset -- <files>` unmarks them, leaving them untracked.
+  For example, after a run that marked two files:
+
+  ```sh
+  git add -- docs/agents/workflow-labels.md projects/README.md
+  ```
+- **Not leak-checked**: when the leak check ran, the files it did not search.
+  It searches tracked files and the ones this run marked intent-to-add, so a pass covers only those, never the whole home.
+  List the untracked files it skipped, as `git ls-files --others --exclude-standard --directory` prints them after the check, a folder that is wholly untracked on one line, such as the docs `/setup-matt-pocock-skills` wrote and the user hasn't committed.
+  Say they were not searched, and that committing them, or marking them with `git add -N -- <files>` and rerunning this skill, brings them into the check.
+  Nothing untracked: leave the bullet out.
 - **Skill installs**: on a run that wrote to the home, never one the **Prerequisites** check stopped, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
 - **Restart**: when this run added or changed `env.KAIZEN_HOME`, tell the user to restart the session in the home.
   A session reads its settings once, at its start, so until then `KAIZEN_HOME` keeps its old value in this session, and a `kaizen` command run outside the home's tree finds no home.
 
-Done when the report holds every write, every in-step section, every leftover and every skill problem of this run.
+Done when the report holds every write, every in-step section, every leftover, every untracked file the leak check skipped and every skill problem of this run, and its commands name real files.
