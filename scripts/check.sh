@@ -9,18 +9,23 @@
 #   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
 #      a. No em-dash (U+2014) in any git-tracked file outside .claude/skills/,
 #         which holds Matt's installed copies that this repo doesn't own.
-#      b. Every skills/<bucket>/<skill>/SKILL.md has a `description:` that
-#         parses as a YAML scalar (quote it when it contains ": ").
+#      In b to e, a skill is a skills/<bucket>/<skill>/ directory or a
+#      kaizen/skills/<skill>/ one. The latter are kaizen-only skills, which
+#      belong to kaizen and which `npx skills add` of this repo skips.
+#      b. Every skill's SKILL.md has a `description:` that parses as a YAML
+#         scalar (quote it when it contains ": ").
 #      c. Every skill has agents/openai.yaml, and its
 #         `allow_implicit_invocation` matches `disable-model-invocation`:
 #         false for a user-invoked skill, absent or true otherwise.
 #      d. No user-invoked skill calls another user-invoked skill through the
-#         Skill tool. User-invoked names come from skills/ and from the
-#         upstream skills installed under .claude/skills/.
+#         Skill tool. User-invoked names come from skills/, kaizen/skills/
+#         and the upstream skills installed under .claude/skills/.
 #      e. Every skill's frontmatter `name:` equals its directory name.
 #   2. Wiring parity:
 #      a. Every skills/<bucket>/<skill> directory appears exactly once in a
 #         README bucket table, and the README lists no skill that isn't on disk.
+#         Kaizen-only skills get no row: the README lists the skills that
+#         `npx skills add` of this repo installs.
 #      b. Every plugins/<plugin> has one .claude-plugin/marketplace.json entry,
 #         at the version its .claude-plugin/plugin.json gives, and one row in
 #         the README's plugin table; neither lists a plugin that isn't on disk.
@@ -146,7 +151,9 @@ def yaml_scalar_problem(value: str) -> Optional[str]:
         return 'contains " #" unquoted, which starts a comment; quote it'
     return None
 
-skills = sorted(os.path.dirname(p) for p in glob.glob("skills/*/*/SKILL.md"))
+# skills/<bucket>/<skill>, and the kaizen-only kaizen/skills/<skill>.
+SKILL_FILES = glob.glob("skills/*/*/SKILL.md") + glob.glob("kaizen/skills/*/SKILL.md")
+skills = sorted(os.path.dirname(p) for p in SKILL_FILES)
 problems = []
 check = sys.argv[1]
 
@@ -179,7 +186,7 @@ elif check == "openai-yaml":
 
 elif check == "user-calls":
     user_names = set()
-    for path in glob.glob("skills/*/*/SKILL.md") + glob.glob(".claude/skills/*/SKILL.md"):
+    for path in SKILL_FILES + glob.glob(".claude/skills/*/SKILL.md"):
         fields = frontmatter(path)
         if user_invoked(fields):
             user_names.add(fields.get("name") or os.path.basename(os.path.dirname(path)))
