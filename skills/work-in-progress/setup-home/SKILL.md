@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Setup Home
 
 Make this repo a kaizen **home**, or keep an existing home in step.
-The terms (**home**, **home marker**, **hook entry**, **workflow labels**, **home overlay**, **sidecar skill**, **leak check**) are kaizen's, as its glossary defines them.
+The terms (**home**, **home marker**, **hook entry**, **workflow labels**, **home overlay**, **leak check**) are kaizen's, as its glossary defines them.
 
 This is a prompt-driven skill, not a script: explore, present what you found, confirm with the user, then write.
 
@@ -72,16 +72,22 @@ Then take the sections in the order **Sections** lists them: one section, one an
 - Show each file's proposed content, or for a file that exists, its diff.
 - Name each command the section would run, such as a label create or `pre-commit install`.
 
+Done when every section has been reported in step or presented with its proposal.
+
 ### 4. Confirm
 
 Let the user edit any draft before it is written.
 Nothing is written, and no command that changes the home or its repo runs, before the user confirms that section.
 A section the user declines stays as it is, and the end report lists it as left for them.
 
+Done when every presented section is confirmed, as drafted or as the user edited it, or declined.
+
 ### 5. Write
 
 Write what each confirmed section proposed, and run its commands.
 Check each file's state again just before its write, so a write the home already holds is skipped.
+
+Done when every confirmed section's files are written or skipped as already held, and each of its commands has run or failed with its message recorded for the end report.
 
 ### 6. Report
 
@@ -101,14 +107,15 @@ The check tests presence only: it never reads a version, a lock file or a lock h
 | `kaizen` | `command -v kaizen` finds it | `uv tool install kaizen-kit` |
 | The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills` |
 | A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
-| Each skill on the seed list | `.claude/skills/<skill>` or `.agents/skills/<skill>` is a folder, or a link to one | The fix the seed list gives for that skill |
+| Each skill on the seed list | `<skill>` is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The fix the seed list gives for that skill |
 
-The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): each skill the home needs, with its install command.
-It starts with `kaizen-workflows` and `to-idea`, and the user grows it.
+The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill the home needs, with its install command.
+It starts with `kaizen-workflows` and `to-idea`, and the user grows it by adding rows; the check reads the names from it.
 
-Run this from the root, with the seed list's skill names after `in`; it prints one line per missing prerequisite:
+Run this from the root, with `seeds` set to the absolute path of this skill's `seeds/` folder; it prints one line per missing prerequisite:
 
 ```sh
+seeds=<this skill's seeds/ folder>
 command -v kaizen >/dev/null || echo "missing: kaizen on the PATH"
 grep -qs '^## Agent skills' AGENTS.md CLAUDE.md || echo "missing: the ## Agent skills block"
 for f in issue-tracker triage-labels domain; do
@@ -123,8 +130,11 @@ elif [ -z "$repo" ]; then
 else
   gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
 fi
-for s in kaizen-workflows to-idea; do
-  [ -d ".claude/skills/$s" ] || [ -d ".agents/skills/$s" ] || echo "missing skill: $s"
+sed -nE 's/^\| `([^`]+)` \|.*/\1/p' "$seeds/prerequisite-skills.md" | while read -r s; do
+  for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
+    [ -d "$d/$s" ] && continue 2
+  done
+  echo "missing skill: $s"
 done
 ```
 
@@ -183,12 +193,13 @@ On an audit the marker exists: this part proposes nothing.
 
 Write the marker after this section's other writes, so a run stopped partway leaves no marker and a rerun still takes the new-home path.
 
-After writing it, run `kaizen project leak-check` from the root, which reads the marker before anything else.
+After writing it, run `kaizen project leak-check 2>&1` from the root.
+kaizen parses the marker and checks its `leak` table before it looks for the `projects/` folder, so on a new home a malformed marker refuses first, even with no registry yet.
 
-- A refusal naming `kaizen.toml` is a finding: the marker is not well formed.
+- A refusal starting `refused: home: <root>/kaizen.toml` is a finding: the marker is not well formed.
   Show the refusal and propose the fix it names.
 - Any other result means the marker parsed.
-  A refusal about the `projects/` folder, or about the home not being a registered project, belongs to the registry, which the **Project registry** section writes.
+  A refusal that the home has no registry folder, or that the root is not a registered project's checkout, belongs to the registry, which the **Project registry** section writes.
 
 Done when the marker exists and its leak check shows no refusal naming `kaizen.toml`, or the user declined the marker.
 
@@ -224,7 +235,8 @@ The section is in step when the config holds every seed entry and the git hook i
 ### Workflow labels
 
 The home's repo holds every workflow label, and `docs/agents/workflow-labels.md` lists them with the role each marks.
-The label set is [seeds/workflow-labels.json](seeds/workflow-labels.json), kaizen's default set, which `kaizen project labels` and `kaizen issue publish`'s label check also use.
+The label set is [seeds/workflow-labels.json](seeds/workflow-labels.json), a copy of kaizen's own set, the one `kaizen project labels` creates in a project's repo.
+`kaizen issue publish` refuses a label the repo lacks, so each workflow label the workflows apply must exist there.
 The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
 This section never touches `triage-labels.md`, which keeps its mapping of the triage roles.
 
@@ -304,7 +316,7 @@ Done when `issue-tracker.md` holds the pointer's heading, `home-overlay.md` exis
 ### Project registry
 
 The home's **project registry** is the `projects/` folder beside `kaizen.toml`, one page per project.
-Every `kaizen` command refuses a home without that folder, and `kaizen project leak-check` runs only from a registered project's checkout, so the home needs the folder and its own page before the **Leak check** section can run.
+Every `kaizen` command that serves a home, all but `kaizen home init`, refuses a home without that folder, and `kaizen project leak-check` runs only from a registered project's checkout, so the home needs the folder and its own page before the **Leak check** section can run.
 This section writes only that starter: the registry's README and the home's own page.
 Registering other projects, and settling a page's keys, stays with `kaizen project add`, whose `--help` explains each key; a later round of this skill takes that over.
 
@@ -337,11 +349,16 @@ Done when `projects/README.md` exists and a page names the home's root, or the u
 The **leak check** refuses text in the home's files that points outside the home: a local path or a repo of the home's owners that the home neither registers nor allows, and in a public project, the home's own repo and path (ADR 0002).
 Its fixes edit what the other sections wrote, so it runs after their writes; while exploring, run it only when the marker and the home's page already exist.
 
-**Read.** Run `kaizen project leak-check` from the home's root.
-It searches tracked files only, so a file this run wrote and the user has not committed is checked later, by the `kaizen-leak-check` hook entry when the user commits it.
+**New files.** The check searches tracked files only (`git grep` over the working tree), so a file the sections created and the user has not yet added is invisible to it.
+Before the check runs after the other sections' writes, mark each such file **intent-to-add**: `git add -N -- <file>...`, naming each file the sections wrote that `git ls-files --others --exclude-standard -- <file>` lists.
+Intent-to-add records only the path, no content, so `git grep` reads the file from the working tree while a plain `git commit` still takes nothing from it until the user stages it.
+Name this command when presenting the section, and run it after confirmation.
 
-- `leak check found nothing`: in step.
-- A refusal starting `leak check:`: one finding per indented line, `<file>:<line>: <rule> <match> (fix: ...)`.
+**Read.** Run `kaizen project leak-check 2>&1` from the home's root.
+A pass prints on stdout and a refusal on stderr, and both end with a `kaizen: exit <code>` line.
+
+- `leak check found nothing in ...`: in step.
+- A refusal starting `refused: leak check:`: each finding is an indented line `<file>:<line>: <rule> <match> (fix: ...)`, and the indented `fix:` line after them is the refusal's own fix, not a finding.
 - Any other refusal, such as a registry page kaizen can't parse: show it with the fix it names, propose no write, and list it in the end report as left for the user.
 
 **Propose.** Present each finding with one fix, recommended first, and the alternatives beside it.
@@ -376,6 +393,7 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 - **In step**: the sections and parts with nothing to change, one line for all of them.
 - **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: a label whose colour or description differs, a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `check` and `code_paths` keys, a `kaizen project add` command for each project to register, and each leak finding or refusal left.
 - **Commit through a PR**: the writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
+  List the files marked intent-to-add: `git status` shows them as added, but they hold no content until the user stages them with `git add`, and `git reset -- <file>` unmarks one.
 - **Restart**: when this run added or changed `env.KAIZEN_HOME`, tell the user to restart the session in the home.
   A session reads its settings once, at its start, so until then `KAIZEN_HOME` keeps its old value in this session, and a `kaizen` command run outside the home's tree finds no home.
 
