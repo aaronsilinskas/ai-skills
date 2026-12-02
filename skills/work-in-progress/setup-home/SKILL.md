@@ -252,11 +252,13 @@ Compare each seed label with the label of the same name, colours lowercased:
 - **differs**: the colour or description is not the seed's;
 - **in step**: both match.
 
+The labels that come out missing are the **missing set**; record it, since the write works from it.
+
 Read `docs/agents/workflow-labels.md` and compare it with the seed, byte for byte.
 
 **Propose.**
 
-- For each missing label, the command that creates it from the seed:
+- For each label in the missing set, the command that creates it from the seed:
   `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`.
 - Each label that differs, with its colour and description beside the seed's, as a report only.
   Labels are shared by the whole repo, so the user edits these by hand if they want them changed.
@@ -265,11 +267,16 @@ Read `docs/agents/workflow-labels.md` and compare it with the seed, byte for byt
 
 Report the section **in step** when no label is missing and the file matches the seed; a label that differs is still reported, without asking.
 
-**Write.** After confirmation, run each create command, then write the file from the seed.
+**Write.** After confirmation, run one create command per label in the missing set, built from that set and its seed entries, so the creates cover exactly the labels the Read step found missing.
 Never pass `--force` to `gh label create`: it edits a label already there.
 When a create fails, report it with gh's message and carry on with the rest.
 
-Done when every seed label exists in the repo, `docs/agents/workflow-labels.md` matches its seed, and each label that differs has been reported.
+Then verify once: run the Read step's `gh label list` again and check that each label in the missing set is now there.
+Off a terminal `gh label create` prints nothing on success, so this list is the only sign the creates took; report a label still absent as a failed create.
+
+Then write the file from the seed.
+
+Done when every seed label exists in the repo, as the verifying list shows, `docs/agents/workflow-labels.md` matches its seed, and each label that differs has been reported.
 
 ### Doc pointers and overlay
 
@@ -390,7 +397,7 @@ Done when the leak check finds nothing, or each finding left has a fix the user 
 Close every run with one report, also when the **Prerequisites** check stopped it (then it is that check's list of fixes).
 
 - **Written**: each file created or changed, and each command run, such as a `gh label create` or `pre-commit install`, under its section.
-- **In step**: the sections and parts with nothing to change, one line for all of them.
+- **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; labels are part of **Workflow labels**, never an entry of their own.
 - **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: a label whose colour or description differs, a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, the home page's `check` and `code_paths` keys, a `kaizen project add` command for each project to register, and each leak finding or refusal left.
 - **Commit through a PR**: the writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
   List the files marked intent-to-add: `git status` shows them as added, but they hold no content until the user stages them with `git add`, and `git reset -- <file>` unmarks one.
