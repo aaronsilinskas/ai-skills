@@ -4,7 +4,6 @@ git and gh are replaced by a recording runner and the registry by a temporary ``
 directory, so no repo, network or real project page is touched.
 """
 
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,8 +12,6 @@ from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
 from kaizen.spec.ship import ship
 from kaizen.tests.ticket_shell import (
-    FOOTER,
-    HOME_FOOTER,
     RELAY,
     TILDE,
     Reply,
@@ -111,17 +108,7 @@ def test_the_body_closes_the_spec_and_each_integrated_ticket_before_the_given_bo
 
     _ship(tmp_path, shell)
 
-    assert shell.bodies == [CLOSES + f"Adds the spec lifecycle.\n\n{FOOTER}\n"]
-
-
-def test_the_body_ends_with_the_claude_code_attribution_line_exactly_once(tmp_path):
-    shell = _shell(tmp_path)
-    projects, body = _setup(tmp_path)
-    body.write_text(f"Adds the spec lifecycle.\n\n{FOOTER}\n")
-
-    ship(25, TITLE, body, shell, home=home_for(projects), say=quiet)
-
-    assert shell.bodies == [CLOSES + f"Adds the spec lifecycle.\n\n{FOOTER}\n"]
+    assert shell.bodies == [CLOSES + "Adds the spec lifecycle.\n"]
 
 
 def test_integrated_tickets_are_read_from_the_integration_branchs_merge_subjects(tmp_path):
@@ -214,7 +201,7 @@ def test_sub_issues_closed_as_not_planned_get_no_closes_line_and_are_reported(tm
 
     ship(25, TITLE, body, shell, home=home_for(projects), say=lines.append)
 
-    assert shell.bodies == [CLOSES + f"Adds the spec lifecycle.\n\n{FOOTER}\n"]
+    assert shell.bodies == [CLOSES + "Adds the spec lifecycle.\n"]
     assert "skipping sub-issue(s) closed as not planned: #31 T31" in lines
 
 
@@ -246,7 +233,7 @@ def test_reusing_the_open_pr_updates_its_title_and_body_from_the_arguments(tmp_p
         "--title",
         TITLE,
     ]
-    assert shell.bodies == [CLOSES + f"Adds the spec lifecycle.\n\n{FOOTER}\n"]
+    assert shell.bodies == [CLOSES + "Adds the spec lifecycle.\n"]
 
 
 def test_reusing_the_open_pr_prints_that_it_was_updated(tmp_path):
@@ -356,45 +343,27 @@ def _ship_in_home(tmp_path: Path, settings: str, body_text: str, prs: str = "[]"
     return shell
 
 
-def test_a_marker_without_pr_footer_ends_the_spec_pr_body_with_the_default_footer(tmp_path):
+def test_the_spec_pr_body_is_the_closes_lines_then_the_body_file_and_nothing_more(tmp_path):
     shell = _ship_in_home(tmp_path, "", "Adds the spec lifecycle.\n")
-
-    assert shell.bodies == [CLOSES + f"Adds the spec lifecycle.\n\n{FOOTER}\n"]
-
-
-def test_the_homes_footer_ends_the_spec_pr_body(tmp_path):
-    shell = _ship_in_home(tmp_path, f'pr_footer = "{HOME_FOOTER}"\n', "Adds the spec lifecycle.\n")
-
-    assert shell.bodies == [CLOSES + f"Adds the spec lifecycle.\n\n{HOME_FOOTER}\n"]
-
-
-def test_a_spec_pr_body_already_ending_with_the_homes_footer_gets_no_second_copy(tmp_path):
-    body_text = f"Adds the spec lifecycle.\n\n{HOME_FOOTER}\n"
-
-    shell = _ship_in_home(tmp_path, f'pr_footer = "{HOME_FOOTER}"\n', body_text)
-
-    assert shell.bodies == [CLOSES + body_text]
-
-
-def test_an_empty_footer_leaves_the_spec_pr_body_without_a_footer_line(tmp_path):
-    shell = _ship_in_home(tmp_path, 'pr_footer = ""\n', "Adds the spec lifecycle.\n")
 
     assert shell.bodies == [CLOSES + "Adds the spec lifecycle.\n"]
 
 
-def test_reshipping_a_spec_ends_the_updated_pr_body_with_the_homes_footer(tmp_path):
-    settings = f'pr_footer = "{HOME_FOOTER}"\n'
-
-    shell = _ship_in_home(tmp_path, settings, "Adds the spec lifecycle.\n", prs=OPEN_PRS)
+def test_reshipping_a_spec_updates_the_body_to_the_closes_lines_then_the_body_file(tmp_path):
+    shell = _ship_in_home(tmp_path, "", "Adds the spec lifecycle.\n", prs=OPEN_PRS)
 
     assert shell.ran("pr", "edit")
-    assert shell.bodies == [CLOSES + f"Adds the spec lifecycle.\n\n{HOME_FOOTER}\n"]
+    assert shell.bodies == [CLOSES + "Adds the spec lifecycle.\n"]
 
 
-def test_reshipping_a_spec_with_an_empty_footer_updates_the_body_without_a_footer_line(tmp_path):
-    shell = _ship_in_home(tmp_path, 'pr_footer = ""\n', "Adds the spec lifecycle.\n", prs=OPEN_PRS)
+@pytest.mark.parametrize(
+    "setting",
+    ['pr_footer = "Opened by a bot"\n', 'pr_footer = ""\n', "pr_footer = 3\n"],
+    ids=["a footer", "empty", "not a string"],
+)
+def test_a_marker_still_setting_pr_footer_ships_a_spec_without_adding_it(tmp_path, setting):
+    shell = _ship_in_home(tmp_path, setting, "Adds the spec lifecycle.\n")
 
-    assert shell.ran("pr", "edit")
     assert shell.bodies == [CLOSES + "Adds the spec lifecycle.\n"]
 
 
@@ -404,16 +373,3 @@ def _gh_calls(shell: Shell) -> list[list[str]]:
 
 def _gh_pr_calls(shell: Shell) -> list[list[str]]:
     return shell.ran("pr", "list") + shell.ran("pr", "create") + shell.ran("pr", "edit")
-
-
-@pytest.mark.parametrize("dry_run", [False, True], ids=["ship", "dry-run"])
-@pytest.mark.parametrize("prs", ["[]", OPEN_PRS], ids=["new PR", "open PR"])
-def test_a_footer_pointing_outside_the_home_refuses_before_any_gh_call(tmp_path, dry_run, prs):
-    projects, body = _setup(tmp_path)
-    home = replace(home_for(projects), pr_footer=f"see {TILDE}/dev/elsewhere/notes")
-    shell = _shell(tmp_path, prs=prs)
-
-    with pytest.raises(RefusalError, match="PR body as sent line 5: outside path"):
-        ship(25, TITLE, body, shell, home=home, say=quiet, dry_run=dry_run)
-
-    assert _gh_calls(shell) == []

@@ -9,13 +9,6 @@ from kaizen.shared.home import Home
 
 Reply = str | BaseException | Callable[[list[str]], str]
 
-FOOTER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-"""The line every PR body ``kaizen`` opens in a home that sets no footer should end with, as a
-literal."""
-
-HOME_FOOTER = "Opened by the fixture home's bot"
-"""A PR footer a fixture home's marker sets."""
-
 RELAY = Path("/fixture/relay")
 """The main checkout of ``relay`` in the home ``cli_home`` builds: the toplevel a test that runs the
 CLI there has git report."""

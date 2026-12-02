@@ -137,11 +137,11 @@ def pr_body(
     *title* points outside *home*.
 
     The body is a ``Closes`` line per issue in *closes* and a blank line, then *text* (the body
-    file's) ending with the home's PR footer (``with_footer``). It is the one place a ship's
-    body is built, so the text the leak check reads is the text GitHub gets.
+    file's). It is the one place a ship's body is built, so the text the leak check reads is the
+    text GitHub gets.
     """
     lines = "".join(f"Closes #{issue}\n" for issue in closes)
-    body = (f"{lines}\n" if lines else "") + with_footer(text, home.pr_footer)
+    body = (f"{lines}\n" if lines else "") + text
     _check_pr_text(title, body, project, home)
     return PrBody(body)
 
@@ -152,14 +152,6 @@ def closes_issue(body: str, github: str, issue: int) -> bool:
     keyword = r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)"
     ref = rf"(?:{re.escape(github)})?#{issue}"
     return re.search(rf"\b{keyword}:?\s+{ref}\b", body, re.IGNORECASE) is not None
-
-
-def with_footer(text: str, footer: str) -> str:
-    """*text* ending with the home's PR *footer* after a blank line, unless it already ends with
-    it or *footer* is empty."""
-    if not footer or text.rstrip().endswith(footer):
-        return text
-    return f"{text.rstrip()}\n\n{footer}\n"
 
 
 def _run_with_body(cmd: list[str], body: str, run: Runner) -> str:
