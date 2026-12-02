@@ -258,7 +258,45 @@ Done when every seed label exists in the repo, `docs/agents/workflow-labels.md` 
 
 ### Doc pointers and overlay
 
-Stub: the issue-tracker pointer, the starter home overlay and the `## Agent skills` pointers fill this section.
+Three parts, each proposed and confirmed on its own: the issue-tracker pointer, the starter home overlay and the `## Agent skills` pointers.
+They point the home's agent docs at the `kaizen-workflows` skill, which carries the workflow rules, so this section writes no workflow doc into `docs/agents/`: no `workflows.md`, `implement.md`, `implement-spec.md`, `issue-conventions.md` or `pre-commit-hooks.md`.
+A part the home already holds is in step and proposes nothing, so a rerun after this section's writes proposes nothing for it.
+
+#### Issue-tracker pointer
+
+`docs/agents/issue-tracker.md` is written by `/setup-matt-pocock-skills`; this part adds one section to it, [seeds/issue-tracker-pointer.md](seeds/issue-tracker-pointer.md), and changes nothing else in the file.
+
+- The file holds a line equal to the seed's heading: in step, whatever the section's body says.
+- The heading is absent, as after a rerun of `/setup-matt-pocock-skills`: propose inserting the seed, followed by a blank line, just before the file's first `## ` heading, or at its end when it has none, and show the diff.
+
+Leave `triage-labels.md` as it is.
+
+#### Home overlay
+
+`docs/agents/home-overlay.md` is the home's own file.
+
+- The file exists: in step.
+  Its rules are the home's, so this part never rewrites them.
+- The file is absent: propose [seeds/home-overlay.md](seeds/home-overlay.md) with `<owner>/<repo>` replaced by the home's GitHub repo from `origin`, as **Home marker and settings** reads it, and show the filled file in full.
+
+#### `## Agent skills` pointers
+
+The pointers are the `### kaizen workflows` subsection in [seeds/agent-skills-pointers.md](seeds/agent-skills-pointers.md).
+They go in whichever of `AGENTS.md` or `CLAUDE.md` at the root holds the `## Agent skills` block.
+When both hold one, ask the user which file to write.
+Never create the other file.
+
+The block runs from its `## Agent skills` line to the next `## ` heading or the end of the file.
+
+- The block holds no `### kaizen workflows` heading: propose appending the seed as the block's last subsection, with a blank line before it and one after when another `## ` section follows, and show the diff.
+- The subsection exists and matches the seed: in step.
+- The subsection differs from the seed: this skill writes the pointers, so propose the seed in its place, and show the diff of that subsection.
+
+Every other line of the file stays as it is.
+
+**Write.** After each part's confirmation, make its edit, checking just before it that the heading is still absent or the file still missing.
+
+Done when `issue-tracker.md` holds the pointer's heading, `home-overlay.md` exists, and the `## Agent skills` block holds the seed's subsection, or the user declined what is missing.
 
 ### Leak check
 
