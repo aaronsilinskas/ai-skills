@@ -2,9 +2,8 @@
 
 from pathlib import Path
 
-from kaizen.shared.home import Home
+from kaizen.shared.home import REGISTRY, Home
 from kaizen.shared.synced import render
-from kaizen.shared.version import Version
 from kaizen.tests.hook_config import KAIZEN_REPO_ITEM
 
 ROOT = Path("/fixture/home")
@@ -12,13 +11,33 @@ ROOT = Path("/fixture/home")
 
 LABELS = "docs/agents/workflow-labels.md"
 
+DROPPED = (
+    "ticket compare",
+    "`compare`",
+    "--runs",
+    "spec start --local",
+    "--local",
+    "--ignore-blockers",
+    "PR footer",
+    "pr_footer",
+    "[[workflow_labels]]",
+    "auto_merge_comment_only",
+    "comment-only",
+    "--wait-timeout",
+    "--interval",
+    "--log",
+    "kaizen home sync",
+)
+"""What this release drops, and the command it stops telling homes to run: after the final sync,
+a home's copies name none of them."""
 
-def _home(registry: str = "pages") -> Home:
-    return Home(root=ROOT, registry=ROOT / registry, leak_own=("owner/home", str(ROOT)))
+
+def _home() -> Home:
+    return Home(root=ROOT, registry=ROOT / REGISTRY, leak_own=("owner/home", str(ROOT)))
 
 
 def _render(home: Home) -> dict[str, str]:
-    return render(home, Version(1, 2, 3))
+    return render(home)
 
 
 def _listed_labels(text: str) -> list[str]:
@@ -50,11 +69,33 @@ def test_each_synced_file_opens_with_the_synced_line_naming_the_overlay():
         assert "`docs/agents/home-overlay.md`" in line, path
 
 
-def test_the_synced_files_name_the_homes_own_registry_folder():
-    rendered = _render(_home("pages"))
+def test_the_synced_line_leaves_the_home_free_to_edit_its_copy():
+    first_lines = [text.splitlines()[0] for text in _render(_home()).values()]
 
-    assert "`pages/` page name" in rendered["docs/agents/implement.md"]
-    assert [path for path, text in rendered.items() if "projects/" in text] == []
+    assert [line for line in first_lines if "don't edit" in line] == []
+
+
+def test_no_synced_file_names_what_the_release_drops_or_home_sync():
+    rendered = _render(_home())
+
+    found = [(path, name) for path, text in rendered.items() for name in DROPPED if name in text]
+
+    assert found == []
+
+
+def test_the_implement_doc_compares_against_the_base_in_a_temporary_worktree():
+    implement = _render(_home())["docs/agents/implement.md"]
+    section = implement.split("## Comparing against the base\n", 1)[1].split("\n## ", 1)[0]
+
+    assert "`kaizen ticket diff <worktree> --base`" in section
+    assert "worktree add --detach" in section
+    assert "worktree remove" in section
+
+
+def test_the_synced_files_name_the_registry_folder():
+    rendered = _render(_home())
+
+    assert "`projects/` page name" in rendered["docs/agents/implement.md"]
 
 
 def test_the_labels_doc_lists_the_default_set():
@@ -75,12 +116,12 @@ def test_the_labels_doc_lists_the_default_set():
     ]
 
 
-def test_the_workflows_doc_tells_agents_when_to_run_home_sync():
+def test_the_workflows_doc_says_the_synced_files_are_the_homes_own_copies():
     workflows = _render(_home())["docs/agents/workflows.md"]
 
-    assert "\n## Syncing\n" in workflows
-    assert "`kaizen home sync`" in workflows
-    assert "`kaizen home sync --check`" in workflows
+    assert "\n## Syncing\n" not in workflows
+    assert "the home's own copies" in workflows
+    assert "home overlay" in workflows
 
 
 def test_the_hooks_doc_lists_every_kaizen_hook_entry_exactly():

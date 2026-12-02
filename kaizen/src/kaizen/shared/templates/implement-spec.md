@@ -24,9 +24,7 @@ kaizen spec start <N>
 ```
 
 It pushes `spec-<N>` to `origin` at the tip of `origin`'s default branch, adding no commit, so a hook or permission rule that reviews each push can approve this one in advance.
-`kaizen ticket start --spec` refuses until `spec-<N>` exists, on `origin` or as the local branch `--local` below creates, so no implementer can start before it does.
-Where such a hook or rule would hold that push, run `kaizen spec start <N> --local` instead: it creates `spec-<N>` as a local branch from `origin`'s default branch and pushes nothing.
-`kaizen ticket start --spec`, `ticket diff` and `ticket compare` then use that local branch while `origin` lacks it, and the spec's first `kaizen spec integrate` pushes it.
+`kaizen ticket start --spec` refuses until `spec-<N>` exists on `origin`, so no implementer can start before it does.
 
 There is no draft PR: `kaizen spec ship` opens the PR, ready for review, once the review is done.
 
@@ -39,14 +37,15 @@ Instead start each ticket's worktree yourself and hand the implementer its path:
 kaizen ticket start <project> <issue> --spec <N>
 ```
 
-It refuses a ticket with an open blocker not yet integrated into `spec-<N>`; integrate the blocker first, or pass `--ignore-blockers` when starting early is intended.
+It warns about each open blocker not yet integrated into `spec-<N>`, naming it, and starts the ticket anyway; integrate the blocker first unless starting early is intended.
 Tell the implementer to work only inside that path and to report done in its handback once its work is committed there.
 The skill's "merges the integration branch tip into its own branch before reporting done" is dropped: a refused `integrate` is the only thing that starts a conflict fix.
 
 Each implementer brief also:
 
 - points to the **Seams** note in `docs/agents/implement.md`, which settles the seams `tdd` asks the user to confirm, since an implementer cannot reach the user;
-- points to the **Comparing against the base** and **A failing test outside the change** notes there, which settle a failing test with `kaizen ticket compare`, and to its **Review findings** note;
+- points to the **Comparing against the base** and **A failing test outside the change** notes there, which settle a failing test on the ticket and its base,
+  and to its **Review findings** note;
 - says to read repo files in its ticket worktree, as **The main checkout is not the integration base** above explains;
 - allows the `--dry-run` form of any `kaizen` command, which runs only queries, and any dry-run recipe the home overlay gives.
 
@@ -61,7 +60,7 @@ It prints every ticket with its blockers, integration and ticket worktree, then 
 
 ## Integrate a finished ticket (skill step 5)
 
-When an implementer reports done, first check any **flaky** or **pre-existing** verdict in its report: rerun each `kaizen ticket compare` command it quotes and confirm the same verdict.
+When an implementer reports done, first check any **flaky** or **pre-existing** verdict in its report: rerun each test command it quotes, on the ticket and on its base, and confirm the same verdict.
 `integrate` runs the check command, so a flaky test there refuses the merge.
 File each confirmed one as its own issue; a verdict that doesn't hold up goes back to the implementer as **caused**.
 Settle each finding the report marks **blocking** (one where following the spec drops an existing guarantee) before integrating: fix it in the ticket, or ask the user to change the spec.
@@ -94,7 +93,7 @@ Write the PR body with the `pr` skill to a file outside the project, then:
 kaizen spec ship <N> --title "<PR title>" --body-file <file>
 ```
 
-It adds the `Closes` lines and the home's PR footer, so the body file leaves both out.
+It adds the `Closes` lines, so the body file leaves them out.
 Hand the PR URL to the user.
 To change the PR's body later, edit the body file and rerun `kaizen spec ship` with the same `--title`: it updates the open PR and keeps the `Closes` lines.
 To wait for its CI, run `kaizen pr wait spec-<N>` from the project's root, as `docs/agents/implement.md` describes for a ticket's PR.

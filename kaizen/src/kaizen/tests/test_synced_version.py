@@ -115,23 +115,6 @@ def test_sync_prints_the_version_it_records(tmp_path, capsys):
     assert f"recorded synced version 1.3.0 in {MARKER}\n" in out
 
 
-def test_the_synced_doc_shows_the_homes_ci_step_with_the_recorded_version(tmp_path):
-    home = _synced(tmp_path, "4.5.6")
-
-    workflows = (home / "docs/agents/workflows.md").read_text()
-
-    step = "`uvx --refresh-package kaizen-kit --from kaizen-kit==4.5.6 kaizen home sync --check`"
-    assert step in workflows
-
-
-def test_the_synced_doc_names_the_upgrade_that_moves_a_pinned_install(tmp_path):
-    home = _synced(tmp_path, "4.5.6")
-
-    workflows = (home / "docs/agents/workflows.md").read_text()
-
-    assert "an older one refuses until `uv tool install kaizen-kit@latest` runs" in workflows
-
-
 def test_sync_refuses_to_record_a_running_version_that_is_not_x_y_z(tmp_path, capsys):
     home = _synced(tmp_path, "1.2.3")
     before = _marker(home)

@@ -437,7 +437,7 @@ def _steps(new: NewHome, version: Version) -> list[Step]:
         *[
             NewFile(new.root, relative, text)
             for relative, text in render(
-                fresh_home(new.root, new.github, new.path, version), version
+                fresh_home(new.root, new.github, new.path, version)
             ).items()
         ],
         NewFile(new.root, OVERLAY, starter_overlay()),

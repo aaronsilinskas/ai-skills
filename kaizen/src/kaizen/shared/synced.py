@@ -21,7 +21,6 @@ from kaizen.shared.home import (
 )
 from kaizen.shared.labels import DEFAULT_WORKFLOW_LABELS, Label
 from kaizen.shared.pre_commit import LOCAL_REPO
-from kaizen.shared.version import UPGRADE, Version
 
 OVERLAY = "docs/agents/home-overlay.md"
 """The **home overlay**, relative to the home root: the home's own notes beside its synced files,
@@ -50,18 +49,16 @@ SYNCED_FILES = (
 )
 
 SYNCED_LINE = (
-    f"_Synced file, rendered from `kaizen`'s templates: don't edit it here."
+    f"_Synced file, rendered from `kaizen`'s templates."
     f" This home's own rules go in its home overlay, `{OVERLAY}`; read it alongside this file._"
 )
 """The line every rendered synced file opens with. It names no home."""
 
 _FACTS: dict[str, Callable[[Home], str]] = {
-    "registry": lambda home: home.registry.relative_to(home.root).as_posix(),
     "workflow_labels": lambda _: _label_list(DEFAULT_WORKFLOW_LABELS),
     "hook_entries": lambda home: LOCAL_REPO,
 }
-"""What a template may name, beside ``synced_version`` and ``upgrade``: each fact, worked out
-from the home."""
+"""What a template may name: each fact, worked out from the home."""
 
 
 def _label_list(labels: tuple[Label, ...]) -> str:
@@ -74,11 +71,9 @@ def _label_list(labels: tuple[Label, ...]) -> str:
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 
-def render(home: Home, synced_version: Version) -> dict[str, str]:
-    """Every synced file's text for *home*, keyed by its path relative to the home root, as the
-    release *synced_version* renders it."""
+def render(home: Home) -> dict[str, str]:
+    """Every synced file's text for *home*, keyed by its path relative to the home root."""
     facts = {name: fact(home) for name, fact in _FACTS.items()}
-    facts |= {"synced_version": str(synced_version), "upgrade": UPGRADE}
     return {synced.path: _render(synced.template, facts) for synced in SYNCED_FILES}
 
 

@@ -67,7 +67,7 @@ def changes(home: Home, version: Version) -> list[Change]:
     *version*. Reads only; refuses, before anything is written, on a path that is not a file and
     on settings that can't take the managed settings."""
     found = []
-    for relative, synced in render(home, version).items():
+    for relative, synced in render(home).items():
         current = _current(home.root, relative)
         if current != synced.encode():
             found.append(Change(relative, _text(current), synced))
