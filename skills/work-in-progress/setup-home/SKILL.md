@@ -82,8 +82,15 @@ Tracker: <GitHub Issues | other>
 ```
 
 The tracker line comes first so the user can correct a wrong reading before any question.
+
+Each row's **State** is one value:
+
+- A part with items in more than one state, such as labels both missing and differing, takes the first of **missing**, **differs** and **finding** that it holds, and its Notes count each, such as "7 missing, 4 differ".
+- A part that is in step because there is nothing for it to hold, though its file is absent, says so in its Notes, so it doesn't read as the file holding it.
+  For example, **Folder access** with no `.claude/settings.json` and no project registered besides the home: "in step", with the Notes "`.claude/settings.json` is absent; no project to open yet".
+
 Send the filled summary as a message in a turn that asks no question: the turn holds no question tool call, and ends on a line saying the questions follow when the user replies.
-When no section or part is left to ask, go on to step 7 in the same turn instead.
+The one exception is a summary with nothing to ask, every row in step, skipped or a finding: it ends on a line saying there is nothing to ask, and the end report of step 7 follows in the same turn.
 
 Done when the summary has gone out in a turn of its own, with no question asked in it.
 
@@ -94,6 +101,7 @@ Begin only after the summary message has gone out, in an earlier turn.
 Take the sections in the order **Sections** lists them.
 Each question covers one section, or one part of a section whose parts are confirmed on their own, and carries that section's or part's full draft.
 Batch questions: one call to the question tool may hold up to four of them, in that order, each with its own preview.
+With more than four to ask, send each later batch only once the user has answered the batch before it.
 
 - Lead each question with the recommended answer, so the user can accept it in a word.
 - A section or part that is **in step** or **skipped** asks nothing: the summary reported it, so move on.
@@ -208,11 +216,18 @@ A set is a whole: check only its marker skill, and offer only the whole set's in
 
 First read the markers from the seed list, then look each one up in the skills this session lists, the list of available skills in your context: each marker found there is a present set.
 Then run this, with `seeds` set to the absolute path of this skill's `seeds/` folder and `listed` to the markers you found in that list, space-separated, such as `listed="setup-matt-pocock-skills to-idea"`; `listed` is empty only when the session lists none of them.
-It looks for the other markers in the skills folders, and prints one line per missing prerequisite:
+It looks for the other markers in the skills folders, and prints one line per missing prerequisite, in the order the report lists them, the skill sets first in the seed list's order:
 
 ```sh
 seeds=<this skill's seeds/ folder>
 listed="<markers the session lists>"
+sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do
+  case " $listed " in *" $m "*) continue ;; esac
+  for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
+    [ -d "$d/$m" ] && continue 2
+  done
+  echo "missing skill set: $set (no $m)"
+done
 block=
 for f in AGENTS.md CLAUDE.md; do
   [ -f "$f" ] && grep -q '^## Agent skills' "$f" && block=1
@@ -235,13 +250,6 @@ elif [ -z "$repo" ]; then
 elif [ -n "$auth" ]; then
   gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
 fi
-sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do
-  case " $listed " in *" $m "*) continue ;; esac
-  for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
-    [ -d "$d/$m" ] && continue 2
-  done
-  echo "missing skill set: $set (no $m)"
-done
 ```
 
 The script parses the remote URL and never prints it, since an HTTPS remote can carry a token; never print it yourself.
@@ -249,16 +257,24 @@ With `gh` signed out it skips `gh repo view`, so the one fix, `gh auth login`, g
 
 ### Report what is missing
 
-When anything is missing, list every missing prerequisite in one message, one row per distinct fix:
+When anything is missing, list every missing prerequisite in one message, one row per distinct fix, in the order the script printed them:
 
+- each missing skill set is its own row, with its name and its install from the seed list, a command in a code block the user can copy;
 - the output of `/setup-matt-pocock-skills` is one row, naming each missing file and the block;
 - `python3` missing is one row, with its install;
 - `gh` signed out is one row, `gh auth login`;
-- a missing or non-GitHub `origin` is one row, and `gh` unable to reach the repo another;
-- each missing skill set is its own row, with its name and its install from the seed list, a command in a code block the user can copy;
-- Matt Pocock's skills' row shows the project-scope install from the seed list, `npx skills@latest add mattpocock/skills`, in a code block, with the link to his install docs.
-  Read his README's **Installation** section at run time, for example with `gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw'`: when it gives a different project-scope command, show that one in its place, and when it can't be read, show the seed's command and link.
-  A plugin install lands at user scope, in every repo the user opens, so when his README recommends one, name it after the command only as the user-scope alternative.
+- a missing or non-GitHub `origin` is one row, and `gh` unable to reach the repo another.
+
+Matt Pocock's skills' row, first when his set is missing, shows the project-scope install from the seed list, `npx skills@latest add mattpocock/skills`, in a code block, with the link to his install docs.
+Read his README's **Installation** section at run time; this prints that section alone:
+
+```sh
+gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw' | awk '/^## Installation/ { p = 1; print; next } p && /^## / { exit } p'
+```
+
+When it gives a different project-scope command, show that one in its place, and when it can't be read, show the seed's command and link.
+A command that differs from the seed's only by a flag the README marks optional, such as `-a <agent>` with "omit -a to choose", is the same command: show the seed's.
+A plugin install lands at user scope, in every repo the user opens, so when his README recommends one, name it after the command only as the user-scope alternative.
 
 Close with an ask that names each missing set, such as "Install Matt Pocock's skills and the engineering skills, then run `/setup-matt-pocock-skills`".
 Then stop: run no section and write nothing, and tell the user to run this skill again once the fixes are in.
@@ -301,22 +317,32 @@ That is the format kaizen's registry parser reads, so a home this skill set up i
 **Read.**
 
 - `projects/README.md`, or its absence, and the page links in its `## Pages` list, the lines `- [<page name>](<page name>.md)`.
-- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, such as with `awk 'NR > 1 && /^---$/ { exit } { print }' <page>`.
-  Class it readable or not, and name what is wrong with an unreadable one.
+- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, and whether a closing `---` ends it.
+  This prints the lines up to the closing `---`, then `[closed]`, or the whole page, then `[unclosed]`, when no later line is `---`:
+
+  ```sh
+  awk 'NR > 1 && /^---$/ { closed = 1; exit } { print } END { print (closed ? "[closed]" : "[unclosed]") }' <page>
+  ```
+
+  Class it readable or not, and name what is wrong with an unreadable one: an `[unclosed]` page is unreadable, its frontmatter having no closing `---`.
 - For each readable page, `gh repo view <its github> --json nameWithOwner,visibility`, as above.
   The page **agrees** with GitHub when `nameWithOwner` equals its `github`, ignoring letter case as GitHub does, and its `public` matches the visibility.
 - The home's facts, as above.
 - The **home's page**: the readable page whose `path` names the root, once a leading `~` is expanded to `$HOME`.
   A new home has none.
 
-**Propose**, as one draft for the section:
+**Propose**, in two parts, each with its own summary row, proposed and confirmed on its own, so the user can take one without the other:
 
-- No `projects/README.md`: [seeds/registry-readme.md](seeds/registry-readme.md) as the README, with `<name>` replaced by the home's page name, shown in full.
-- No home's page, and `projects/<page name>.md` absent: [seeds/project-page.md](seeds/project-page.md) as that page, with `<path>`, `<github>`, `<public>` and `<name>` filled from the home's facts, shown in full.
-- A page with no link in the `## Pages` list, one this run proposes included: the link line, inserted among the links in name order, shown as a diff of the README.
-  With no `## Pages` heading, the diff appends a `## Pages` section holding the links at the README's end.
+- **Page**: with no home's page, and `projects/<page name>.md` absent, [seeds/project-page.md](seeds/project-page.md) as that page, with `<path>`, `<github>`, `<public>` and `<name>` filled from the home's facts, shown in full.
+  It is in step when a readable page names the root.
+- **README link**: every page's link in the README's `## Pages` list, the page the **Page** part proposes included.
+  - No `projects/README.md`: [seeds/registry-readme.md](seeds/registry-readme.md) as the README, with `<name>` replaced by the home's page name, shown in full; it already links the home's page.
+  - A page with no link in the `## Pages` list: the link line, inserted among the links in name order, shown as a diff of the README.
+    With no `## Pages` heading, the diff appends a `## Pages` section holding the links at the README's end.
 
-Each of these is a finding, with no write proposed, listed in the end report under **Left for you**:
+  It is in step when the README exists and every page has its link.
+
+Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a link with no page in **README link**'s and the rest in **Page**'s:
 
 - an unreadable page, naming what is wrong with it;
 - a readable page that doesn't agree with GitHub, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
@@ -324,17 +350,25 @@ Each of these is a finding, with no write proposed, listed in the end report und
 - a link in `## Pages` to a page that doesn't exist.
 
 An existing page is never rewritten, whatever its state: the page is the user's once written.
-The section is **in step** when the README exists, a readable page names the root, every page agrees with GitHub, and every page has its link.
+The section is in step when both parts are and it has no finding.
 
-**Write.** After confirmation, `mkdir -p projects`, then write the README, then the page, each only while the file is still absent, as step 6 says: an existing page is never rewritten.
-Set `page_path` with its `~` quoted, as `page_path="~/<rest>"`, so the shell keeps the `~`; zsh ties a variable called `path` to `PATH`, hence the longer name:
+**Write.** After confirmation, `mkdir -p projects`, then write each confirmed part, the page first, each only while the file is still absent, as step 6 says: an existing page is never rewritten.
+Set `page_path` with its `~` quoted, as `page_path="~/<rest>"`, so the shell keeps the `~`; zsh ties a variable called `path` to `PATH`, hence the longer name.
+The page:
 
 ```sh
-sed -e "s|<name>|$name|g" "$seeds/registry-readme.md" > projects/README.md
 sed -e "s|<path>|$page_path|g" -e "s|<github>|$github|g" -e "s|<public>|$public|g" -e "s|<name>|$name|g" "$seeds/project-page.md" > "projects/$name.md"
 ```
 
-Then add each missing link to the README in place with this script, one run per page name; it inserts `- [<page name>](<page name>.md)` among the `## Pages` links in name order, ignoring letter case, or appends a `## Pages` section holding it when the README has none, and prints what it did:
+The README link part links only pages that exist once the **Page** part is written or declined, so a declined page gets no link.
+Write an absent README from its seed, the first command when the home's page exists and the second, which drops the seed's link line, when it doesn't:
+
+```sh
+sed -e "s|<name>|$name|g" "$seeds/registry-readme.md" > projects/README.md
+sed -e '/^- \[<name>\]/d' "$seeds/registry-readme.md" > projects/README.md
+```
+
+Then add each other missing link to the README in place with this script, one run per page name; it inserts `- [<page name>](<page name>.md)` among the `## Pages` links in name order, ignoring letter case, or appends a `## Pages` section holding it when the README has none, and prints what it did:
 
 ```sh
 sh "<this skill's folder>/scripts/registry-link.sh" <page name>
@@ -426,6 +460,7 @@ Done when `.gitignore` holds a line that ignores `.claude/worktrees`, or the use
 
 The home's repo holds every workflow label, as its seed has it, and `docs/agents/workflow-labels.md` lists them with the role each marks.
 The label set is [seeds/workflow-labels.json](seeds/workflow-labels.json): the triage roles, `idea`, `spec` and the `wayfinder:*` labels, each with its colour and description.
+`wontfix` is in it with GitHub's default colour and description, so a repo created without GitHub's default labels gets it too.
 The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
 
 **Tracker gate.** The section runs only when the tracker is **GitHub Issues**.
@@ -433,8 +468,8 @@ On any other tracker it is **skipped**: it reads no label, runs no `gh label` co
 
 Two parts, each proposed and confirmed on its own: the **labels** and the **doc**.
 
-**Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the four triage-role labels in the seed (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`) take the home's names when `docs/agents/triage-labels.md` exists.
-In its table, the row whose first column holds the role's default name in backticks gives the home's name in its second column, `Label in our tracker`.
+**Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the five triage-role labels in the seed (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) take the home's names when `docs/agents/triage-labels.md` exists.
+In its table, the row whose first column holds the role's default name in backticks gives the home's name in its second column, `Label in our tracker`: the cell's text with its backticks and surrounding spaces stripped, so `` `triage` `` is the name `triage`.
 A role with no row, or no `triage-labels.md`, keeps the seed's name.
 Colours and descriptions always come from the seed, and the other labels keep their seed names.
 The **label set** below is the seed with these names applied.
@@ -543,7 +578,7 @@ sh "<this skill's folder>/scripts/home-rules.sh" --check <AGENTS.md or CLAUDE.md
 - `differs`: propose the seed in its place, and show the diff of that section alone.
   A user who wants their changes kept moves them to a section of their own, which this skill leaves alone.
 
-**Write.** The seed has no placeholders: its `<path>` and `<owner>/<repo>` are part of the rules, so it is spliced in as it is, never retyped.
+**Write.** The seed has no placeholders, so it is spliced in as it is, never retyped.
 Every other line of the file stays as it is, the trailing blank lines of a replaced section included.
 This script adds an absent section, or replaces a differing one, and prints which it did; pass it the chosen file:
 
@@ -630,9 +665,11 @@ An empty `owner/repo`, or a `gh repo view` that fails, is the fourth refusal.
 - **Registered**: the project's page exists, the README links it, and `permissions.additionalDirectories` names its folder.
   A registered project is **in step**: say so, and write nothing.
 - No project's page, and `projects/<page name>.md` exists naming another path: a **taken page name**, a finding with no write, as **Project registry** lists it; the run writes nothing for this project.
-- Otherwise each part missing is proposed: the page from [seeds/project-page.md](seeds/project-page.md), its link line, and its folder's entry appended to `permissions.additionalDirectories`, or the settings file's shape as a finding.
+- Otherwise each part missing is proposed, each in its own question: the **Page** from [seeds/project-page.md](seeds/project-page.md), its **README link** line, and its folder's entry appended to `permissions.additionalDirectories` for **Folder access**, or the settings file's shape as a finding.
+  As in a full run, the link is written only when the page exists or its part was confirmed.
 
-The **summary**'s first line names the project's `github` and `path` in place of the tracker, and its table has one row per part.
+The **summary**'s first line, in place of the tracker line, is `Project: <github> at <path>`, with the project's `github` and its `path` as its page writes it, such as `Project: acme/widgets at ~/<folder>`.
+Its table has one row per part: Project registry's **Page** and **README link**, and Settings' **Folder access**.
 The project's page agreeing with GitHub, and every other page and settings entry, are the full run's to audit: the summary leaves them out, and this mode proposes no change to them.
 
 **The project's repo is read only.** This mode runs only `git -C <folder>` reads and `gh repo view` against it: it writes no file there and creates no label, since a project's own setup belongs to that project.
@@ -661,21 +698,30 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   git status --porcelain --untracked-files=all -- projects .claude/settings.json .gitignore AGENTS.md CLAUDE.md docs/agents
   ```
 
-  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with the commands in a code block the user can copy, naming every file that command lists in place of a placeholder.
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR, naming every file that command lists in place of a placeholder.
   When it lists files of `/setup-matt-pocock-skills`, such as an untracked `docs/agents/issue-tracker.md`, the block stages them too: say so, and say why, which is that they belong to the home, since every session started in it reads them.
+  In **Add-project mode** the block stages every pending setup file too, not only the project's page, the README and the settings file: say so, and say why, which is that the home's setup is committed as one change, and a setup file left out stays pending and comes back in the next run's commit block.
   For example, after a first run that wrote the registry and the labels doc, in a home where that skill's docs are untracked too:
 
   ```sh
   git switch -c setup-home
   git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md docs/agents/issue-tracker.md docs/agents/domain.md
   git commit -m "Set up the home"
+  git push -u origin HEAD
+  gh pr create --fill
   ```
 
-  Then push the branch and open the PR, such as with `gh pr create --fill`.
   On a branch other than the default one, leave out the `git switch`.
-- **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
+- **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked, say what each choice means and leave it to the user.
+  This lists each untracked one, a folder on one line rather than file by file:
+
+  ```sh
+  git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json
+  ```
+
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
+    When this skill is installed in the home's `.claude/skills/`, ignoring that folder keeps this skill's own copy out of the home too, so each clone installs it before running `/setup-home`.
 - **Restart**: when the run changed `.claude/settings.json`, tell the user that the new folder access and deny rule apply from the next session started in the home, since a session reads its settings once, at its start.
 
 Done when the report holds every write, every in-step section or part, every leftover and every skill problem of this run, and its commands name real files.

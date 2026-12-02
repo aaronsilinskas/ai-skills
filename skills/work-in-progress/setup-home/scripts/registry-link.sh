@@ -54,7 +54,8 @@ awk -v link="$link" -v name="$name" '
   function flush_blanks() { for (; blanks > 0; blanks--) print "" }
   function insert_at_end(next_heading) {
     if (last_link) { print link; flush_blanks(); return }
-    print ""; print link
+    print ""; if (blanks) blanks--
+    print link
     if (blanks) flush_blanks(); else if (next_heading) print ""
   }
   in_pages && /^## / { if (!done) { insert_at_end(1); done = 1 } else flush_blanks(); in_pages = 0 }
