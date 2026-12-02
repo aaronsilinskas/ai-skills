@@ -109,6 +109,8 @@ With more than four to ask, send each later batch only once the user has answere
   The user confirms only what they have read, so a one-line description of a file or a command is a summary, not a draft.
   When the question tool gives an option a preview, put the draft there: Claude Code's `AskUserQuestion` shows an option's `preview` as monospace Markdown, so the recommended option's preview holds the draft.
   Otherwise send the draft in a message just before the question.
+- Build a draft that is a whole file, such as one written from a seed, in a file of its own from `mktemp`, such as `draft=$(mktemp)`, never in the home: show that file's content for a new file, or `diff -u <file> "$draft"` for an existing one.
+  A script's `--print` writes its draft to stdout, so its diff needs no draft file.
 
 Done when every section or part not in step has been asked with its full draft.
 
@@ -127,8 +129,8 @@ Every write goes through the command or script its section names, never a tool o
 
 Just before each write, test the file again by its content, not only its presence, so a write the home already holds is skipped:
 
-- a file written whole from a seed: build the confirmed draft in a temporary file, from the seed as below, and compare with `cmp -s <draft> <file>`; equal means held;
-- an edit made by a script: its section's read, run again, which prints nothing for a held settings entry, `linked` for a held README link, and `in step` for a held `## Home` section.
+- a file written whole from a seed: build the confirmed draft in a `mktemp` file, from the seed as below, and compare with `cmp -s "$draft" <file>`; equal means held;
+- an edit made by a script: its section's read, run again, which prints `ok` for held settings entries, `linked` for a held README link, and `in step` for a held `.gitignore` line, `## Home` section or CLAUDE.md import.
 
 A file the read found absent that now exists with other content, such as a half-finished earlier write, is neither skipped nor overwritten: leave it, and list it under **Left for you**.
 
@@ -158,7 +160,7 @@ Run each script below from the root.
 A home stands apart from every other: homes never reference each other.
 Refuse a repo inside another home, one where a folder above the root holds both a `projects/` folder and an `AGENTS.md` or `CLAUDE.md` with a `## Home` section.
 The repo's own main checkout is no other home, so a linked worktree inside it, such as one under `.claude/worktrees/`, passes.
-This prints a refusal only, never the other home's path:
+This prints a refusal, never the other home's path, or `ok`:
 
 ```sh
 main=$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)
@@ -172,7 +174,7 @@ while [ "$d" != / ] && [ -z "$found" ]; do
   fi
   d=$(dirname "$d")
 done
-[ -z "$found" ] || echo "refused: this repo sits inside another home"
+if [ -n "$found" ]; then echo "refused: this repo sits inside another home"; else echo ok; fi
 ```
 
 On a refusal, tell the user this repo sits inside another home, naming neither that home nor its path, and that the fix is to make the home in a repo outside every home.
@@ -216,11 +218,12 @@ A set is a whole: check only its marker skill, and offer only the whole set's in
 
 First read the markers from the seed list, then look each one up in the skills this session lists, the list of available skills in your context: each marker found there is a present set.
 Then run this, with `seeds` set to the absolute path of this skill's `seeds/` folder and `listed` to the markers you found in that list, space-separated, such as `listed="setup-matt-pocock-skills to-idea"`; `listed` is empty only when the session lists none of them.
-It looks for the other markers in the skills folders, and prints one line per missing prerequisite, in the order the report lists them, the skill sets first in the seed list's order:
+It looks for the other markers in the skills folders, and prints one line per missing prerequisite, in the order the report lists them, the skill sets first in the seed list's order, or `ok` when nothing is missing:
 
 ```sh
 seeds=<this skill's seeds/ folder>
 listed="<markers the session lists>"
+{
 sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do
   case " $listed " in *" $m "*) continue ;; esac
   for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
@@ -250,6 +253,7 @@ elif [ -z "$repo" ]; then
 elif [ -n "$auth" ]; then
   gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
 fi
+} | awk '{ print } END { if (NR == 0) print "ok" }'
 ```
 
 The script parses the remote URL and never prints it, since an HTTPS remote can carry a token; never print it yourself.
@@ -265,7 +269,8 @@ When anything is missing, list every missing prerequisite in one message, one ro
 - `gh` signed out is one row, `gh auth login`;
 - a missing or non-GitHub `origin` is one row, and `gh` unable to reach the repo another.
 
-Matt Pocock's skills' row, first when his set is missing, shows the project-scope install from the seed list, `npx skills@latest add mattpocock/skills`, in a code block, with the link to his install docs.
+Matt Pocock's skills' row, first when his set is missing, shows the project-scope install from the seed list, `npx skills@latest add mattpocock/skills --skill '*'`, in a code block, with the link to his install docs.
+Its `--skill '*'` takes every skill in the set, with no picker, so the marker skill comes with them.
 Read his README's **Installation** section at run time; this prints that section alone:
 
 ```sh
@@ -273,7 +278,7 @@ gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw' | 
 ```
 
 When it gives a different project-scope command, show that one in its place, and when it can't be read, show the seed's command and link.
-A command that differs from the seed's only by a flag the README marks optional, such as `-a <agent>` with "omit -a to choose", is the same command: show the seed's.
+A command that differs from the seed's only by flags is the same command, so show the seed's: a flag the README marks optional, such as `-a <agent>` with "omit -a to choose", or the seed's `--skill '*'`, which only skips the picker the README's command opens.
 A plugin install lands at user scope, in every repo the user opens, so when his README recommends one, name it after the command only as the user-scope alternative.
 
 Close with an ask that names each missing set, such as "Install Matt Pocock's skills and the engineering skills, then run `/setup-matt-pocock-skills`".
@@ -398,6 +403,7 @@ sh "<this skill's folder>/scripts/settings.sh" shape
 ```
 
 `shape` prints `absent`, `ok`, or `finding:` and what is wrong; on a finding, every other command of the script prints the same line, exits 3 and writes nothing.
+A read prints a line per entry that is missing or extra, or the one line `ok` when its part is in step.
 Each part below names its read and its edit.
 An edit run with `--print` before its command writes the edited file to stdout and leaves the file alone, so the proposal's diff is that output against the file, such as `sh "<this skill's folder>/scripts/settings.sh" --print add-deny <entry> | diff -u .claude/settings.json -`; with the file absent, the output is the new file's content.
 An edit keeps the file's own indent, and prints one line per value: what it added or removed, or that the file already held it.
@@ -416,10 +422,10 @@ sh "<this skill's folder>/scripts/settings.sh" dirs "<path>" ...
 ```
 
 - `missing: <folder>`, a registered folder no entry names: propose appending it, written as its page's `path` is, from `~` when it is under `$HOME`.
-- An entry naming a registered folder in another form, such as absolute for a `~` path: it matches, prints nothing, and stays as it is.
+- An entry naming a registered folder in another form, such as absolute for a `~` path: it matches, gets no line, and stays as it is.
 - `extra: <entry>`, an entry naming no registered folder, the home's root included: propose removing it, one line each, as its own option, since the user may have added it on purpose and keep it.
 
-The part is **in step** when the read prints nothing.
+The part is **in step** when the read prints `ok`.
 The edits, one value per folder or entry the user confirmed:
 
 ```sh
@@ -436,7 +442,7 @@ Done when the list holds every registered folder and nothing else, or the user d
 Every worktree of a repo shares one stash, so a bare `git stash pop` in one session can take another session's work.
 The rule is two entries in `permissions.deny`: `"Bash(git stash*)"` and `"Bash(git -C * stash*)"`.
 
-The part is in step when `deny` holds both, each as that exact string, so this read prints nothing; it prints `missing: <entry>` for each one absent:
+The part is in step when `deny` holds both, each as that exact string, so this read prints `ok`; it prints `missing: <entry>` for each one absent:
 
 ```sh
 sh "<this skill's folder>/scripts/settings.sh" deny 'Bash(git stash*)' 'Bash(git -C * stash*)'
@@ -453,6 +459,14 @@ Agent worktrees live in `.claude/worktrees/`, and ignoring that folder keeps the
 
 `.gitignore` ignores it when a line, its leading and trailing `/` and whitespace stripped, is `.claude/worktrees`; then this section is in step and proposes nothing.
 Otherwise propose appending `.claude/worktrees/` on its own line, after a newline if the file lacks a final one, or creating `.gitignore` with that one line, and show the diff or the new file.
+
+One script reads, previews and writes it, run from the root.
+`--check` prints `in step` or `missing`; `--print` writes the file as the write would leave it to stdout, so the proposal's diff is `sh "<this skill's folder>/scripts/gitignore.sh" --print | diff -u .gitignore -`, and with the file absent the output is the new file.
+After confirmation, the write appends the line or creates the file, and prints what it did:
+
+```sh
+sh "<this skill's folder>/scripts/gitignore.sh"
+```
 
 Done when `.gitignore` holds a line that ignores `.claude/worktrees`, or the user declined the section.
 
@@ -566,6 +580,12 @@ This prints the section's state, `absent`, `in step` or `differs`, from that com
 sh "<this skill's folder>/scripts/home-rules.sh" --check <AGENTS.md or CLAUDE.md>
 ```
 
+The proposal's diff, for `absent` and `differs` alike, is what the write would do, which `--print` writes to stdout and leaves the file alone:
+
+```sh
+sh "<this skill's folder>/scripts/home-rules.sh" --print <AGENTS.md or CLAUDE.md> | diff -u <AGENTS.md or CLAUDE.md> -
+```
+
 - `absent`: propose the seed as a new section just before the `## Agent skills` line, with one blank line after it, and show the diff.
   When the file has no `## Agent skills` line, propose it at the file's end, after one blank line.
 - `in step`: equal to the seed, so nothing is proposed.
@@ -593,16 +613,13 @@ Otherwise propose it, asked like every part and written only on a yes:
 - `AGENTS.md` and no `CLAUDE.md`: create `CLAUDE.md` holding the one line `@AGENTS.md`, shown as the new file.
 - Both, with no import in `CLAUDE.md`: add `@AGENTS.md` as `CLAUDE.md`'s first line, then one blank line, above its content, shown as the diff.
 
-**Write.** After confirmation, check the state again, then create the file with:
+One script reads, previews and writes the import, run from the root.
+`--check` prints `in step` or `missing`; `--print` writes `CLAUDE.md` as the write would leave it to stdout, so the proposal's diff is `sh "<this skill's folder>/scripts/claude-import.sh" --print | diff -u CLAUDE.md -`, and with `CLAUDE.md` absent the output is the new file.
+
+**Write.** After confirmation, the script creates the file or adds the line, and prints what it did:
 
 ```sh
-printf '@AGENTS.md\n' > CLAUDE.md
-```
-
-or add the line with:
-
-```sh
-{ printf '@AGENTS.md\n\n'; cat CLAUDE.md; } > CLAUDE.md.tmp && mv CLAUDE.md.tmp CLAUDE.md
+sh "<this skill's folder>/scripts/claude-import.sh"
 ```
 
 Either write leaves the import in place, so a rerun finds the part in step.
@@ -661,6 +678,8 @@ An empty `owner/repo`, or a `gh repo view` that fails, is the fourth refusal.
 - No project's page, and `projects/<page name>.md` exists naming another path: a **taken page name**, a finding with no write, as **Project registry** lists it; the run writes nothing for this project.
 - Otherwise each part missing is proposed, each in its own question: the **Page** from [seeds/project-page.md](seeds/project-page.md), its **README link** line, and its folder's entry appended to `permissions.additionalDirectories` for **Folder access**, or the settings file's shape as a finding.
   As in a full run, the link is written only when the page exists or its part was confirmed.
+- **Folder access** reads only this project's folder: pass `settings.sh dirs` the one `path` its page writes, and ignore every `extra:` line, which names another project's entry, the full run's to audit.
+  The folder is held when the read prints no `missing:` line.
 
 The **summary**'s first line, in place of the tracker line, is `Project: <github> at <path>`, with the project's `github` and its `path` as its page writes it, such as `Project: acme/widgets at ~/<folder>`.
 Its table has one row per part: Project registry's **Page** and **README link**, and Settings' **Folder access**.
@@ -706,6 +725,7 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   ```
 
   On a branch other than the default one, leave out the `git switch`.
+  In **Add-project mode**, the branch and message name the project, such as `git switch -c register-<page name>` and `git commit -m "Register <page name>"`.
 - **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked, say what each choice means and leave it to the user.
   This lists each untracked one, a folder on one line rather than file by file:
 
