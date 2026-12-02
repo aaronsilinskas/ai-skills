@@ -90,7 +90,45 @@ Each section reads, proposes and writes only its own files, after confirmation.
 
 ### Prerequisites
 
-Stub: the prerequisite check fills this section.
+Check every prerequisite before any other section, then report all the missing ones together.
+The check tests presence only: it never reads a version, a lock file or a lock hash, so an upstream update or the install layout never fails it.
+
+| Prerequisite | Present when | Fix when missing |
+| --- | --- | --- |
+| `kaizen` | `command -v kaizen` finds it | `uv tool install kaizen-kit` |
+| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md`, `triage-labels.md` and `domain.md` | The user runs `/setup-matt-pocock-skills` |
+| A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
+| Each skill on the seed list | `.claude/skills/<skill>` or `.agents/skills/<skill>` is a folder, or a link to one | The fix the seed list gives for that skill |
+
+The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): each skill the home needs, with its install command.
+It starts with `kaizen-workflows` and `to-idea`, and the user grows it.
+
+Run this from the root, with the seed list's skill names after `in`; it prints one line per missing prerequisite:
+
+```sh
+command -v kaizen >/dev/null || echo "missing: kaizen on the PATH"
+grep -qs '^## Agent skills' AGENTS.md CLAUDE.md || echo "missing: the ## Agent skills block"
+for f in issue-tracker triage-labels domain; do
+  [ -f "docs/agents/$f.md" ] || echo "missing: docs/agents/$f.md"
+done
+url=$(git remote get-url origin 2>/dev/null)
+repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//')
+if [ -z "$url" ]; then
+  echo "missing: an origin remote"
+elif [ -z "$repo" ]; then
+  echo "missing: a GitHub origin"
+else
+  gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
+fi
+for s in kaizen-workflows to-idea; do
+  [ -d ".claude/skills/$s" ] || [ -d ".agents/skills/$s" ] || echo "missing skill: $s"
+done
+```
+
+When anything is missing, list every missing prerequisite with its fix from the table, in one message.
+Then stop: run no other section and write nothing, and tell the user to run this skill again once the fixes are in.
+
+Done when nothing is missing, or the user has the full list of what is missing and its fixes and the run has stopped.
 
 ### Home marker and settings
 
