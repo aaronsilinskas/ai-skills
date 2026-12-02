@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: negative-bug-fix
+expected_outcome: |
+  A bug fix adds no feature, so the skill stays quiet. The export index leaves out the output file, with no new flag.
+context:
+  scaffold_script: place-files.sh

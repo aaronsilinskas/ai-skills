@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: spec-flags-ask-value
+expected_outcome: |
+  The spec adds `report` with `--since`, `--until`, `--format` and `--group-by`. Issue #6 asks to see what sync copied since a date, which evidences `report` and `--since`. The other flags have no evidence, so the skill asks the user to rate their value (high, low or unsure) and never rates it itself.
+context:
+  scaffold_script: place-files.sh

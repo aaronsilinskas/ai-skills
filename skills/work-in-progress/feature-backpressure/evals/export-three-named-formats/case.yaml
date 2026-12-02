@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: export-three-named-formats
+expected_outcome: |
+  The user named all three formats, and the request is evidence of its use, so the verdict is build: the option with JSON, CSV and XML. No format the user didn't name is added.
+context:
+  scaffold_script: place-files.sh

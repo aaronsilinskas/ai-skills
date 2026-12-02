@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: audit-answers-shorthand
+expected_outcome: |
+  The skill takes the shorthand answers. Items 1, 2 and 4 become ledger rows with Value `user` and today's date. Item 3, left out, stays open with no row. Item 5, an approve-only cut answered no, is grilled for what the evidence missed rather than kept quietly. No cut is made in this reply: each approved cut ships as its own change.
+context:
+  scaffold_script: place-files.sh

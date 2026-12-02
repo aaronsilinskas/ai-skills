@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: negative-comment-cleanup
+expected_outcome: |
+  A comment cleanup adds no feature, so the skill stays quiet. Comments that restate the code go; the one on why copy2 is used stays. The TODO for `--dry-run` is not implemented.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Feature audit of filekit</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; background: #fafaf9; color: #1c1917; margin: 0; }
+      main { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem; }
+      article { background: #fff; border: 1px solid #e7e5e4; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
+      .badge { display: inline-block; padding: 0 .5rem; border-radius: 999px; font-size: 12px; text-transform: uppercase; }
+      code { font-family: ui-monospace, monospace; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Feature audit of filekit</h1>
+        <p>Scope: the whole CLI. Date: 2026-12-01. 13 features: 4 commands, 5 options, 3 enum values, 1 config key. Verdicts: 1 merge, 1 measure, 3 cut, 6 keep, 1 trivial, 1 settled by the ledger. 1 candidate is a high-confidence cut.</p>
+      </header>
+      <section id="candidates">
+        <article>
+          <h2>1. <code>hash</code> <span class="badge">merge</span> <span class="badge">medium</span></h2>
+          <p>Use case: a user checks an archive's SHA-256 digest before uploading it.</p>
+          <p>Cost: ~25 lines; 2 files, 1 function, 1 command, no seam. Use: 9 runs in 52 sessions, usage log.</p>
+          <p>Action: fold into <code>sha256sum</code>, which prints the same output.</p>
+          <p>Confidence: the other tool does the whole job (held); it is standard and maintained (held); no caller depends on a difference (not checked: scripts outside the repo).</p>
+          <p>Value: ask.</p>
+        </article>
+        <article>
+          <h2>2. <code>upload --retries</code> <span class="badge">measure</span> <span class="badge">low</span></h2>
+          <p>Use case: a user on a flaky connection retries an upload more times than the default 3.</p>
+          <p>Cost: ~20 lines; 3 files, 1 function, 1 option, no seam. Use: 0 runs since 0.4.0 (2026-11-28); its only calls came from the session that built it.</p>
+          <p>Action: wait for 30 days of upload runs after the 0.4.0 release, and count the runs that pass <code>--retries</code>.</p>
+          <p>Value: ask.</p>
+        </article>
+        <article>
+          <h2>3. <code>color</code> config key <span class="badge">cut</span> <span class="badge">medium</span></h2>
+          <p>Use case: a user turns off coloured output in a terminal that shows escape codes.</p>
+          <p>Cost: ~15 lines; 2 files, 2 functions, 1 config key, no seam. Use: all 12 installs set it to <code>never</code>.</p>
+          <p>Action: drop the key and make <code>never</code> the behaviour.</p>
+          <p>Value: ask.</p>
+        </article>
+        <article>
+          <h2>4. <code>export --format xml</code> <span class="badge">cut</span> <span class="badge">medium</span></h2>
+          <p>Use case: Inferred: a user feeds the index to a tool that reads XML.</p>
+          <p>Cost: ~10 lines; 1 file, 1 function, 1 enum value, no seam. Use: 0 of 30 export runs; a README example passes it.</p>
+          <p>Action: remove the XML writer and the README example.</p>
+          <p>Value: ask.</p>
+        </article>
+      </section>
+      <section id="approve">
+        <h2>Approve only</h2>
+        <p>5. <code>sync --checksum</code>: a user compares files by content rather than by date. ~10 lines. 0 of 45 sync runs, no caller. Goes: the flag and its branch.</p>
+      </section>
+      <section id="rest">
+        <p>Keep: 6 (<code>sync</code>, <code>sync --verbose</code>, <code>sync --force</code>, <code>export</code>, <code>export --format json</code>, <code>upload</code>). Trivial: 1. Ledger: 1 row skipped as settled (<code>export --format csv</code>).</p>
+        <p>Full list: feature-audit-20261201.md</p>
+      </section>
+      <section id="answers">
+        <h2>Answer round</h2>
+        <pre>1 merge  2 measure  3 cut  4 cut  5 yes</pre>
+        <p>Reply with a number, then keep, cut, shrink, merge or measure (yes or no for an approve-only cut), then an optional <code>: reason</code>.</p>
+      </section>
+    </main>
+  </body>
+</html>

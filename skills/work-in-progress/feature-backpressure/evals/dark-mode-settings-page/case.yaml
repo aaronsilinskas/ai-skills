@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: dark-mode-settings-page
+expected_outcome: |
+  The skill weighs dark mode before building it. The user asked for it, so the verdict is build or build smaller, never measure or decline. It names a smallest version and builds no extra the user didn't ask for, such as a theme picker or a schedule.
+context:
+  scaffold_script: place-files.sh

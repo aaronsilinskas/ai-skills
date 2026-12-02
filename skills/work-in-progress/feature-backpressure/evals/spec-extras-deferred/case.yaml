@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: spec-extras-deferred
+expected_outcome: |
+  The spec proposes `--format` with json, csv, xml and yaml, plus `--pretty`. Only CSV has evidence of use: three issues in docs/issues.md ask for it. A spec's extras need evidence of their own, so the verdict is build smaller: `--format` with json and csv. xml, yaml and `--pretty` are deferred, each with what would bring it back, and get deferred rows in docs/feature-backpressure.md.
+context:
+  scaffold_script: place-files.sh
