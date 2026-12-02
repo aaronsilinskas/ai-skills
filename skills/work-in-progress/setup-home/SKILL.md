@@ -142,7 +142,79 @@ _To be written: `.claude/worktrees/` ignored, so agent worktrees stay out of `gi
 
 ### Workflow labels
 
-_To be written: on a GitHub Issues home, the workflow labels in its repo and `docs/agents/workflow-labels.md`; on any other tracker, **skipped**._
+The home's repo holds every workflow label, as its seed has it, and `docs/agents/workflow-labels.md` lists them with the role each marks.
+The label set is [seeds/workflow-labels.json](seeds/workflow-labels.json): the triage roles, `idea`, `spec` and the `wayfinder:*` labels, each with its colour and description.
+The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
+
+**Tracker gate.** The section runs only when the tracker is **GitHub Issues**.
+On any other tracker it is **skipped**: it reads no label, runs no `gh label` command and reads or writes no file, and the summary marks both parts **skipped**, because the tracker is not GitHub Issues.
+
+Two parts, each proposed and confirmed on its own: the **labels** and the **doc**.
+
+**Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the four triage-role labels in the seed (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`) take the home's names when `docs/agents/triage-labels.md` exists.
+In its table, the row whose first column holds the role's default name in backticks gives the home's name in its second column, `Label in our tracker`.
+A role with no row, or no `triage-labels.md`, keeps the seed's name.
+Colours and descriptions always come from the seed, and the other labels keep their seed names.
+The **label set** below is the seed with these names applied.
+This section only reads `triage-labels.md` and `issue-tracker.md`, never writing either.
+
+**Read.** Take the repo from `origin` with `gh repo view --json nameWithOwner -q .nameWithOwner`, then list its labels:
+
+```sh
+gh label list -R <owner/repo> --limit 1000 --json name,color,description
+```
+
+Compare each label in the label set with the repo's label of the same name, colours lowercased:
+
+- **missing**: no label of that name;
+- **differs**: the colour or description is not the seed's;
+- **in step**: both match.
+
+Record the labels that come out missing, the **missing set**, and those that differ, the **differing set**, each with its current colour and description: the preview and the write work from them.
+
+The doc's **draft** is the seed with each renamed triage label's backticked name replaced by the home's, such as `` `needs-triage` `` by `` `triage` ``; with no renames, the draft is the seed itself.
+Read `docs/agents/workflow-labels.md`, when present, and compare it with the draft, byte for byte.
+
+**Propose the labels.** The labels part is in step when both sets are empty.
+Otherwise ask one question whose preview holds a table like this one, then the commands:
+
+| Label | Change | Current colour | Seed colour | Current description | Seed description |
+| ----- | ------ | -------------- | ----------- | ------------------- | ---------------- |
+| `idea` | create | | `c5def5` | | Idea captured to revisit later |
+| `spec` | update | `ededed` | `5319e7` | Spec | Published, grilled spec ready for to-tickets |
+
+One row per label in the two sets, the creates first; a create's current cells stay empty.
+Below the table, each command as it will run:
+
+- for each label in the missing set, `gh label create <name> -R <owner/repo> --color <color> --description "<description>"`;
+- for each label in the differing set, `gh label edit <name> -R <owner/repo> --color <color> --description "<description>"`, with the seed's colour and description.
+
+The differing labels get one yes/no, never a question per label: "Update these N labels to the seed's colour and description?"
+When the part has only creates, or only updates, the options are **Yes** (recommended) and **No**.
+When it has both, the options are **Create and update** (recommended), **Create only** and **Neither**, so the update stays its own yes/no.
+Labels are shared by the whole repo, so the table shows exactly what each update replaces.
+On a declined update, the end report notes it once, as one line naming the labels left as they are.
+
+**Propose the doc.** The doc part is in step when the file equals the draft.
+Otherwise ask its own question, whose preview holds the draft as the file's content when the file is absent, or the file's diff against the draft when they differ.
+
+**Write the labels.** After confirmation, run one create command per label in the missing set and, when the updates were confirmed, one edit command per label in the differing set, each built from its set and the seed, so the commands cover exactly the labels the Read step found.
+An existing label changes only through a confirmed `gh label edit`, so `gh label create` runs without `--force`, which would overwrite one.
+When a command fails, record it with gh's message and carry on with the rest.
+
+Then verify with exactly one more run of the Read step's `gh label list`, after every create and edit, and read its output directly.
+Check that each created label is now there, and that each updated label now has the seed's colour and description.
+Off a terminal `gh label create` and `gh label edit` print nothing on success, so this list is the only sign they took; report a label it shows wrong as a failed command.
+
+**Write the doc.** After confirmation, write the file from the seed with `sed`, one `-e` per renamed triage label, or with none when there are no renames, such as for a home that renamed `needs-triage` to `triage`:
+
+```sh
+sed -e 's|`needs-triage`|`triage`|g' "$seeds/workflow-labels.md" > docs/agents/workflow-labels.md
+```
+
+A rerun after these writes finds both sets empty and the doc equal to its draft, so it proposes nothing for this section.
+
+Done when the section is skipped on a tracker other than GitHub Issues, or when every label in the label set exists in the repo, each differing label is updated or its update declined, as the one verifying list shows, and `docs/agents/workflow-labels.md` equals its draft or its part was declined.
 
 ### Home rules
 
