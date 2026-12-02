@@ -39,7 +39,7 @@ When none of them settles the use, the use is unknown: say so, and name the evid
 
 ## Proposal Mode
 
-Run it before building a feature that a spec proposes or a request asks for. A feature you add on the way while implementing something else is not weighed here: name it in your handback with its cost and use, so the user can weigh it there.
+Run it before building a feature that a spec proposes or a request asks for. When the request points at a spec, issue or design document you can't find, ask for it before building anything, since a guess at a missing spec wastes the whole build. A feature you add on the way while implementing something else is not weighed here: name it in your handback with its cost and use, so the user can weigh it there.
 
 1. Read the ledger. A feature, or a near match, with a **decline** or **deferred** row stays at that verdict until the row's revisit condition comes up: cite the row and stop.
 2. Split the proposal into its parts, one per command, option, config key or enum value, each under its parent, and name each part's cost.
