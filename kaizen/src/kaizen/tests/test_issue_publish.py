@@ -119,7 +119,7 @@ def test_a_label_the_repo_lacks_is_refused_before_the_create(kaizen, tmp_path, c
     assert not shell.ran("issue", "create")
 
 
-def test_a_marker_setting_workflow_labels_publishes_as_before(tmp_path, capsys):
+def test_a_marker_setting_workflow_labels_or_registry_still_publishes(tmp_path, capsys):
     setting = 'workflow_labels = "malformed"\nregistry = "elsewhere"\n'
     home = cli_home(tmp_path, setting)
 

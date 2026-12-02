@@ -260,12 +260,11 @@ def add_parser(subparsers: Subparsers) -> None:
             "--check also validates the home marker and every registry page, as the commands "
             f"that read them do: {MARKER} must parse as TOML and hold its required keys, and the "
             f"home must have its {REGISTRY}/ registry folder, or the run is refused before "
-            "anything else; each page "
-            "(every .md in the registry folder but README.md) must parse as every command that "
-            "reads it parses it: a frontmatter block of key: value lines, its required keys "
-            "present and every key well formed, as the registry folder's README lists them. "
-            "It lists each invalid page "
-            "with its problem beside the differing files, so one run shows everything, and "
+            "anything else; each page (every .md in the registry folder but README.md) must "
+            "parse as every command that reads it parses it: a frontmatter block of key: value "
+            "lines, its required keys present and every key well formed, as the registry "
+            "folder's README lists them. It lists each invalid page with its problem beside the "
+            "differing files, so one run shows everything, and "
             f'fails with the fix "{PAGE_FIX}".'
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,

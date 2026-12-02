@@ -12,6 +12,7 @@ import pytest
 from kaizen.project.labels import create_missing_labels
 from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
+from kaizen.shared.labels import DEFAULT_WORKFLOW_LABELS
 from kaizen.tests.ticket_shell import (
     Shell,
     failed,
@@ -189,7 +190,7 @@ name = "triage"
 color = "ABCDEF"
 description = "Needs a look"
 """
-"""A workflow labels setting, which kaizen no longer reads."""
+"""A marker's workflow labels setting naming one label outside kaizen's set."""
 
 
 @pytest.mark.parametrize(
@@ -207,6 +208,4 @@ def test_a_marker_setting_workflow_labels_still_gets_the_default_set(tmp_path, s
     assert main(["project", "labels"], run=shell, cwd=root, env={}) == 0
 
     created = [cmd[3] for cmd in shell.ran("label", "create")]
-    assert len(created) == 11
-    assert created[0] == "needs-triage"
-    assert "triage" not in created
+    assert created == [label.name for label in DEFAULT_WORKFLOW_LABELS]
