@@ -306,8 +306,14 @@ That is the format kaizen's registry parser reads, so a home this skill set up i
 **Read.**
 
 - `projects/README.md`, or its absence, and the page links in its `## Pages` list, the lines `- [<page name>](<page name>.md)`.
-- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, such as with `awk 'NR > 1 && /^---$/ { exit } { print }' <page>`.
-  Class it readable or not, and name what is wrong with an unreadable one.
+- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, and whether a closing `---` ends it.
+  This prints the lines up to the closing `---`, then `[closed]`, or the whole page, then `[unclosed]`, when no later line is `---`:
+
+  ```sh
+  awk 'NR > 1 && /^---$/ { closed = 1; exit } { print } END { print (closed ? "[closed]" : "[unclosed]") }' <page>
+  ```
+
+  Class it readable or not, and name what is wrong with an unreadable one: an `[unclosed]` page is unreadable, its frontmatter having no closing `---`.
 - For each readable page, `gh repo view <its github> --json nameWithOwner,visibility`, as above.
   The page **agrees** with GitHub when `nameWithOwner` equals its `github`, ignoring letter case as GitHub does, and its `public` matches the visibility.
 - The home's facts, as above.
@@ -406,6 +412,7 @@ Done when `.gitignore` holds a line that ignores `.claude/worktrees`, or the use
 
 The home's repo holds every workflow label, as its seed has it, and `docs/agents/workflow-labels.md` lists them with the role each marks.
 The label set is [seeds/workflow-labels.json](seeds/workflow-labels.json): the triage roles, `idea`, `spec` and the `wayfinder:*` labels, each with its colour and description.
+`wontfix` is in it with GitHub's default colour and description, so a repo created without GitHub's default labels gets it too.
 The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
 
 **Tracker gate.** The section runs only when the tracker is **GitHub Issues**.
@@ -413,7 +420,7 @@ On any other tracker it is **skipped**: it reads no label, runs no `gh label` co
 
 Two parts, each proposed and confirmed on its own: the **labels** and the **doc**.
 
-**Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the four triage-role labels in the seed (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`) take the home's names when `docs/agents/triage-labels.md` exists.
+**Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the five triage-role labels in the seed (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) take the home's names when `docs/agents/triage-labels.md` exists.
 In its table, the row whose first column holds the role's default name in backticks gives the home's name in its second column, `Label in our tracker`: the cell's text with its backticks and surrounding spaces stripped, so `` `triage` `` is the name `triage`.
 A role with no row, or no `triage-labels.md`, keeps the seed's name.
 Colours and descriptions always come from the seed, and the other labels keep their seed names.
@@ -632,21 +639,30 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   git status --porcelain --untracked-files=all -- projects .claude/settings.json .gitignore AGENTS.md CLAUDE.md docs/agents
   ```
 
-  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with the commands in a code block the user can copy, naming every file that command lists in place of a placeholder.
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR, naming every file that command lists in place of a placeholder.
   When it lists files of `/setup-matt-pocock-skills`, such as an untracked `docs/agents/issue-tracker.md`, the block stages them too: say so, and say why, which is that they belong to the home, since every session started in it reads them.
+  In **Add-project mode** the block stages every pending setup file too, not only the project's page, the README and the settings file: say so, and say why, which is that the home's setup is committed as one change, and a setup file left out stays pending and comes back in the next run's commit block.
   For example, after a first run that wrote the registry and the labels doc, in a home where that skill's docs are untracked too:
 
   ```sh
   git switch -c setup-home
   git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md docs/agents/issue-tracker.md docs/agents/domain.md
   git commit -m "Set up the home"
+  git push -u origin HEAD
+  gh pr create --fill
   ```
 
-  Then push the branch and open the PR, such as with `gh pr create --fill`.
   On a branch other than the default one, leave out the `git switch`.
-- **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked (`git ls-files --others --exclude-standard -- .agents .claude/skills skills-lock.json` lists it), say what each choice means and leave it to the user:
+- **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked, say what each choice means and leave it to the user.
+  This lists each untracked one, a folder on one line rather than file by file:
+
+  ```sh
+  git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json
+  ```
+
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
+    When this skill is installed in the home's `.claude/skills/`, ignoring that folder keeps this skill's own copy out of the home too, so each clone installs it before running `/setup-home`.
 - **Restart**: when the run changed `.claude/settings.json`, tell the user that the new folder access and deny rule apply from the next session started in the home, since a session reads its settings once, at its start.
 
 Done when the report holds every write, every in-step section or part, every leftover and every skill problem of this run, and its commands name real files.
