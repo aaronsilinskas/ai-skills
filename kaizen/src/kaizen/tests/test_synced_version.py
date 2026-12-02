@@ -333,9 +333,7 @@ def test_a_local_build_dry_run_prints_each_diff_and_writes_nothing(tmp_path, cap
     assert _tree(home) == before
 
 
-def test_a_local_build_dry_run_renders_for_the_recorded_version_so_only_templates_differ(
-    tmp_path, capsys
-):
+def test_a_local_build_dry_run_of_unchanged_templates_reports_nothing_changed(tmp_path, capsys):
     home = _synced(tmp_path, "1.2.3")
     capsys.readouterr()
 

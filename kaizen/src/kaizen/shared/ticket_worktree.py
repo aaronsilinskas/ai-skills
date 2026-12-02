@@ -42,11 +42,6 @@ class TicketWorktree:
         """The branch the ticket is built on: its spec's integration branch, else the default."""
         return integration_branch(self.spec) if self.spec is not None else self.default_branch
 
-    @property
-    def base_ref(self) -> str:
-        """The base branch's remote-tracking ref, ``origin/<base>``, as ``fetch_base`` sets it."""
-        return f"origin/{self.base_branch}"
-
 
 def fetch_base(ticket: TicketWorktree, run: Runner) -> str:
     """Fetches only the ticket's base branch from ``origin`` and returns its ref, ``origin/<base>``.

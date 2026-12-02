@@ -14,7 +14,7 @@ A user may run several homes whose work must not mix.
 _Avoid_: workspace, hub
 
 **Home marker**:
-The file at a home's root, `kaizen.toml`, that declares it a home and holds its facts for kaizen: what its leak check treats as its own or allowed, and its home settings.
+The file at a home's root, `kaizen.toml`, that declares it a home and holds its facts for kaizen: what its leak check treats as its own or allowed.
 Its project registry is always the `projects/` folder beside it.
 _Avoid_: config file, kaizen config
 
@@ -115,10 +115,6 @@ _Avoid_: override, customisation, local patch
 The part of a home's Claude Code settings that syncing owns: only the git stash deny rule, whose entries `kaizen home sync` and `kaizen home init` add to the settings' deny list.
 Every other key and entry in that file is the home's, and so is the env variable that names the home, which only `kaizen home init` writes.
 _Avoid_: synced settings, managed keys
-
-**Home setting**:
-A value in the home marker that changes kaizen's behaviour for that home, with a default when unset.
-_Avoid_: config, option, flag
 
 **Hook**:
 A `kaizen hook` command that a home's or project's pre-commit config runs on each commit: the leak check on the staged files, no commits to the default branch, prose marks in Markdown, and the two comment hooks, section banners and work-tracking references.

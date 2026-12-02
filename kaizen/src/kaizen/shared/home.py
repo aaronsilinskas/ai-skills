@@ -135,9 +135,9 @@ def home_path(path: Path, user_home: Path) -> str:
 
 
 def fresh_marker(github: str, path: str, synced_version: Version) -> str:
-    """The text of a new home's marker: its *synced_version*, each home
-    setting commented out at its default, and a leak table whose own patterns are the home's
-    GitHub repo *github* (``owner/repo``) and its root *path*, and that allows nothing yet.
+    """The text of a new home's marker: its *synced_version* and a leak table whose own
+    patterns are the home's GitHub repo *github* (``owner/repo``) and its root *path*, and that
+    allows nothing yet.
     JSON's string escapes are TOML's, so ``json.dumps`` quotes each value."""
     return f"""\
 # This file makes the repo it sits in a home for kaizen: kaizen serves the home whose root
