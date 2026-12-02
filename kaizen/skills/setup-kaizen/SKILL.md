@@ -1,10 +1,10 @@
 ---
-name: setup-home
+name: setup-kaizen
 description: "Set up a new kaizen home, or audit an existing one: its home marker, settings entries, hook entries, workflow labels, agent-doc pointers, starter registry and leak check. Run after /setup-matt-pocock-skills."
 disable-model-invocation: true
 ---
 
-# Setup Home
+# Setup kaizen
 
 Make this repo a kaizen **home**, or keep an existing home in step.
 The terms (**home**, **home marker**, **hook entry**, **workflow labels**, **home overlay**, **leak check**) are kaizen's, as its glossary defines them.

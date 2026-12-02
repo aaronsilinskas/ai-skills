@@ -1,6 +1,6 @@
 # Prerequisite skills
 
-The skill sets a home needs before `setup-home` runs its sections, one row per set.
+The skill sets a home needs before `setup-kaizen` runs its sections, one row per set.
 A set is present when its marker skill is: one skill that ships only with that set and is visible to the session wherever the set is installed.
 Add a row for each set your home's docs name, with its marker skill and how to install the whole set.
 The command is one way to install it; a home may install its skills another way.

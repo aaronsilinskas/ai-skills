@@ -46,7 +46,6 @@ These skills are still being vetted, and their behaviour may change.
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
-| [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo a [kaizen](#kaizen) home, the repo your agent sessions start from, in one guided run instead of a list of manual setup steps, and brings an existing home back in step. It writes only what you confirm. Run it after `/setup-matt-pocock-skills`. |
 
 ## Install options
 
