@@ -59,7 +59,6 @@ def test_flags_alone_write_a_page_that_reads_back_as_given(tmp_path):
     assert project.code_paths == ("src/", "tests/")
     assert project.worktree_root == checkout / ".claude/worktrees"
     assert project.auto_merge_paths is None
-    assert project.auto_merge_comment_only is False
     assert project.worktree_links == ()
 
 
@@ -68,7 +67,7 @@ def test_every_optional_flag_reads_back_as_given(tmp_path):
     checkout = _checkout(tmp_path)
     optional = [
         *("--worktree-root", str(tmp_path / "trees"), "--auto-merge-paths", "docs/"),
-        *("--auto-merge-comment-only", "--worktree-links", "tools/mpy-cross"),
+        *("--worktree-links", "tools/mpy-cross"),
     ]
 
     assert _add(home, ["tool", str(checkout), *FLAGS, *optional], _shell(checkout)) == 0
@@ -76,7 +75,6 @@ def test_every_optional_flag_reads_back_as_given(tmp_path):
     project = resolve("tool", home / "projects")
     assert project.worktree_root == tmp_path / "trees"
     assert project.auto_merge_paths == ("docs/",)
-    assert project.auto_merge_comment_only is True
     assert project.worktree_links == ("tools/mpy-cross",)
 
 
@@ -364,7 +362,7 @@ def _add_asking(tmp_path: Path, terminal: _Terminal, given: dict[str, str], line
     return resolve("tool", home / "projects")
 
 
-_ACCEPT_ALL = ("", "", "none", "", "", "", "", "")
+_ACCEPT_ALL = ("", "", "none", "", "", "", "")
 """Answers accepting every offer, and ``none`` for ``check``, which detects nothing here."""
 
 
@@ -380,7 +378,6 @@ def test_a_terminal_is_asked_each_field_no_flag_gives_in_page_order(tmp_path):
         "code_paths",
         "worktree_root",
         "auto_merge_paths",
-        "auto_merge_comment_only",
         "worktree_links",
     ]
 
@@ -418,14 +415,13 @@ def test_a_terminal_is_not_asked_a_field_a_flag_gives(tmp_path):
     assert [prompt.split(" ")[0] for prompt in terminal.prompts] == [
         "worktree_root",
         "auto_merge_paths",
-        "auto_merge_comment_only",
         "worktree_links",
     ]
     assert (project.public, project.check, project.code_paths) == (False, "make check", ("lib/",))
 
 
 def test_an_answer_that_is_not_valid_is_asked_again(tmp_path):
-    terminal = _Terminal("acme", "acme/other", "maybe", "false", "", "", "", "", "", "")
+    terminal = _Terminal("acme", "acme/other", "maybe", "false", "", "", "", "", "")
     lines: list[str] = []
 
     project = _add_asking(tmp_path, terminal, {"check": "none"}, lines)
@@ -474,9 +470,21 @@ def test_the_help_gives_how_each_key_is_given_and_its_default(capsys):
         "--code-paths comma-separated paths",
         "--worktree-root absolute or ~/ path; left out: <path>/.claude/worktrees",
         "--auto-merge-paths comma-separated paths; left out: none",
-        "--auto-merge-comment-only or --no-auto-merge-comment-only; left out: false",
         "--worktree-links comma-separated paths; left out: none",
     } <= lines
+
+
+@pytest.mark.parametrize("flag", ["--auto-merge-comment-only", "--no-auto-merge-comment-only"])
+def test_add_rejects_the_dropped_auto_merge_comment_only_flag(tmp_path, capsys, flag):
+    home = cli_home(tmp_path)
+    checkout = _checkout(tmp_path)
+
+    with pytest.raises(SystemExit) as exited:
+        _add(home, ["tool", str(checkout), *FLAGS, flag], _shell(checkout))
+
+    assert exited.value.code == 2
+    assert f"unrecognized arguments: {flag}" in capsys.readouterr().err
+    assert not (home / "projects" / "tool.md").exists()
 
 
 def test_the_help_states_the_path_and_glob_syntax(capsys):

@@ -60,21 +60,11 @@ def test_a_page_without_auto_merge_paths_resolves_with_none(tmp_path):
     assert resolve("proto", _projects(tmp_path, BASE)).auto_merge_paths is None
 
 
-def test_a_page_opts_in_to_auto_merging_comment_only_changes(tmp_path):
-    projects = _projects(tmp_path, BASE + "auto_merge_comment_only: true\n")
+@pytest.mark.parametrize("value", ["true", "false", "yes"])
+def test_a_page_setting_the_dropped_auto_merge_comment_only_is_accepted(tmp_path, value):
+    projects = _projects(tmp_path, BASE + f"auto_merge_comment_only: {value}\n")
 
-    assert resolve("proto", projects).auto_merge_comment_only is True
-
-
-def test_a_page_without_auto_merge_comment_only_does_not_auto_merge_comment_only_changes(tmp_path):
-    assert resolve("proto", _projects(tmp_path, BASE)).auto_merge_comment_only is False
-
-
-def test_a_page_refuses_an_auto_merge_comment_only_that_is_not_true_or_false(tmp_path):
-    projects = _projects(tmp_path, BASE + "auto_merge_comment_only: yes\n")
-
-    with pytest.raises(RefusalError, match="auto_merge_comment_only"):
-        resolve("proto", projects)
+    assert resolve("proto", projects).name == "proto"
 
 
 def test_a_page_without_worktree_links_resolves_with_no_links(tmp_path):
