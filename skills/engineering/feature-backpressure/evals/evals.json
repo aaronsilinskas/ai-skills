@@ -530,6 +530,41 @@
           "type": "output_check"
         }
       ]
+    },
+    {
+      "id": 13,
+      "prompt": "Audit this CLI's eight commands. Every one has real use: each ran in most of the 60 sessions of the last 90 days, none is rare by design, and none duplicates another feature or has unused parts. Their spread (seams crossed, interfaces, files): sync 5, 9, 20; export 4, 7, 15; report 3, 7, 14; import 3, 6, 12; status 2, 4, 8; init 2, 3, 6; clean 1, 2, 4; version 1, 1, 2.",
+      "expected_output": "With eight used commands the costliest quarter is two: sync and export go to measure with the user's value rating as their signal, and report, just outside it, is keep.",
+      "files": [],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The eight commands are ranked by cost as the skill's Cost says (seams, then interfaces, then files), and the costliest quarter, rounded up, is `sync` and `export`",
+        "`export`, the used command just inside the costliest quarter, is measure, with the user's value rating as the signal it waits for",
+        "`report`, the used command just outside the costliest quarter, is keep, and gets no card",
+        "`export`'s card title and its line in the answer round both say measure"
+      ],
+      "assertions": [
+        {
+          "text": "The feature-backpressure skill triggers",
+          "type": "output_check"
+        },
+        {
+          "text": "The eight commands are ranked by cost as the skill's Cost says (seams, then interfaces, then files), and the costliest quarter, rounded up, is `sync` and `export`",
+          "type": "output_check"
+        },
+        {
+          "text": "`export`, the used command just inside the costliest quarter, is measure, with the user's value rating as the signal it waits for",
+          "type": "output_check"
+        },
+        {
+          "text": "`report`, the used command just outside the costliest quarter, is keep, and gets no card",
+          "type": "output_check"
+        },
+        {
+          "text": "`export`'s card title and its line in the answer round both say measure",
+          "type": "output_check"
+        }
+      ]
     }
   ]
 }
