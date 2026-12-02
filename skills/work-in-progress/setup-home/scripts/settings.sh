@@ -4,7 +4,8 @@
 #
 # Usage: sh settings.sh [--print] <command> [<value>...]
 #
-# Reads print one line per finding, and nothing when the part is in step:
+# Reads print one line per finding, and the one line "ok" when the part is in
+# step:
 #   shape             "absent", "ok", or "finding: <what is wrong>"
 #   deny <entry>...   "missing: <entry>" for each entry permissions.deny lacks
 #   dirs <folder>...  "missing: <folder>" for each registered folder no
@@ -90,20 +91,18 @@ deny = perms.get("deny", [])
 dirs = perms.get("additionalDirectories", [])
 held = {folder(e) for e in dirs if isinstance(e, str)}
 
-if command == "deny":
-    for v in values:
-        if v not in deny:
-            print("missing: " + v)
-    sys.exit(0)
-
-if command == "dirs":
-    wanted = {folder(v) for v in values}
-    for v in values:
-        if folder(v) not in held:
-            print("missing: " + v)
-    for e in dirs:
-        if not isinstance(e, str) or folder(e) not in wanted:
-            print("extra: " + (e if isinstance(e, str) else json.dumps(e)))
+if command in ("deny", "dirs"):
+    if command == "deny":
+        lines = ["missing: " + v for v in values if v not in deny]
+    else:
+        wanted = {folder(v) for v in values}
+        lines = ["missing: " + v for v in values if folder(v) not in held]
+        lines += [
+            "extra: " + (e if isinstance(e, str) else json.dumps(e))
+            for e in dirs
+            if not isinstance(e, str) or folder(e) not in wanted
+        ]
+    print("\n".join(lines) if lines else "ok")
     sys.exit(0)
 
 done, changed = [], False

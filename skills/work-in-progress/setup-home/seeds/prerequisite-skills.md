@@ -7,5 +7,5 @@ The install is one way to get the set; a home may install its skills another way
 
 | Set | Marker skill | Install |
 | --- | --- | --- |
-| Matt Pocock's skills, `mattpocock/skills` | `setup-matt-pocock-skills` | `npx skills@latest add mattpocock/skills`, at project scope, from his [install docs](https://github.com/mattpocock/skills#installation-30-second-setup); his Claude Code plugin install is the user-scope alternative |
+| Matt Pocock's skills, `mattpocock/skills` | `setup-matt-pocock-skills` | `npx skills@latest add mattpocock/skills --skill '*'`, the whole set at project scope, from his [install docs](https://github.com/mattpocock/skills#installation-30-second-setup); his Claude Code plugin install is the user-scope alternative |
 | The engineering skills, `aaronsilinskas/ai-skills` | `to-idea` | `npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/skills/engineering --skill '*'` |
