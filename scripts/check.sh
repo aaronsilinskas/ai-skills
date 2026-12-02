@@ -31,8 +31,8 @@
 #         the README's plugin table; neither lists a plugin that isn't on disk.
 #      c. The skills in skills-lock.json are the .claude/skills/ directories.
 #   3. Links: every relative link in a git-tracked Markdown file, outside
-#      .claude/skills/ and kaizen's templates (rendered into other repos),
-#      names a git-tracked file or directory.
+#      .claude/skills/, kaizen's templates and setup-home's seeds (both
+#      rendered into other repos), names a git-tracked file or directory.
 #   4. Plugins: `claude plugin validate .` passes and `claude plugin test`
 #      passes for each plugin. Prints SKIP when the claude CLI isn't on the
 #      PATH; CI installs it.
@@ -320,8 +320,13 @@ import os, re, subprocess, sys
 from urllib.parse import unquote
 
 # Not checked: Matt's copies, which this repo doesn't own, and kaizen's
-# templates, whose links resolve in the repo they are rendered into.
-EXCLUDED = (".claude/skills/", "kaizen/src/kaizen/shared/templates/")
+# templates and setup-home's seeds, whose links resolve in the repo they are
+# written into.
+EXCLUDED = (
+    ".claude/skills/",
+    "kaizen/src/kaizen/shared/templates/",
+    "skills/work-in-progress/setup-home/seeds/",
+)
 
 # An inline link's target is <angle-bracketed>, or runs to whitespace or the
 # closing paren, allowing one level of balanced parens inside.
