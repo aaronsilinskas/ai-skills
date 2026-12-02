@@ -114,7 +114,128 @@ Close with the **End report** section.
 
 ## Prerequisites
 
-_To be written: the nested-home refusal, the new-home test, and the checks that gate every run (the output of `/setup-matt-pocock-skills`, GitHub, the skill sets), listed together with their fixes before the run stops._
+Before any section, settle whether the skill may run here and whether the home is new, then check every prerequisite.
+Run each script below from the root.
+
+### Nested home
+
+A home stands apart from every other: homes never reference each other.
+Refuse a repo inside another home, one where a folder above the root holds both a `projects/` folder and an `AGENTS.md` or `CLAUDE.md` with a `## Home` section.
+The repo's own main checkout is no other home, so a linked worktree inside it, such as one under `.claude/worktrees/`, passes.
+This prints a refusal only, never the other home's path:
+
+```sh
+main=$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)
+d=$(dirname "$(pwd -P)")
+found=
+while [ "$d" != / ] && [ -z "$found" ]; do
+  if [ "$d" != "$main" ] && [ -d "$d/projects" ]; then
+    for f in AGENTS.md CLAUDE.md; do
+      [ -f "$d/$f" ] && grep -q '^## Home *$' "$d/$f" && found=1
+    done
+  fi
+  d=$(dirname "$d")
+done
+[ -z "$found" ] || echo "refused: this repo sits inside another home"
+```
+
+On a refusal, tell the user this repo sits inside another home, naming neither that home nor its path, and that the fix is to make the home in a repo outside every home.
+Then stop: run no check or section, and write nothing.
+
+### New home
+
+The **home path** is the root as a home writes it into its own files: `~/<path from your user directory>` when the root is under `$HOME`, so it holds no user name, and absolute otherwise.
+A **new home** is one whose `projects/` holds no page naming the root: no page, `README.md` aside, whose frontmatter `path:` is the home path or the root's absolute path.
+Any other home is an existing one.
+Both run the same sections, and each section proposes only what the home lacks.
+
+This prints `new home` or `existing home`:
+
+```sh
+root=$(git rev-parse --show-toplevel)
+case "$root/" in "$HOME"/*) home_path="~${root#"$HOME"}" ;; *) home_path=$root ;; esac
+paths=$(find projects -maxdepth 1 -type f -name '*.md' ! -name README.md -exec awk '
+  FNR == 1 && $0 != "---" { nextfile }
+  FNR > 1 && $0 == "---" { nextfile }
+  FNR > 1 && sub(/^path: */, "") { print; nextfile }' {} + 2>/dev/null)
+if printf '%s\n' "$paths" | grep -Fxq -e "$home_path" -e "$root"; then echo "existing home"; else echo "new home"; fi
+```
+
+### Checks
+
+Check every prerequisite, then report all the missing ones together.
+The check tests presence only: it never reads a version, a lock file or a lock hash, so an upstream update or the install layout never fails it.
+
+This skill never installs a skill.
+How a home installs its skills is the home's choice: project or user scope, copied or linked, vendored with a lock file, or a plugin.
+So it reports each missing set with the install the user runs.
+
+| Prerequisite | Present when | Fix when missing |
+| --- | --- | --- |
+| The output of `/setup-matt-pocock-skills` | `AGENTS.md` or `CLAUDE.md` holds a `## Agent skills` block, and `docs/agents/` holds `issue-tracker.md` and `domain.md` | The user runs `/setup-matt-pocock-skills`; it ships with Matt Pocock's skills, so when that set is missing too, its row comes first |
+| `gh` signed in | `gh auth status` succeeds | `gh auth login` |
+| A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, in SSH or HTTPS form, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
+| Each skill set on the seed list | Its marker skill is present: the session lists it among its skills, as `<skill>` or `<plugin>:<skill>`, however it was installed; otherwise it is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The whole set's install from the seed list |
+
+`triage-labels.md` is no prerequisite: `/setup-matt-pocock-skills` writes it only when the `triage` skill is installed.
+
+The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): one table row per skill set the home needs, with its marker skill and how to install the whole set.
+It holds two sets: Matt Pocock's skills (marker `setup-matt-pocock-skills`) and the engineering skills of `aaronsilinskas/ai-skills` (marker `to-idea`); the user grows it by adding rows, and the check reads the markers from it.
+A set is a whole: check only its marker skill, and offer only the whole set's install, never one of its skills on its own.
+
+First read the markers from the seed list, and note each one the session lists among its skills: that set is present.
+Then run this, with `seeds` set to the absolute path of this skill's `seeds/` folder and `listed` to the markers the session lists, space-separated; it looks for the other markers in the skills folders, and prints one line per missing prerequisite:
+
+```sh
+seeds=<this skill's seeds/ folder>
+listed="<markers the session lists>"
+block=
+for f in AGENTS.md CLAUDE.md; do
+  [ -f "$f" ] && grep -q '^## Agent skills' "$f" && block=1
+done
+mp=
+[ -n "$block" ] || mp="the ## Agent skills block"
+for f in issue-tracker domain; do
+  [ -f "docs/agents/$f.md" ] || mp="${mp:+$mp, }docs/agents/$f.md"
+done
+[ -z "$mp" ] || echo "missing, from /setup-matt-pocock-skills: $mp"
+auth=1
+gh auth status >/dev/null 2>&1 || { auth=; echo "missing: gh signed in"; }
+url=$(git remote get-url origin 2>/dev/null)
+repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://([^/@]+@)?|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\3#p' | sed 's#\.git$##')
+if [ -z "$url" ]; then
+  echo "missing: an origin remote"
+elif [ -z "$repo" ]; then
+  echo "missing: a GitHub origin"
+elif [ -n "$auth" ]; then
+  gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
+fi
+sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do
+  case " $listed " in *" $m "*) continue ;; esac
+  for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
+    [ -d "$d/$m" ] && continue 2
+  done
+  echo "missing skill set: $set (no $m)"
+done
+```
+
+The script parses the remote URL and never prints it, since an HTTPS remote can carry a token; never print it yourself.
+With `gh` signed out it skips `gh repo view`, so the one fix, `gh auth login`, gets one row.
+
+### Report what is missing
+
+When anything is missing, list every missing prerequisite in one message, one row per distinct fix:
+
+- the output of `/setup-matt-pocock-skills` is one row, naming each missing file and the block;
+- `gh` signed out is one row, `gh auth login`;
+- a missing or non-GitHub `origin` is one row, and `gh` unable to reach the repo another;
+- each missing skill set is its own row, with its name and its install from the seed list, a command in a code block the user can copy;
+- Matt Pocock's skills' row links his install docs and shows, beside the link, the command they give today for the agent running this skill: read their **Installation** section at run time, for example with `gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw'`, and give the link alone when it can't be read.
+
+Close with an ask that names each missing set, such as "Install Matt Pocock's skills and the engineering skills, then run `/setup-matt-pocock-skills`".
+Then stop: run no section and write nothing, and tell the user to run this skill again once the fixes are in.
+
+Done when the run is refused as nested, or nothing is missing and you know whether the home is new, or the user has the full list of what is missing and its fixes and the run has stopped.
 
 ## Sections
 
