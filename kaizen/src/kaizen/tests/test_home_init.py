@@ -5,7 +5,6 @@ network is touched.
 """
 
 import json
-import re
 import subprocess
 from pathlib import Path
 
@@ -14,7 +13,6 @@ import pytest
 from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
 from kaizen.shared.home import find_home
-from kaizen.shared.labels import Label
 from kaizen.shared.registry import all_projects, resolve
 from kaizen.shared.synced import OVERLAY, SYNCED_FILES, render
 from kaizen.tests.hook_config import KAIZEN_REPO_ITEM
@@ -173,7 +171,7 @@ def test_the_marker_comments_every_key(tmp_path):
 
     lines = (root / "kaizen.toml").read_text().splitlines()
     keys = [i for i, line in enumerate(lines) if "=" in line and not line.startswith("#")]
-    assert [lines[i].split(" =")[0] for i in keys] == ["registry", "synced_version", "own", "allow"]
+    assert [lines[i].split(" =")[0] for i in keys] == ["synced_version", "own", "allow"]
     assert all(lines[i - 1].startswith("#") for i in keys)
 
 
@@ -778,35 +776,14 @@ def test_init_help_describes_the_leak_to_dos_and_the_checklist(tmp_path, capsys)
         assert text in out
 
 
-def test_the_fresh_marker_comments_name_the_workflow_labels_setting_and_its_default(tmp_path):
+def test_the_fresh_marker_leaves_out_registry_and_workflow_labels(tmp_path):
     root = _repo(tmp_path)
 
     _init(tmp_path, root)
 
     marker = (root / "kaizen.toml").read_text()
-    assert "# [[workflow_labels]]\n" in marker
-    for name in ["needs-triage", "ready-for-agent", "wayfinder:task"]:
-        assert name in marker
-    assert len(find_home(root, {}).workflow_labels) == 11
-
-
-def test_uncommenting_the_fresh_marker_s_workflow_labels_example_sets_that_one_label(tmp_path):
-    root = _repo(tmp_path)
-    _init(tmp_path, root)
-    marker = root / "kaizen.toml"
-
-    marker.write_text(
-        re.sub(
-            r"^# ((\[\[workflow_labels|name|color|description).*)$",
-            r"\1",
-            marker.read_text(),
-            flags=re.M,
-        )
-    )
-
-    assert find_home(root, {}).workflow_labels == (
-        Label("needs-triage", "fbca04", "Maintainer needs to evaluate this issue"),
-    )
+    assert "registry =" not in marker
+    assert "workflow_labels" not in marker
 
 
 def test_each_synced_file_is_written_as_render_gives_it_for_the_new_home(tmp_path):

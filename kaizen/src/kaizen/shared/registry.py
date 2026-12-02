@@ -457,7 +457,7 @@ _NBSP = "\u00a0"
 _STARTER_README = """\
 # Projects
 
-This folder is the home's project registry, the folder its `kaizen.toml` names as `registry`.
+This folder is the home's project registry, `projects/` beside its `kaizen.toml`.
 Each project the home's sessions work on, the home itself included, has one page here,
 `<name>.md`, and `<name>` is the name `kaizen` commands take for it.
 A page starts with a frontmatter block of `key: value` lines between two `---` lines, which `kaizen`

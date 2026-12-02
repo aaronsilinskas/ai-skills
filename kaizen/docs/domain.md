@@ -36,7 +36,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/home.py`: home discovery (`find_home`, returning a `Home`) and the files that make a new home.
   It defines the home marker's name and the environment variable that names a home, and is the one place kaizen reads TOML.
   It also reads and writes the home's Claude Code settings, keeping every other key and entry, as `home sync`'s managed settings and `project add`'s directory entry both need.
-- `shared/registry.py`: the **project registry**: `Project`, read from one page per project in the home's registry folder, and the resolvers that say which registered project a path or remote belongs to.
+- `shared/registry.py`: the **project registry**: `Project`, read from one page per project in the home's `projects/` folder, and the resolvers that say which registered project a path or remote belongs to.
   It also holds the starter README and page a new home gets, beside the parser so they change together.
   `KEYS` is the one table of the keys a page may set, read by the README's **Keys** section, `project add`'s prompts and its `--help`.
 - `shared/ticket_worktree.py`: the **ticket worktree**: `TicketWorktree`, worked out from a worktree's path and branch, and the git operations a command runs on it.
@@ -49,7 +49,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/synced.py`: the **synced files**: `SYNCED_FILES`, the manifest of each file and its template in `shared/templates/`, and `render`, the one entry point every command that renders them uses.
   It also holds the **managed settings**, merged by `home init` and `home sync` through the same function.
 - `shared/pre_commit.py`: the **hook entries**, one per `kaizen hook` command, and the hook config a new home gets, so the synced hooks doc and `home init` never list different entries.
-- `shared/labels.py`: `Label` and the default **workflow labels**.
+- `shared/labels.py`: `Label` and the **workflow labels**, kaizen's one set.
 - `shared/issue_graph.py`: the issue reads and the parent and blocked-by edge writes the `issue`, `spec` and `ticket` groups share.
 - `shared/pr.py`: the GitHub PR steps the ship and finish commands share.
 - `shared/worktree.py`: worktree listing, adding a **ticket worktree**, the **scratch worktree** a command adds and removes in one run, and the guard against removing a worktree the pre-commit hook runs from.

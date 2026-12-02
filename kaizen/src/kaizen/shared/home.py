@@ -3,45 +3,35 @@
 
 A home declares itself with ``kaizen.toml`` at its root::
 
-    registry = "projects"            # the registry folder, relative to the home root
     synced_version = "0.1.0"         # the release that last synced it; kaizen writes this line
     [leak]
     own = ["owner/home-repo", "/path/to/home"]   # kept out of this home's public projects
     allow = ["/opt/tool", "owner/archived"]      # optional: outside paths and repos it allows
-    [[workflow_labels]]          # optional: one table per label, replacing the default set
-    name = "needs-triage"
-    color = "fbca04"
-    description = "Maintainer needs to evaluate this issue"
 
-and sets ``KAIZEN_HOME`` to its root in its ``.claude/settings.json`` ``env``, so ``kaizen`` run
-from a registered project's root outside the home's tree still finds it. This module is the only
+Its project registry is always the ``projects`` folder beside it. The home sets ``KAIZEN_HOME``
+to its root in its ``.claude/settings.json`` ``env``, so ``kaizen`` run from a registered
+project's root outside the home's tree still finds it. This module is the only
 place that knows the marker's name, its format and ``KAIZEN_HOME``.
 """
 
 import json
 import re
-import textwrap
 import tomllib
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from pathlib import Path
 
 from kaizen.shared.common import RefusalError, Say
-from kaizen.shared.labels import DEFAULT_WORKFLOW_LABELS, Label
 from kaizen.shared.registry import GITHUB_REPO
 from kaizen.shared.version import Version
 
 MARKER = "kaizen.toml"
 ENV_VAR = "KAIZEN_HOME"
 REGISTRY = "projects"
-"""The registry folder a fresh marker names."""
+"""The registry folder, relative to the home root."""
 SETTINGS = ".claude/settings.json"
 """The Claude Code settings file, relative to the home root, whose ``env`` sets ``KAIZEN_HOME``."""
 
-_COLOR = re.compile(r"[0-9a-fA-F]{6}")
-_LABEL_FIELDS = tuple(field.name for field in fields(Label))
-_COMMENT_WIDTH = 98
-"""The width of a comment line's text in a fresh marker: 100 less its ``# ``."""
 _MALFORMED_ALLOW = (
     "is malformed: 'leak.allow' must be a list of local paths (~/… or /…) and owner/repo"
 )
@@ -71,9 +61,6 @@ class Home:
     leak_allow_repos: tuple[str, ...] = ()
     """``owner/repo`` names outside the home's registry that the leak check lets its projects
     mention."""
-    workflow_labels: tuple[Label, ...] = DEFAULT_WORKFLOW_LABELS
-    """The labels ``kaizen project labels`` creates in each project's repo: the marker's whole set
-    when it sets one, the default set otherwise."""
     synced_version: Version | None = None
     """The release that last synced the home's synced files; ``None`` when the marker
     records none."""
@@ -148,17 +135,13 @@ def home_path(path: Path, user_home: Path) -> str:
 
 
 def fresh_marker(github: str, path: str, synced_version: Version) -> str:
-    """The text of a new home's marker: its registry folder, its *synced_version*, each home
+    """The text of a new home's marker: its *synced_version*, each home
     setting commented out at its default, and a leak table whose own patterns are the home's
     GitHub repo *github* (``owner/repo``) and its root *path*, and that allows nothing yet.
     JSON's string escapes are TOML's, so ``json.dumps`` quotes each value."""
     return f"""\
 # This file makes the repo it sits in a home for kaizen: kaizen serves the home whose root
 # holds it.
-
-# The project registry: a folder, relative to this file, with one page per project the home's
-# sessions work on, the home itself included.
-registry = "{REGISTRY}"
 
 # The kaizen release that last synced this home's synced files. kaizen home sync writes it, and
 # every kaizen command compares it with the installed release, so don't edit it by hand.
@@ -172,7 +155,7 @@ own = [{json.dumps(github)}, {json.dumps(path)}]
 # owner/repo names of archived repos. Default empty; add an entry here when the leak check finds
 # one.
 allow = []
-{_labels_comment()}"""
+"""
 
 
 def fresh_home(root: Path, github: str, path: str, synced_version: Version) -> Home:
@@ -213,33 +196,6 @@ def with_synced_version(marker: str, version: Version) -> str:
     while at > 0 and lines[at - 1].lstrip().startswith("#"):
         at -= 1
     return "".join([*lines[:at], line, "\n", *lines[at:]])
-
-
-def _labels_comment() -> str:
-    """The fresh marker's commented-out workflow labels setting: what it is, the default set's
-    names, and one default label as the example of a table."""
-    names = textwrap.wrap(
-        ", ".join(label.name for label in DEFAULT_WORKFLOW_LABELS) + ".",
-        width=_COMMENT_WIDTH,
-        initial_indent="# ",
-        subsequent_indent="# ",
-    )
-    example = DEFAULT_WORKFLOW_LABELS[0]
-    return "\n".join(
-        [
-            "",
-            "# The workflow labels kaizen project labels creates in each project's GitHub",
-            "# repo, one table per label. A set given here replaces the whole default set",
-            "# rather than adding to it. Unset, the home gets the default set:",
-            *names,
-            "# Its first label, written as a table:",
-            "# [[workflow_labels]]",
-            f"# name = {json.dumps(example.name)}",
-            f"# color = {json.dumps(example.color)}",
-            f"# description = {json.dumps(example.description)}",
-            "",
-        ]
-    )
 
 
 def read_settings(root: Path) -> dict[str, object]:
@@ -354,10 +310,6 @@ def _read_marker(root: Path) -> Home:
         data = tomllib.loads(marker.read_text())
     except tomllib.TOMLDecodeError as exc:
         raise refuse(f"is not valid TOML: {exc}") from exc
-    if "registry" not in data:
-        raise refuse("is missing 'registry'")
-    if not isinstance(data["registry"], str) or not data["registry"]:
-        raise refuse("is malformed: 'registry' must be a string")
     leak = data.get("leak")
     if leak is None or (isinstance(leak, dict) and "own" not in leak):
         raise refuse("is missing 'leak.own'")
@@ -378,10 +330,12 @@ def _read_marker(root: Path) -> Home:
             f"is malformed: 'leak.allow' entry {broad[0]} holds the home itself, so it would "
             "allow every path"
         )
-    registry = root / data["registry"]
+    registry = root / REGISTRY
     if not registry.is_dir():
-        raise refuse(f"names a registry folder that does not exist: {registry}")
-    workflow_labels = _workflow_labels(data, refuse)
+        raise RefusalError(
+            f"home: {root} has no registry folder, {REGISTRY}/",
+            f"create {registry}, with one page per project",
+        )
     synced_version = _synced_version(data, refuse)
     return Home(
         root=root,
@@ -389,42 +343,8 @@ def _read_marker(root: Path) -> Home:
         leak_own=tuple(own),
         leak_allow_paths=paths,
         leak_allow_repos=repos,
-        workflow_labels=workflow_labels,
         synced_version=synced_version,
     )
-
-
-def _workflow_labels(
-    data: Mapping[str, object], refuse: Callable[[str], RefusalError]
-) -> tuple[Label, ...]:
-    """The marker's ``[[workflow_labels]]`` set, colours lowercased, or the default set when it
-    has none."""
-    tables = data.get("workflow_labels")
-    if tables is None:
-        return DEFAULT_WORKFLOW_LABELS
-    if not isinstance(tables, list) or not tables or not all(isinstance(t, dict) for t in tables):
-        raise refuse(
-            "is malformed: 'workflow_labels' must be one or more [[workflow_labels]] tables"
-        )
-    labels: list[Label] = []
-    for number, table in enumerate(tables, start=1):
-        entry = f"'workflow_labels' entry {number}"
-        for field in _LABEL_FIELDS:
-            if not isinstance(table.get(field), str):
-                raise refuse(f"is malformed: {entry} needs a string '{field}'")
-        if extra := sorted(set(table) - set(_LABEL_FIELDS)):
-            raise refuse(f"is malformed: {entry} has an unknown key '{extra[0]}'")
-        name, color, description = (table[field] for field in _LABEL_FIELDS)
-        if not name:
-            raise refuse(f"is malformed: {entry} has an empty 'name'")
-        if not _COLOR.fullmatch(color):
-            raise refuse(
-                f"is malformed: {entry}'s 'color' {color!r} must be six hex digits, without '#'"
-            )
-        if any(label.name == name for label in labels):
-            raise refuse(f"is malformed: 'workflow_labels' names {name!r} twice")
-        labels.append(Label(name, color.lower(), description))
-    return tuple(labels)
 
 
 def _synced_version(
