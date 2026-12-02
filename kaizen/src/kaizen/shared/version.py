@@ -70,8 +70,7 @@ def recordable_version(running: str, command: str, *, alternative: str | None = 
 
 def check_synced_version(running: str, synced: Version | None, warn: Say) -> None:
     """Compares the *running* version with the *synced* version a home records: refuses on an
-    older install, and *warn*s once on a running version that is not ``X.Y.Z``. A newer install
-    and a home that records none pass silently (ADR 0005)."""
+    older install, and *warn*s once on a running version that is not ``X.Y.Z``."""
     ours = Version.parse(running)
     if ours is None:
         warn(

@@ -193,7 +193,7 @@ def test_sync_refuses_on_an_older_install_and_writes_nothing(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("recorded", [None, "1.0.0"])
-def test_sync_itself_does_not_warn_to_run_sync(tmp_path, capsys, recorded):
+def test_sync_on_a_newer_install_or_unversioned_home_does_not_warn(tmp_path, capsys, recorded):
     home = _home(tmp_path, recorded)
 
     assert _kaizen(home, "home", "sync", version="1.2.3") == 0
@@ -201,8 +201,11 @@ def test_sync_itself_does_not_warn_to_run_sync(tmp_path, capsys, recorded):
     assert _warnings(capsys.readouterr().err) == []
 
 
-def test_a_home_with_no_recorded_version_runs_a_command_without_a_warning(tmp_path, capsys):
-    home = _home(tmp_path, None)
+@pytest.mark.parametrize("recorded", [None, "1.0.0"], ids=["no-version", "newer-install"])
+def test_an_ordinary_command_on_a_newer_install_or_unversioned_home_does_not_warn(
+    tmp_path, capsys, recorded
+):
+    home = _home(tmp_path, recorded)
 
     _kaizen(home, "spec", "status", "7")
 
