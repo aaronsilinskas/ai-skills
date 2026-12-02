@@ -2,7 +2,7 @@
 
 The **workflow labels** are the GitHub labels the workflows and skills apply to issues.
 This repo holds each of them with the colour and description below, and `kaizen issue publish` refuses a label the repo lacks.
-The `setup-home` skill writes this file and creates the labels the repo lacks; it never edits a label already there.
+The `setup-kaizen` skill writes this file and creates the labels the repo lacks; it never edits a label already there.
 
 | Label                 | Colour    | Description                                  | Role                                                                         |
 | --------------------- | --------- | -------------------------------------------- | ---------------------------------------------------------------------------- |
