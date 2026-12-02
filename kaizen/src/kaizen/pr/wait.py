@@ -173,7 +173,8 @@ def add_parser(subparsers: Subparsers) -> None:
         "wait",
         help="block until a PR's checks finish; exit 0 when they pass, 1 when any fails",
         description=(
-            "Poll the PR's checks (gh pr checks) until none is pending, then exit 0 when every "
+            f"Poll the PR's checks (gh pr checks) every {DEFAULT_INTERVAL}s until none is pending, "
+            "then exit 0 when every "
             "check passed or was skipped, or 1 when any failed or was cancelled, printing each "
             "failing check's link and a `gh run view <run> --log-failed` command for its logs. "
             "While no check is reported yet it keeps waiting, unless the repo has no GitHub "
@@ -196,14 +197,8 @@ def add_parser(subparsers: Subparsers) -> None:
         default=DEFAULT_TIMEOUT,
         help=f"seconds to wait in all (default: {DEFAULT_TIMEOUT})",
     )
-    parser.add_argument(
-        "--interval",
-        type=float,
-        default=DEFAULT_INTERVAL,
-        help=f"seconds between polls (default: {DEFAULT_INTERVAL})",
-    )
     parser.set_defaults(command=HomeCommand(_command))
 
 
 def _command(args: argparse.Namespace, run: Runner, home: Home) -> int:
-    return wait(args.pr, run, timeout=args.timeout, home=home, interval=args.interval)
+    return wait(args.pr, run, timeout=args.timeout, home=home)

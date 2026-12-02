@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
 from kaizen.tests.ticket_shell import RELAY, SITE, TILDE, Shell, quiet
 from kaizen.ticket.publish import (
@@ -292,6 +293,22 @@ def test_a_domain_docs_pr_still_open_at_the_timeout_stops_the_publish():
     assert sum(gh.slept) <= 30
 
 
+def test_the_wait_gives_up_after_15_minutes_by_default():
+    gh = _PrStates("OPEN")
+
+    with pytest.raises(DomainDocsError, match="did not merge within 900s"):
+        wait_for_domain_docs(300, gh, sleep=gh.sleep, now=gh.now, log=quiet)
+
+    assert 885 <= sum(gh.slept) <= 900
+
+
+def test_the_help_says_how_long_the_domain_docs_wait_lasts(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["ticket", "publish", "--help"], cwd=tmp_path, env={})
+
+    assert "times out after 15 minutes" in " ".join(capsys.readouterr().out.split())
+
+
 def _bodies(tmp_path: Path, *bodies: str) -> str:
     """A manifest of one ticket per body, under parent #300."""
     tickets = []
@@ -356,3 +373,23 @@ def test_a_private_projects_ticket_body_with_an_own_reference_is_published(kaize
     )
 
     assert len(shell.ran("issue", "create")) == 1
+
+
+def test_the_dropped_wait_timeout_option_is_rejected(kaizen, tmp_path, capsys):
+    shell = _publishing_shell(RELAY)
+
+    with pytest.raises(SystemExit) as exited:
+        kaizen(["ticket", "publish", _bodies(tmp_path, "Fine.\n"), "--wait-timeout", "5"], shell)
+
+    assert exited.value.code == 2
+    assert "unrecognized arguments: --wait-timeout 5" in capsys.readouterr().err
+    assert shell.calls == []
+
+
+def test_publish_looks_up_the_domain_docs_pr_before_creating_any_issue(kaizen, tmp_path):
+    shell = _publishing_shell(RELAY)
+
+    assert kaizen(["ticket", "publish", _bodies(tmp_path, "Fine.\n")], run=shell) == 0
+
+    lookup = shell.calls.index(shell.ran("pr", "list", "--head", "spec-300-domain-docs")[0])
+    assert lookup < shell.calls.index(shell.ran("issue", "create")[0])
