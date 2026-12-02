@@ -6,7 +6,6 @@ A home declares itself with ``kaizen.toml`` at its root::
     registry = "projects"            # the registry folder, relative to the home root
     synced_version = "0.1.0"         # the release that last synced it; kaizen writes this line
     pr_footer = "…"                  # optional: the last line of each PR kaizen opens; "" for none
-    auto_merge_comment_only = false  # optional, default true: the comment-only check's switch
     [leak]
     own = ["owner/home-repo", "/path/to/home"]   # kept out of this home's public projects
     allow = ["/opt/tool", "owner/archived"]      # optional: outside paths and repos it allows
@@ -80,9 +79,6 @@ class Home:
     workflow_labels: tuple[Label, ...] = DEFAULT_WORKFLOW_LABELS
     """The labels ``kaizen project labels`` creates in each project's repo: the marker's whole set
     when it sets one, the default set otherwise."""
-    auto_merge_comment_only: bool = True
-    """Whether ``kaizen ticket ship`` may auto-merge a PR on the comment-only check at all; a
-    project still opts in on its registry page."""
     synced_version: Version | None = None
     """The release that last synced the home's synced files; ``None`` when the marker
     records none."""
@@ -175,11 +171,6 @@ registry = "{REGISTRY}"
 # The line every PR kaizen opens in this home ends with, after a blank line. Set it to "" to open
 # PRs with no footer line.
 # pr_footer = {json.dumps(PR_FOOTER, ensure_ascii=False)}
-
-# Whether kaizen ticket ship may auto-merge a comment-only change in this home's projects; a
-# project also opts in on its registry page. Default true; set false to turn the check off
-# home-wide.
-# auto_merge_comment_only = true
 
 [leak]
 # Text the leak check keeps out of this home's public projects: the home's own GitHub repo and
@@ -401,7 +392,6 @@ def _read_marker(root: Path) -> Home:
         raise refuse(f"names a registry folder that does not exist: {registry}")
     pr_footer = _pr_footer(data, refuse)
     workflow_labels = _workflow_labels(data, refuse)
-    auto_merge_comment_only = _auto_merge_comment_only(data, refuse)
     synced_version = _synced_version(data, refuse)
     return Home(
         root=root,
@@ -411,7 +401,6 @@ def _read_marker(root: Path) -> Home:
         leak_allow_repos=repos,
         pr_footer=pr_footer,
         workflow_labels=workflow_labels,
-        auto_merge_comment_only=auto_merge_comment_only,
         synced_version=synced_version,
     )
 
@@ -447,15 +436,6 @@ def _workflow_labels(
             raise refuse(f"is malformed: 'workflow_labels' names {name!r} twice")
         labels.append(Label(name, color.lower(), description))
     return tuple(labels)
-
-
-def _auto_merge_comment_only(
-    data: Mapping[str, object], refuse: Callable[[str], RefusalError]
-) -> bool:
-    value = data.get("auto_merge_comment_only", True)
-    if not isinstance(value, bool):
-        raise refuse("is malformed: 'auto_merge_comment_only' must be true or false")
-    return value
 
 
 def _synced_version(
