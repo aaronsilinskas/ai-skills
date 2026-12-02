@@ -26,7 +26,7 @@ Before the first edit:
 kaizen ticket start <project> <issue>
 ```
 
-`<project>` is a `{{registry}}/` page name.
+`<project>` is a `projects/` page name.
 Its output is the ticket (title, body and comments), so don't fetch the issue again. State the title, as the skill asks.
 Do all edits, tests and commits inside the worktree path it prints.
 Never run `pre-commit install` in a ticket worktree: the main checkout's install covers every worktree.
@@ -46,7 +46,7 @@ kaizen ticket start <project> --slug <slug>
 Then edit, commit, and `ship` and `finish` it as below.
 It has no code to test and no issue to review against, so `tdd`, the **Seams** note and `code-review` don't apply.
 If `ship` refuses it for touching the project's code paths, the change needs an issue: open one and start the ticket with it.
-Adding or editing a `{{registry}}/` page is such a change.
+Adding or editing a `projects/` page is such a change.
 
 ## Seams
 
@@ -58,23 +58,27 @@ In `docs/domain.md`, give a new module one line on what it is for, plus any cons
 
 ## Comparing against the base
 
-To run a test against the base, never check the base out by hand or `git stash`:
+To run a test against the base, never check the base out in the ticket worktree or use `git stash`.
+Check out the commit `kaizen ticket diff <worktree> --base` prints in a temporary worktree outside the ticket worktree, run the test there, then remove it:
 
 ```sh
-kaizen ticket compare <worktree> -- <test command>
+git -C <worktree> worktree add --detach <temporary path> <base commit>
+cd <temporary path> && <test command>
+git -C <worktree> worktree remove --force <temporary path>
 ```
 
-It runs the command 3 times on the ticket (uncommitted changes included) and 3 times on its base, in a scratch worktree it removes, and prints each run and one verdict.
-`--dry-run` prints the base and the commands; `--help` gives the verdict rules.
+The temporary worktree lacks the ticket worktree's git-ignored files, such as a virtual environment, so set those up there as the project's docs say before the test.
+Run the same test in the ticket worktree (uncommitted changes included), and compare the two results by hand.
+Run each side 3 times, since one run can't tell a flaky test from a failing one.
 
 ## A failing test outside the change
 
-When a test the change didn't touch fails, settle its verdict before reporting with two `compare` calls: the test alone, and its file.
-Report one verdict, quoting each `compare` command and its run lines as evidence.
-When the two calls disagree, or one says **passes**, the verdict is **flaky**.
+When a test the change didn't touch fails, settle its verdict before reporting: run the test alone, then its file, each on the ticket and on its base as above.
+Report one verdict, quoting each command and its results on each side as evidence.
 
-- **caused**: fix it in this ticket.
-- **flaky** or **pre-existing**: name the test in the report, so it can be filed as its own issue.
+- **caused**: it fails every run on the ticket and passes every run on the base. Fix it in this ticket.
+- **pre-existing**: it fails every run on both. Name the test in the report, so it can be filed as its own issue.
+- **flaky**: any other mix of results, or the test alone and its file disagree. Name the test in the report too.
 
 ## Review findings
 
@@ -97,7 +101,7 @@ Work lands through a PR, never straight on the default branch; the PR is the han
 The skill's "commit your work to the current branch" lands on the ticket branch.
 Before each commit, run the project's checks from the ticket worktree's root.
 When the worktree has a `.pre-commit-config.yaml`, run `uv run pre-commit run --files <changed files>`.
-Otherwise run the project's check command, the `check:` field of its `{{registry}}/` page, which checks the whole project.
+Otherwise run the project's check command, the `check:` field of its `projects/` page, which checks the whole project.
 When that field is `none` or missing, skip this step and report the check as not run.
 That surfaces lint and type errors while the change is fresh, not one commit attempt at a time.
 Then write the PR body with the `pr` skill, using the Write tool, to a file outside the ticket worktree (`ship` refuses a worktree with untracked files), and run:
@@ -107,7 +111,7 @@ kaizen ticket ship <worktree> --title "<PR title>" --body-file <file>
 ```
 
 The title names the change, not the problem the issue names.
-`ship` adds the `Closes` line and the home's PR footer, so the body file leaves both out.
+`ship` adds the `Closes` line, so the body file leaves it out.
 Hand the PR URL it prints to the user.
 If `ship` reports auto-merge on, the PR merges itself once its checks pass; otherwise the user merges it.
 To wait for the PR's CI, run `kaizen pr wait <worktree>`, never a `gh pr checks` or `gh run watch` loop: `gh pr checks` exits 8 while checks are pending.

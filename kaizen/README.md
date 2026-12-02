@@ -52,7 +52,8 @@ Install without a version pin.
 `uv tool upgrade` leaves an install made with `kaizen-kit==X.Y.Z` at that version, printing "Nothing to upgrade".
 To move to the latest release, pinned or not, run `uv tool install kaizen-kit@latest`.
 
-After upgrading, run `kaizen home sync` in each home to bring its workflow instructions (the synced files) up to date with the new templates.
+On this release, run `kaizen home sync` once in each home to bring its workflow instructions (the synced files) up to date with the templates.
+This release is the final sync: later releases leave a home's synced files as they are.
 A home records the release that last synced it as its synced version, in `kaizen.toml`.
 Every command refuses an install older than that until you run `uv tool install kaizen-kit@latest`.
 
@@ -83,7 +84,7 @@ Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or 
 
 ### A home's CI
 
-A home's CI runs `uvx --refresh-package kaizen-kit --from kaizen-kit==<synced version> kaizen home sync --check`, which fails on a hand edit to a synced file, and the synced docs show that step with the home's version.
+A home's CI runs `uvx --refresh-package kaizen-kit --from kaizen-kit==<synced version> kaizen home sync --check`, which fails on a hand edit to a synced file.
 It also validates the home marker and every registry page, so a malformed page fails CI rather than the next command that reads it.
 `--refresh-package` makes uv ask PyPI again, since a CI cache's package list may predate a release made minutes earlier.
 

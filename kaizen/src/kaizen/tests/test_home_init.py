@@ -793,7 +793,7 @@ def test_each_synced_file_is_written_as_render_gives_it_for_the_new_home(tmp_pat
 
     home = find_home(root, {})
     assert home.synced_version is not None
-    rendered = render(home, home.synced_version)
+    rendered = render(home)
     assert sorted(rendered) == sorted(SYNCED)
     assert [path for path in SYNCED if (root / path).read_text() != rendered[path]] == []
 
@@ -899,9 +899,6 @@ def test_init_records_the_running_version_as_the_synced_version(tmp_path):
     assert _init(tmp_path, root, version="3.4.5") == 0
 
     assert str(find_home(root, {}).synced_version) == "3.4.5"
-    assert "uvx --refresh-package kaizen-kit --from kaizen-kit==3.4.5 kaizen home sync --check" in (
-        (root / "docs/agents/workflows.md").read_text()
-    )
 
 
 def test_dry_run_lists_the_synced_version(tmp_path, capsys):
