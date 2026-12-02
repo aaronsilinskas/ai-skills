@@ -122,7 +122,72 @@ Each section reads, proposes and writes only its own files, after confirmation.
 
 ### Project registry
 
-_To be written: `projects/README.md` and one page per project, the home's own included, each page's frontmatter holding `path`, `github` and `public`._
+The registry is `projects/README.md`, which links every page under `## Pages`, and one page per project, `projects/<page name>.md`, the home's own included.
+
+**The page format.**
+A page's first line is `---`, then a **frontmatter** block of `key: value` lines, then a closing `---`, then a `# <page name>` heading and free notes.
+This skill writes three keys, in this order:
+
+- `path`: the project's folder, its checkout root, written `~/<rest>` when it is under `$HOME`, so no page holds the user name, and absolute otherwise.
+- `github`: the project's GitHub repo as `owner/repo`, GitHub's own answer from `gh repo view`.
+- `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
+
+Other tools add keys of their own as more lines in the same block; this skill reads only its three, so a page with extra keys is in step while those three are.
+A page is **readable** when its first line is `---`, a later line is `---`, every line between them is blank, a `#` comment or a `key: value` line, and it sets `path`, `github` as `owner/repo`, and `public` as `true` or `false`.
+That is the format kaizen's registry parser reads, so a home this skill set up is one kaizen accepts.
+
+**A project's facts**, read from its checkout `<dir>` (the root, for the home):
+
+- Its `path`: `git -C <dir> rev-parse --show-toplevel`, then written from `~` as above.
+- Its GitHub repo, parsed from `origin` in the same pipeline that reads it, so the URL is never printed: an HTTPS remote can carry a token.
+
+  ```sh
+  git -C <dir> remote get-url origin | sed -nE 's#/$##; s#\.git$##; s#^(git@github\.com:|ssh://git@github\.com(:[0-9]+)?/|https://([^@/]+@)?github\.com/)([^/]+/[^/]+)$#\4#p'
+  ```
+
+  It prints `owner/repo`, or nothing for a remote that isn't GitHub's.
+  The **page name** is its repo part, after the `/`.
+- Its `github` and `public`: `gh repo view <owner>/<repo> --json nameWithOwner,visibility -q '.nameWithOwner + " " + .visibility'`, with the `owner/repo` from `origin`.
+
+**Read.**
+
+- `projects/README.md`, or its absence, and the page links in its `## Pages` list, the lines `- [<page name>](<page name>.md)`.
+- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, such as with `awk 'NR > 1 && /^---$/ { exit } { print }' <page>`.
+  Class it readable or not, and name what is wrong with an unreadable one.
+- For each readable page, `gh repo view <its github> --json nameWithOwner,visibility`, as above.
+  The page **agrees** with GitHub when `nameWithOwner` equals its `github`, ignoring letter case as GitHub does, and its `public` matches the visibility.
+- The home's facts, as above.
+- The **home's page**: the readable page whose `path` names the root, once a leading `~` is expanded to `$HOME`.
+  A new home has none.
+
+**Propose**, as one draft for the section:
+
+- No `projects/README.md`: [seeds/registry-readme.md](seeds/registry-readme.md) as the README, with `<name>` replaced by the home's page name, shown in full.
+- No home's page, and `projects/<page name>.md` absent: [seeds/project-page.md](seeds/project-page.md) as that page, with `<path>`, `<github>`, `<public>` and `<name>` filled from the home's facts, shown in full.
+- A page with no link in the `## Pages` list, one this run proposes included: the link line, inserted among the links in name order, shown as a diff of the README.
+  With no `## Pages` heading, the diff appends a `## Pages` section holding the links at the README's end.
+
+Each of these is a finding, with no write proposed, listed in the end report as left for the user:
+
+- an unreadable page, naming what is wrong with it;
+- a readable page that doesn't agree with GitHub, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
+- a **taken page name**: no page names the root, but `projects/<page name>.md` exists and names another path; the user renames one of the two projects;
+- a link in `## Pages` to a page that doesn't exist.
+
+An existing page is never rewritten, whatever its state: the page is the user's once written.
+The section is **in step** when the README exists, a readable page names the root, every page agrees with GitHub, and every page has its link.
+
+**Write.** After confirmation, `mkdir -p projects`, then write the README, then the page, checking just before each write that the file is still absent.
+Set `page_path` with its `~` quoted, as `page_path="~/<rest>"`, so the shell keeps the `~`; zsh ties a variable called `path` to `PATH`, hence the longer name:
+
+```sh
+sed -e "s|<name>|$name|g" "$seeds/registry-readme.md" > projects/README.md
+sed -e "s|<path>|$page_path|g" -e "s|<github>|$github|g" -e "s|<public>|$public|g" -e "s|<name>|$name|g" "$seeds/project-page.md" > "projects/$name.md"
+```
+
+Then add each missing link to the README in place, as its diff showed.
+
+Done when the README exists, a readable page names the root and every page has its link, or the user declined what is missing, and every finding is recorded for the end report.
 
 ### Settings
 
@@ -139,7 +204,18 @@ _To be written: `projects/README.md` and one page per project, the home's own in
 
 #### Folder access
 
-_To be written: `permissions.additionalDirectories` holding exactly the registered projects' folders, the home's own aside._
+`permissions.additionalDirectories` opens each registered project's folder to sessions started in the home, so it holds exactly the **registered folders**: the `path` of each readable page in `projects/`, one this run proposes included, except the home's page.
+On a new home, or one whose only page is its own, that set is empty.
+
+Read the list from `.claude/settings.json`, as the **Settings** rules say, and compare it with the registered folders as folders: expand a leading `~` to `$HOME` and drop a trailing `/` on both sides first.
+
+- A registered folder no entry names: propose appending it, written as its page's `path` is, from `~` when it is under `$HOME`.
+- An entry naming a registered folder in another form, such as absolute for a `~` path: it matches, and stays as it is.
+- An entry naming no registered folder, the home's root included: propose removing it, one line each, as its own option, since the user may have added it on purpose and keep it.
+
+The part is **in step** when every registered folder has an entry and every entry names one.
+
+Done when the list holds every registered folder and nothing else, or the user declined what differs.
 
 #### git stash deny rule
 
