@@ -24,7 +24,7 @@ Three inputs settle a feature, and each has one owner:
   - **lines**: the code, tests, docs and help text it adds.
   - **spread**: how far it reaches. Count the files it touches, the classes and functions, the interfaces it exposes or changes (commands, flags, config keys) and the seams it crosses, with **module**, **interface** and **seam** as the codebase-design skill defines them.
 
-  Then name in a few words what the figures miss: new failure modes, interactions with other features. Spread weighs heaviest, since every later change pays for each file, interface and seam a feature reaches.
+  Then name in a few words what the figures miss: new failure modes, interactions with other features. Spread weighs heaviest, since every later change pays for each file, interface and seam a feature reaches. To rank features by cost, compare seams crossed, then interfaces, then files, then classes and functions, and break a tie on lines.
 - **Use**, measured by you, from evidence (below). "Might be useful" is a guess, and a guess counts as unknown use.
 - **Value** to the people using it, rated by the user: **high**, **low** or **unsure**. Ask only for a feature that cost and use leave undecided (its use is unknown, or real use meets a real cost and neither clearly wins), and record the answer in the ledger. The rating is the user's alone: leave it as `-` until they give it.
 
@@ -85,8 +85,8 @@ Run it when the user asks to audit a project's features, or one module or path o
    2. **cut**: it has a real cost and no evidenced use across its chances.
    3. **merge**: another feature does the same job, in the project or in a standard, maintained tool outside it (a project's own no-commit-to-branch hook duplicates the one in pre-commit-hooks); fold it into that one, and name the tool to switch to.
    4. **shrink**: it is used, but only some of its parts are, such as a positional argument or output format of a command that nobody uses; the unused parts go. An unused option, mode or enum value is a cut of its own, not a shrink of its parent.
-   5. **measure**: its use is unknown, or it is used but costly enough that the use alone doesn't settle it. Name the signal it waits for and where that would come from: for a used but costly feature, the user's value rating. Telemetry may be that signal, named as a proposal of its own for proposal mode.
-   6. **keep**: its evidenced use justifies its cost.
+   5. **measure**: its use is unknown, or it has real use and is in the costliest quarter of the features in scope, ranked by cost as **Cost** says (the top quarter, rounded up). Name the signal it waits for and where that would come from: for a used feature, the user's value rating. Telemetry may be that signal, named as a proposal of its own for proposal mode.
+   6. **keep**: it has real use and sits outside the costliest quarter.
 
    When the feature is an error path or an escape hatch (a `--force`, a skip flag) that works around something the app could resolve itself, give the design change alongside the verdict: fix the cause, and drop the escape hatch.
 

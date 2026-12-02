@@ -6,7 +6,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 
 - **Candidates** are the features whose verdict is cut, merge, shrink or measure, less the high-confidence cuts, which go to the approve-only list.
 - A candidate parent's card carries its children: its options and modes, and the enum values under them. A child whose parent is keep or trivial gets a card of its own, named with its parent (`pr wait --interval`, `export --format xls`).
-- Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its children's. Spread weighs heaviest: compare seams crossed, then interfaces, then files, then classes and functions, and break a tie on lines.
+- Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its children's, compared as the skill's **Cost** says.
 - Show the top 10 as cards. Close the list with a count of the candidates left out, by verdict, so the user can ask for the next batch.
 - **Approve-only**: every high-confidence cut, outside the cap, after the cards, each named with its parent. One whose parent has a card sits on that card instead.
 - Number the cards and then the approve-only cuts in one sequence, so each answer names its item by number. A child on a parent's card takes a letter after its parent's number (`3a`, `3b`).
