@@ -4,7 +4,6 @@
 A home declares itself with ``kaizen.toml`` at its root::
 
     synced_version = "0.1.0"         # the release that last synced it; kaizen writes this line
-    pr_footer = "…"                  # optional: the last line of each PR kaizen opens; "" for none
     [leak]
     own = ["owner/home-repo", "/path/to/home"]   # kept out of this home's public projects
     allow = ["/opt/tool", "owner/archived"]      # optional: outside paths and repos it allows
@@ -30,8 +29,6 @@ MARKER = "kaizen.toml"
 ENV_VAR = "KAIZEN_HOME"
 REGISTRY = "projects"
 """The registry folder, relative to the home root."""
-PR_FOOTER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-"""The PR footer of a home whose marker sets none."""
 SETTINGS = ".claude/settings.json"
 """The Claude Code settings file, relative to the home root, whose ``env`` sets ``KAIZEN_HOME``."""
 
@@ -64,8 +61,6 @@ class Home:
     leak_allow_repos: tuple[str, ...] = ()
     """``owner/repo`` names outside the home's registry that the leak check lets its projects
     mention."""
-    pr_footer: str = PR_FOOTER
-    """The line every PR ``kaizen`` opens in this home ends with; empty for no footer line."""
     synced_version: Version | None = None
     """The release that last synced the home's synced files; ``None`` when the marker
     records none."""
@@ -151,10 +146,6 @@ def fresh_marker(github: str, path: str, synced_version: Version) -> str:
 # The kaizen release that last synced this home's synced files. kaizen home sync writes it, and
 # every kaizen command compares it with the installed release, so don't edit it by hand.
 {_synced_version_line(synced_version)}
-# The line every PR kaizen opens in this home ends with, after a blank line. Set it to "" to open
-# PRs with no footer line.
-# pr_footer = {json.dumps(PR_FOOTER, ensure_ascii=False)}
-
 [leak]
 # Text the leak check keeps out of this home's public projects: the home's own GitHub repo and
 # its local path. The path may be widened to a parent folder that holds only this home's work.
@@ -345,7 +336,6 @@ def _read_marker(root: Path) -> Home:
             f"home: {root} has no registry folder, {REGISTRY}/",
             f"create {registry}, with one page per project",
         )
-    pr_footer = _pr_footer(data, refuse)
     synced_version = _synced_version(data, refuse)
     return Home(
         root=root,
@@ -353,7 +343,6 @@ def _read_marker(root: Path) -> Home:
         leak_own=tuple(own),
         leak_allow_paths=paths,
         leak_allow_repos=repos,
-        pr_footer=pr_footer,
         synced_version=synced_version,
     )
 
@@ -368,12 +357,3 @@ def _synced_version(
     if version is None:
         raise refuse("is malformed: 'synced_version' must be a version X.Y.Z, such as \"0.1.0\"")
     return version
-
-
-def _pr_footer(data: Mapping[str, object], refuse: Callable[[str], RefusalError]) -> str:
-    footer = data.get("pr_footer", PR_FOOTER)
-    if not isinstance(footer, str):
-        raise refuse("is malformed: 'pr_footer' must be a string")
-    if footer and not footer.strip():
-        raise refuse("is malformed: 'pr_footer' is only whitespace; set it to \"\" for no footer")
-    return footer.strip()

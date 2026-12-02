@@ -13,7 +13,7 @@ from kaizen.shared.command import VERDICT_MEANING, Verdict, run_from, verdict
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import Runner, Say, Subparsers
 from kaizen.shared.home import Home
-from kaizen.shared.ticket_worktree import base_ref, fetch_base, resolve_ticket_worktree, uncommitted
+from kaizen.shared.ticket_worktree import fetch_base, resolve_ticket_worktree, uncommitted
 from kaizen.shared.worktree import link_ignored_paths, scratch_worktree
 
 Side = Literal["ticket", "base"]
@@ -50,7 +50,7 @@ def compare(
     project = ticket.project
     line = shlex.join(command)
     if dry_run:
-        base = base_ref(ticket, run)
+        base = ticket.base_ref
         say(f"base: {base}")
         say(f"would fetch {base}")
         say(f"would add a scratch worktree at {base}")

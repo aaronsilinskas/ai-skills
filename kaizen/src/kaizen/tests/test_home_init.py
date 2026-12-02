@@ -17,7 +17,6 @@ from kaizen.shared.registry import all_projects, resolve
 from kaizen.shared.synced import OVERLAY, SYNCED_FILES, render
 from kaizen.tests.hook_config import KAIZEN_REPO_ITEM
 from kaizen.tests.ticket_shell import (
-    FOOTER,
     LEAK_OWN,
     RELAY,
     SITE,
@@ -176,23 +175,12 @@ def test_the_marker_comments_every_key(tmp_path):
     assert all(lines[i - 1].startswith("#") for i in keys)
 
 
-def test_the_marker_comments_name_the_pr_footer_setting_and_its_default(tmp_path):
+def test_the_marker_does_not_mention_pr_footer(tmp_path):
     root = _repo(tmp_path)
 
     _init(tmp_path, root)
 
-    lines = (root / "kaizen.toml").read_text().splitlines()
-    assert f"# pr_footer = {json.dumps(FOOTER, ensure_ascii=False)}" in lines
-
-
-def test_the_commented_pr_footer_line_uncommented_sets_the_default_footer(tmp_path):
-    root = _repo(tmp_path)
-    _init(tmp_path, root)
-    marker = root / "kaizen.toml"
-
-    marker.write_text(marker.read_text().replace("# pr_footer = ", "pr_footer = "))
-
-    assert find_home(root, {}).pr_footer == FOOTER
+    assert "pr_footer" not in (root / "kaizen.toml").read_text()
 
 
 def test_the_marker_leaves_out_the_dropped_comment_only_switch(tmp_path):

@@ -9,7 +9,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from kaizen.shared.branch import IntegrationBranch, fetch_branch, integrated_issues
+from kaizen.shared.branch import fetch_branch, integrated_issues, integration_branch
 from kaizen.shared.common import RefusalError, Runner, run_or_refuse
 from kaizen.shared.issue_graph import IssueRef, LinkedIssue, blockers_of
 from kaizen.shared.registry import home_repos
@@ -88,14 +88,11 @@ def ticket_blockers(
     )
 
 
-def fetch_integrated_issues(
-    checkout: str, spec: int, branch: IntegrationBranch, run: Runner
-) -> set[int]:
-    """Reads the issues integrated into spec *spec*'s integration *branch*, after fetching it
-    alone from ``origin`` when it is there; refuses when the fetch fails."""
-    tip = branch.ref
-    if branch.on_origin:
-        tip = fetch_branch(checkout, branch.name, run, "check that origin is reachable, then rerun")
+def fetch_integrated_issues(checkout: str, spec: int, run: Runner) -> set[int]:
+    """Reads the issues integrated into spec *spec*'s integration branch, after fetching it alone
+    from ``origin``; refuses when the fetch fails."""
+    branch = integration_branch(spec)
+    tip = fetch_branch(checkout, branch, run, "check that origin is reachable, then rerun")
     return integrated_issues(checkout, spec, tip, run)
 
 
