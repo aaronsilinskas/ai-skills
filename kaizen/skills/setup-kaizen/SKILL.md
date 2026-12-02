@@ -91,6 +91,7 @@ Each row's state is one of:
 - **finding**: something no write of this skill fixes, such as a settings file that is not a JSON object, or a leak check refusal.
 
 **Registry keys** has one row per page.
+`<page>`, here and in that section's commands, is the page's name: its file name in `projects/` without `.md`, such as `ai-skills` for `projects/ai-skills.md`.
 
 Done when the filled template has gone out in a message of its own, and no question has been asked yet.
 
@@ -361,7 +362,7 @@ It registers no project and writes no README line; registering one is `/setup-ho
 
 **Read.**
 
-- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, such as with `awk 'NR > 1 && /^---$/ { exit } { print }' <page>`.
+- Each page, every `projects/*.md` but `README.md`: its frontmatter only, so the output stays short, such as with `awk 'NR > 1 && /^---$/ { exit } { print }' projects/<page>.md`.
   Note which of `check` and `code_paths` it sets.
   A page with no frontmatter block, or one with no `path`, is a finding with no write: the user runs `/setup-home`, which says what is wrong with it.
 - For each page lacking either key, the project's **checkout**: its `path`, a leading `~` expanded to `$HOME`.
@@ -370,9 +371,11 @@ It registers no project and writes no README line; registering one is `/setup-ho
 - For a page lacking `check`, the checkout's **check candidates**, the commands in its tracked files that check the project: they run its tests, linters, format or type checks, or a script named for checking.
   - `scripts/check.sh`, as `bash scripts/check.sh`, the one `kaizen project add` detects;
   - each `run:` step of a workflow in `.github/workflows/` whose command is a check, such as `bash scripts/check.sh`, `npm test`, `pytest` or `ruff check .`;
-  - a package manifest's check or test entry, such as a `check`, `test` or `lint` script in `package.json`, a `check` or `test` target in a `Makefile` or `justfile`, or a test tool configured in `pyproject.toml`.
+  - a package manifest's check or test entry at the checkout's root, such as a `check`, `test` or `lint` script in `package.json`, a `check` or `test` target in a `Makefile` or `justfile`, or a test tool configured in `pyproject.toml`.
 
   A workflow step that installs, sets up, builds, releases or deploys, such as `npm install --global <tool>`, `uv sync`, `uv build` or a release script, is no candidate, and neither is a `defaults:` block's `run:` key, which sets the shell or folder for the steps and runs nothing.
+  A step in a release or deploy workflow is no candidate even when its name or script says check, such as `uv run python scripts/release_check.py`: it guards a release, not each change.
+  A manifest in a subfolder, such as `kaizen/pyproject.toml`, is no candidate either: it checks a package inside the project, not the project as a whole.
   One command found in several places, such as `scripts/check.sh` that a workflow step also runs, is one candidate.
 - For a page lacking `code_paths`, the checkout's **code paths**.
   Start from what `kaizen project add` detects, the top-level tracked directories: `git -C <dir> ls-files | sed -n 's#/.*#/#p' | sort -u`.
@@ -400,7 +403,7 @@ When its part is asked, list the candidates beside the draft, so the user can ad
 
 The section is **in step** when every page sets both `check` and `code_paths`.
 
-**Write.** After confirmation, check just before each write that the page still lacks the key, then insert the confirmed lines before the frontmatter's closing `---`, every other line kept, such as with `add` holding the lines:
+**Write.** After confirmation, check just before each write that the page still lacks the key, then insert the confirmed lines before the frontmatter's closing `---`, every other line kept, such as with `page` holding the page's file, `projects/<page>.md`, and `add` holding the lines:
 
 ```sh
 add=$(printf '%s\n' "check: none" "code_paths: scripts/, src/")
@@ -474,22 +477,33 @@ Close every run with one report, also when the **Prerequisites** check stopped i
   So whenever the run met one, the report holds this heading.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
-- **Commit through a PR**: when this run wrote, or when the home holds files marked intent-to-add, so on a run that wrote nothing too, such as a rerun after a run whose writes were never committed.
-  Those writes are uncommitted; suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
-  This lists every file marked intent-to-add, this run's and earlier runs', each on its own line:
+- **Commit through a PR**: whenever any setup file is pending, so on a run that wrote nothing too, such as a rerun after a run whose writes were never committed.
+  The pending setup files are of two kinds, and these two commands list them, this run's and earlier runs', each file on its own line:
 
   ```sh
   git diff --name-only --diff-filter=A
+  git diff --name-only --diff-filter=M -- kaizen.toml .claude/settings.json .pre-commit-config.yaml AGENTS.md CLAUDE.md docs/agents projects
   ```
 
-  List those files under that name, the one `git add -N` gives them, here and in every message about them: the index holds their paths but none of their content, so they are unstaged, and `git status` lists them as new files under the changes not staged for commit.
-  Such as: "Marked intent-to-add, paths only, content unstaged: kaizen.toml, .pre-commit-config.yaml."
-  Give the two commands that settle them, each in a code block the user can copy, naming every one of those files in place of a placeholder: `git add -- <files>` stages them, and `git reset -- <files>` unmarks them, leaving them untracked.
-  For example, after a run that marked three files:
+  - The first lists every file marked intent-to-add.
+    Name those files that way, the name `git add -N` gives them, here and in every message about them: the index holds their paths but none of their content, so they are unstaged, and `git status` lists them as new files under the changes not staged for commit.
+  - The second lists the tracked files a section edits that are modified and uncommitted, such as `.claude/settings.json`, `AGENTS.md`, `docs/agents/issue-tracker.md` and the registry pages.
+    A file outside those paths that a leak fix edited this run is pending too: add it from **Written**.
+
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
+  Give one code block the user can copy that runs from the new branch to the open PR, naming every file both commands list in place of a placeholder, so the commit carries the whole setup.
+  For example, after a first run that created three files and edited the settings, `AGENTS.md`, the issue-tracker doc and one page:
 
   ```sh
-  git add -- kaizen.toml .pre-commit-config.yaml docs/agents/home-overlay.md
+  git switch -c setup-kaizen
+  git add -- kaizen.toml .pre-commit-config.yaml docs/agents/home-overlay.md .claude/settings.json AGENTS.md docs/agents/issue-tracker.md projects/website.md
+  git commit -m "Set up kaizen"
+  git push -u origin HEAD
+  gh pr create --fill
   ```
+
+  On a branch other than the default one, leave out the `git switch`.
+  To leave a file marked intent-to-add out of the commit instead, `git reset -- <file>` unmarks it, leaving it untracked.
 - **Not leak-checked**: when the leak check ran, the files it did not search.
   It searches tracked files and the ones marked intent-to-add, so a pass covers only those, never the whole home.
   List the untracked files it skipped, as `git ls-files --others --exclude-standard --directory` prints them after the check, a folder that is wholly untracked on one line, such as the docs `/setup-matt-pocock-skills` wrote and the user hasn't committed.
@@ -508,4 +522,4 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 - **Restart**: when this run added or changed `env.KAIZEN_HOME`, tell the user to restart the session in the home.
   A session reads its settings once, at its start, so until then `KAIZEN_HOME` keeps its old value in this session, and a `kaizen` command run outside the home's tree finds no home.
 
-Done when the report holds every write, every in-step section, every leftover, every file marked intent-to-add, every untracked file the leak check skipped, every untracked skill install and every skill problem of this run, and its commands name real files.
+Done when the report holds every write, every in-step section, every leftover, every pending setup file, every untracked file the leak check skipped, every untracked skill install and every skill problem of this run, and its commands name real files.
