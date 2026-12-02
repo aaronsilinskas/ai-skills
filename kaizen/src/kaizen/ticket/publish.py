@@ -16,7 +16,7 @@ edge shows up immediately.
 Tickets cite the spec's glossary and ADR entries, so before creating anything the command
 waits for the spec's domain-docs PR (branch ``spec-<parent>-domain-docs``, opened by
 ``kaizen spec publish``) to merge. A spec with no such PR is not waited for; one closed
-unmerged, or still open after 15 minutes, stops the publish.
+unmerged, or still open when the wait times out, stops the publish.
 
 Manifest shape (``body_file`` paths are relative to the manifest)::
 
@@ -61,6 +61,9 @@ from kaizen.shared.issue_graph import (
 )
 from kaizen.shared.leak import leak_check_text
 from kaizen.shared.registry import Project, resolve_current
+
+DOMAIN_DOCS_TIMEOUT = 900
+"""Seconds ``ticket publish`` waits for the spec's domain-docs PR to merge."""
 
 
 class ManifestError(RefusalError):
@@ -132,7 +135,7 @@ def wait_for_domain_docs(
     run: Runner,
     sleep: Callable[[float], None] = time.sleep,
     now: Callable[[], float] = time.monotonic,
-    timeout: float = 900,
+    timeout: float = DOMAIN_DOCS_TIMEOUT,
     interval: float = 15,
     log: Say = print,
 ) -> None:
@@ -282,6 +285,7 @@ def add_parser(subparsers: Subparsers) -> None:
         "publish",
         help="publish a batch of tickets as sub-issues of their spec",
         description=__doc__,
+        epilog=f"The domain-docs PR wait times out after {DOMAIN_DOCS_TIMEOUT // 60} minutes.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("manifest", type=Path)

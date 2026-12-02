@@ -11,15 +11,7 @@ from pathlib import Path
 import pytest
 
 from kaizen.shared.common import RefusalError
-from kaizen.tests.ticket_shell import (
-    RELAY,
-    Reply,
-    Shell,
-    failed,
-    home_for,
-    install_hook,
-    quiet,
-)
+from kaizen.tests.ticket_shell import RELAY, Reply, Shell, failed, home_for, install_hook, quiet
 from kaizen.ticket.abandon import abandon
 
 BRANCH = "fix-53-retry-the-flaky-upload"

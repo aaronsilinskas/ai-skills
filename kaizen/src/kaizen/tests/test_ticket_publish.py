@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
 from kaizen.tests.ticket_shell import RELAY, SITE, TILDE, Shell, quiet
 from kaizen.ticket.publish import (
@@ -290,6 +291,22 @@ def test_a_domain_docs_pr_still_open_at_the_timeout_stops_the_publish():
         _wait(gh, timeout=30, interval=10)
 
     assert sum(gh.slept) <= 30
+
+
+def test_the_wait_gives_up_after_15_minutes_by_default():
+    gh = _PrStates("OPEN")
+
+    with pytest.raises(DomainDocsError, match="did not merge within 900s"):
+        wait_for_domain_docs(300, gh, sleep=gh.sleep, now=gh.now, log=quiet)
+
+    assert 885 <= sum(gh.slept) <= 900
+
+
+def test_the_help_says_how_long_the_domain_docs_wait_lasts(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["ticket", "publish", "--help"], cwd=tmp_path, env={})
+
+    assert "times out after 15 minutes" in " ".join(capsys.readouterr().out.split())
 
 
 def _bodies(tmp_path: Path, *bodies: str) -> str:

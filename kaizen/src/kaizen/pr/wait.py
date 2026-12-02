@@ -173,7 +173,8 @@ def add_parser(subparsers: Subparsers) -> None:
         "wait",
         help="block until a PR's checks finish; exit 0 when they pass, 1 when any fails",
         description=(
-            "Poll the PR's checks (gh pr checks) until none is pending, then exit 0 when every "
+            f"Poll the PR's checks (gh pr checks) every {DEFAULT_INTERVAL}s until none is pending, "
+            "then exit 0 when every "
             "check passed or was skipped, or 1 when any failed or was cancelled, printing each "
             "failing check's link and a `gh run view <run> --log-failed` command for its logs. "
             "While no check is reported yet it keeps waiting, unless the repo has no GitHub "
