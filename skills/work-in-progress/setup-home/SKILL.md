@@ -238,7 +238,50 @@ Done when the section is skipped on a tracker other than GitHub Issues, or when 
 
 ### Home rules
 
-_To be written: the `## Home` section of home rules in `AGENTS.md`, or `CLAUDE.md` when the repo has only that._
+The home rules are a `## Home` section, from [seeds/home-rules.md](seeds/home-rules.md), telling an agent in the home where it is, which project a request targets, and where that project's facts live.
+The section is this skill's, kept equal to the seed, so the seed's opening line tells the user a home's own rules go in a section of their own.
+
+**The file.** One file at the root holds the section; this section never creates the other:
+
+- Only `AGENTS.md`, or only `CLAUDE.md`: that file.
+- Both, and `CLAUDE.md` only imports `AGENTS.md` (every line that isn't blank is `@AGENTS.md`): `AGENTS.md`.
+- Both, each with its own content, and exactly one holds a `## Home` line: that one, so a rerun asks nothing.
+- Both, each with its own content, otherwise: ask the user which file, leading with the one holding the `## Agent skills` block; the summary row says the file is the user's to choose.
+
+**The section** runs from its `## Home` line to the line before the next `## ` heading, or to the file's end.
+Compare it with the seed after dropping its trailing blank lines, which belong to the gap before the next heading:
+
+- Absent: propose the seed as a new section just before the `## Agent skills` line, with one blank line after it, and show the diff.
+  When the file has no `## Agent skills` line, propose it at the file's end, after one blank line.
+- Equal to the seed: in step.
+- Different: propose the seed in its place, and show the diff of that section alone.
+  A user who wants their changes kept moves them to a section of their own, which this skill leaves alone.
+
+**Write.** The seed has no placeholders: its `<path>` and `<owner>/<repo>` are part of the rules, so it is spliced in as it is, never retyped.
+Every other line of the file stays as it is, the trailing blank lines of a replaced section included.
+With `seeds` set as in step 6 and `file` the chosen file, add an absent section with:
+
+```sh
+awk -v seed="$seeds/home-rules.md" '
+  !done && /^## Agent skills[[:space:]]*$/ { while ((getline l < seed) > 0) print l; print ""; done = 1 }
+  { print }
+  END { if (!done) { print ""; while ((getline l < seed) > 0) print l } }
+' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+```
+
+and replace a differing one with:
+
+```sh
+awk -v seed="$seeds/home-rules.md" '
+  in_home && /^## / { in_home = 0; for (; blanks > 0; blanks--) print "" }
+  in_home { if ($0 ~ /^[[:space:]]*$/) blanks++; else blanks = 0; next }
+  /^## Home[[:space:]]*$/ { while ((getline l < seed) > 0) print l; in_home = 1; blanks = 0; next }
+  { print }
+  END { for (; blanks > 0; blanks--) print "" }
+' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+```
+
+Either write leaves the section equal to the seed, so a rerun finds it in step and proposes nothing for it.
 
 ## Add-project mode
 
