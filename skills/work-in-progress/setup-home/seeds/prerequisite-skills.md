@@ -1,16 +1,12 @@
 # Prerequisite skills
 
-The skills a home needs before `setup-home` runs its sections.
-Add a row for each skill your home's docs name, with its source and the command that installs it by URL.
+The skill sets a home needs before `setup-home` runs its sections, one row per set.
+A set is present when its marker skill is: one skill that ships only with that set and is visible to the session wherever the set is installed.
+Add a row for each set your home's docs name, with its marker skill and how to install the whole set.
 The command is one way to install it; a home may install its skills another way.
 
-| Skill | Source | Install command |
+| Set | Marker skill | Install |
 | --- | --- | --- |
-| `kaizen-workflows` | `aaronsilinskas/ai-skills` | `npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skills/kaizen-workflows` |
-| `to-idea` | `aaronsilinskas/ai-skills` | `npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/skills/engineering/to-idea` |
-| `to-spec` | `mattpocock/skills` | `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/to-spec` |
-| `to-tickets` | `mattpocock/skills` | `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/to-tickets` |
-| `implement` | `mattpocock/skills` | `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/implement` |
-| `implement-spec` | `mattpocock/skills` | `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/implement-spec` |
-| `triage` | `mattpocock/skills` | `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/triage` |
-| `grill-with-docs` | `mattpocock/skills` | `npx skills add https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs` |
+| Matt Pocock's skills, `mattpocock/skills` | `setup-matt-pocock-skills` | The current command for this agent from his [install docs](https://github.com/mattpocock/skills#installation-30-second-setup), read at run time |
+| The engineering skills, `aaronsilinskas/ai-skills` | `to-idea` | `npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/skills/engineering --skill '*'` |
+| `kaizen-workflows`, `aaronsilinskas/ai-skills` | `kaizen-workflows` | `npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skills/kaizen-workflows` |
