@@ -290,9 +290,11 @@ def test_the_ticket_groups_help_does_not_list_compare(tmp_path, capsys):
     with pytest.raises(SystemExit):
         main(["ticket", "--help"], cwd=tmp_path, env={})
 
-    out = capsys.readouterr().out
-    assert "diff" in out
-    assert "compare" not in out
+    # Each subcommand's row opens at column 4; wrapped help lines are indented further.
+    rows = capsys.readouterr().out.splitlines()
+    listed = {row.split()[0] for row in rows if row.startswith("    ") and row[4:5].isalpha()}
+    assert "diff" in listed
+    assert "compare" not in listed
 
 
 def test_ticket_compare_is_rejected_by_argument_parsing(kaizen):
