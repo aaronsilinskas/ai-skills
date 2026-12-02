@@ -1,6 +1,6 @@
 ---
 name: kaizen-workflows
-description: "A kaizen home's rules for running to-spec, to-tickets, implement, implement-spec, triage and to-idea. Use before running any of them, or before creating, reading or linking issues in a kaizen home. Work in progress."
+description: "A kaizen home's rules for running to-spec, grill-with-docs, to-tickets, implement, implement-spec, triage, to-idea and wayfinder. Use before running any of them, or before creating, reading or linking issues in a kaizen home. Work in progress."
 ---
 
 # kaizen workflows
