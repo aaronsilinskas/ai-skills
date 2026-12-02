@@ -232,7 +232,7 @@ def test_a_spec_with_no_integration_branch_still_prints_rows_and_frontier(tmp_pa
     shell = _shell(tmp_path, [sub_issue_json(30)], heads="")
     said = _status(tmp_path, shell)
 
-    assert "integration: not started (neither origin nor the clone has spec-25)" in said
+    assert "integration: not started (origin has no spec-25)" in said
     assert _row(said, 30).split()[2] == "not-started"
     assert "frontier: #30" in said
     assert not shell.ran("fetch")
@@ -367,11 +367,11 @@ def test_json_gives_a_blocker_outside_the_home_as_a_count_without_its_repo(tmp_p
     assert "stranger" not in out
 
 
-def test_a_spec_started_with_local_counts_as_started_and_reads_the_local_branch(tmp_path):
+def test_a_spec_branch_only_in_the_clone_counts_as_not_started(tmp_path):
     shell = _shell(tmp_path, [sub_issue_json(30)], heads="", local="abc123\n", merges="")
     said = _status(tmp_path, shell)
 
-    assert "integration: spec-25, local only until its first integration pushes it" in said
-    assert _row(said, 30).split()[2] == "no"
-    assert not shell.ran("fetch")
-    assert shell.ran("log")[0][-1] == "spec-25"
+    assert "integration: not started (origin has no spec-25)" in said
+    assert _row(said, 30).split()[2] == "not-started"
+    assert not shell.ran("for-each-ref")
+    assert not shell.ran("log")
