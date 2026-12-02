@@ -49,7 +49,6 @@ def start(
     *,
     home: Home,
     spec: int | None = None,
-    ignore_blockers: bool = False,
     dry_run: bool = False,
     say: Say = print,
 ) -> Started:
@@ -57,7 +56,7 @@ def start(
     never matter; only its git-ignored ``worktree_links`` are linked in.
 
     With *spec*, the worktree is spec *spec*'s ticket worktree, based on its integration branch;
-    a ticket with an open blocker not yet integrated is refused unless *ignore_blockers*.
+    a ticket with an open blocker not yet integrated starts with a warning naming each.
     With no *issue*, it is the ticket worktree for a docs change on ``docs-<slug>``, so *slug* is
     required.
     """
@@ -65,11 +64,6 @@ def start(
     checkout = project.main_checkout
     ticket_issue: Issue | None = None
     base: str | None = None
-    if ignore_blockers and spec is None:
-        raise RefusalError(
-            "--ignore-blockers applies only to a spec's ticket",
-            "drop --ignore-blockers, or pass --spec <N> to start a spec's ticket",
-        )
     if issue is None:
         branch = docs_branch(_refuse_bad_docs_start(project, slug, spec))
         say(f"no issue: a docs change on {branch}, which may not touch code")
@@ -84,15 +78,8 @@ def start(
                 f" {where}"
             )
             base = found.ref
-            _refuse_pending_blockers(
-                checkout,
-                IssueRef(project.github, issue),
-                spec,
-                found,
-                ignore_blockers,
-                home.registry,
-                run,
-                say,
+            _warn_pending_blockers(
+                checkout, IssueRef(project.github, issue), spec, found, home.registry, run, say
             )
         slug = _refuse_bad_slug(slug) if slug is not None else _slug(ticket_issue.title)
         branch = f"fix-{issue}-{slug}" if spec is None else spec_ticket_branch(spec, issue, slug)
@@ -189,11 +176,11 @@ def add_parser(subparsers: Subparsers) -> None:
             "Read the issue, fetch the project, and add the ticket worktree on a "
             "fix-<issue>-<slug> branch from origin's default branch (with --spec, on a "
             "spec ticket branch from the spec's integration branch, origin's or, while origin "
-            "lacks it, the local one `kaizen spec start --local` made, refusing a ticket with an "
-            "open blocker not yet integrated into it unless --ignore-blockers; that check "
-            "fetches the integration branch alone, also on --dry-run). Prints the worktree "
-            "path and the issue's title, body and comments. With no issue, add the "
-            "ticket worktree for a docs change, which touches no code, on a docs-<slug> branch "
+            "lacks it, the local one `kaizen spec start --local` made, warning about each "
+            "open blocker not yet integrated into it and starting anyway; that check fetches "
+            "the integration branch alone, also on --dry-run). Prints the worktree path and "
+            "the issue's title, body and comments. With no issue, add the ticket worktree "
+            "for a docs change, which touches no code, on a docs-<slug> branch "
             "(--slug required, --spec refused); `kaizen ticket ship` refuses it if it touches "
             "the project's code_paths. "
             "Each path in the project's worktree_links (git-ignored, such as a downloaded "
@@ -225,14 +212,6 @@ def add_parser(subparsers: Subparsers) -> None:
         ),
     )
     parser.add_argument(
-        "--ignore-blockers",
-        action="store_true",
-        help=(
-            "with --spec, start even though an open blocker is not yet integrated into "
-            "spec-<spec>, and print the blockers started before"
-        ),
-    )
-    parser.add_argument(
         "--dry-run",
         action="store_true",
         help=(
@@ -250,7 +229,6 @@ def _command(args: argparse.Namespace, run: Runner, home: Home) -> None:
         args.slug,
         run,
         spec=args.spec,
-        ignore_blockers=args.ignore_blockers,
         dry_run=args.dry_run,
         home=home,
     )
@@ -275,18 +253,17 @@ def _refuse_outside_spec(
     return found
 
 
-def _refuse_pending_blockers(
+def _warn_pending_blockers(
     checkout: str,
     ticket: IssueRef,
     spec: int,
     found: IntegrationBranch,
-    ignore_blockers: bool,
     projects_dir: Path,
     run: Runner,
     say: Say,
 ) -> None:
-    """Refuses a ticket whose open blocker is not yet integrated into the spec, the rule that
-    keeps a ticket off `kaizen spec status`'s frontier; with *ignore_blockers*, says so instead."""
+    """Warns about each open blocker not yet integrated into the spec, the rule that keeps a
+    ticket off `kaizen spec status`'s frontier; the ticket starts anyway."""
     integrated = fetch_integrated_issues(checkout, spec, found, run)
     blockers = ticket_blockers(ticket, integrated, projects_dir, run)
     branch = integration_branch(spec)
@@ -297,13 +274,9 @@ def _refuse_pending_blockers(
         [b.ref.short(ticket.github) for b in blockers.pending]
         + ([blockers.outside_words] if blockers.outside_words else [])
     )
-    if ignore_blockers:
-        say(f"--ignore-blockers: starting before open blocker(s) {names} are in {branch}")
-        return
-    raise RefusalError(
-        f"issue #{ticket.number} has open blocker(s) not integrated into {branch}: {names}",
-        "integrate each first with `kaizen spec integrate <its worktree>` (or wait for one outside "
-        "the spec to close), then rerun; or pass --ignore-blockers to start before them",
+    say(
+        f"warning: issue #{ticket.number} has open blocker(s) not integrated into {branch}: "
+        f"{names}; starting anyway"
     )
 
 

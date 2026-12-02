@@ -60,14 +60,11 @@ def test_the_leak_allowlist_holds_the_paths_and_repos_the_marker_allows(tmp_path
     assert home.leak_allow_repos == ("acme/archived",)
 
 
-def test_an_unset_comment_only_switch_leaves_the_comment_only_check_on(tmp_path):
-    assert find_home(_home(tmp_path), {}).auto_merge_comment_only is True
+@pytest.mark.parametrize("value", ["true", "false", '"no"'])
+def test_a_marker_setting_the_dropped_comment_only_switch_is_accepted(tmp_path, value):
+    root = _home(tmp_path, f"auto_merge_comment_only = {value}\n" + MARKER_TEXT)
 
-
-def test_the_marker_turns_the_comment_only_check_off(tmp_path):
-    root = _home(tmp_path, "auto_merge_comment_only = false\n" + MARKER_TEXT)
-
-    assert find_home(root, {}).auto_merge_comment_only is False
+    assert find_home(root, {}).root == root.resolve()
 
 
 def test_the_marker_is_found_from_a_subdirectory(tmp_path):
@@ -146,10 +143,6 @@ def test_kaizen_home_naming_a_directory_without_a_marker_is_refused(tmp_path):
         ('[leak]\nown = []\nallow = "x"\n', "'leak.allow'"),
         ('[leak]\nown = []\nallow = ["x"]\n', "'leak.allow'"),
         ('[leak]\nown = []\nallow = ["/"]\n', "holds the home"),
-        (
-            'auto_merge_comment_only = "no"\n[leak]\nown = []\n',
-            "'auto_merge_comment_only' must be true or false",
-        ),
     ],
     ids=[
         "bad toml",
@@ -160,7 +153,6 @@ def test_kaizen_home_naming_a_directory_without_a_marker_is_refused(tmp_path):
         "leak.allow not a list",
         "allowed entry neither a path nor a repo",
         "allowed path holds the home",
-        "comment-only switch not a boolean",
     ],
 )
 def test_a_malformed_marker_is_refused_naming_the_marker(tmp_path, marker, reason):
