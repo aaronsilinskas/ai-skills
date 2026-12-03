@@ -7,7 +7,8 @@
 #   - otherwise adds the seed just before the ## Agent skills line, with one
 #     blank line after it, or at the end after one blank line when the file
 #     has none.
-# Prints what it did.
+# Prints what it did, or "already held: the ## Home section in <file>" when
+# the section already equals the seed, as --check's "in step".
 #
 # With --check it changes nothing and prints the section's state: "absent"
 # with no ## Home line, "in step" when the section, its trailing blank lines
@@ -43,6 +44,11 @@ if [ "$mode" = check ]; then
     in_home && /^[[:space:]]*$/ { blanks++; next }
     in_home { for (; blanks > 0; blanks--) print ""; print }' "$file")
   if [ "$section" = "$(cat "$seed")" ]; then echo "in step"; else echo differs; fi
+  exit 0
+fi
+
+if [ "$mode" = write ] && [ "$(sh "$0" --check "$file")" = "in step" ]; then
+  echo "already held: the ## Home section in $file"
   exit 0
 fi
 

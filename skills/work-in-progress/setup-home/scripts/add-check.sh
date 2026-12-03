@@ -5,6 +5,10 @@
 #   "refused: not its checkout's root"
 #   "refused: the home's own repo"     (any checkout of the home's repo)
 #   "refused: inside the home"
+#   "refused: origin is not a GitHub repo"
+#   "refused: gh can't reach the origin repo: <gh's message>"
+# The remote URL is parsed and never printed, since an HTTPS remote can
+# carry a token.
 #
 # Usage: sh add-check.sh "<path>"
 # Quote the path so the shell keeps a leading ~, which is expanded here.
@@ -28,6 +32,15 @@ elif [ "$(cd "$real" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" = "$h
 else
   case "$real/" in
     "$root"/* | "$main"/*) echo "refused: inside the home" ;;
-    *) echo "ok" ;;
+    *)
+      repo=$(origin_repo "$real")
+      if [ -z "$repo" ]; then
+        echo "refused: origin is not a GitHub repo"
+      elif ! answer=$(repo_view "$repo" 2>&1); then
+        echo "refused: gh can't reach the origin repo: $(printf '%s\n' "$answer" | head -n 1)"
+      else
+        echo ok
+      fi
+      ;;
   esac
 fi

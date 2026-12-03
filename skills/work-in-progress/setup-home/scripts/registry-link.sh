@@ -7,7 +7,7 @@
 #   (no option)  inserts the link among the list's links in name order,
 #                ignoring letter case, or appends a ## Pages section holding
 #                it at the README's end when it has no ## Pages heading;
-#                prints "added the <name> link" or "already linked: <name>"
+#                prints "added the <name> link" or "already held: the <name> link"
 #   --check      prints "linked" or "missing", and changes nothing
 #   --print      writes the README as the insert would leave it to stdout,
 #                and changes nothing, so
@@ -34,7 +34,7 @@ if awk -v link="$link" '
   case $mode in
     check) echo linked ;;
     print) cat "$readme" ;;
-    write) echo "already linked: $name" ;;
+    write) echo "already held: the $name link" ;;
   esac
   exit 0
 fi

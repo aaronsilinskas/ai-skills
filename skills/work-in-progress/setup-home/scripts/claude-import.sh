@@ -8,7 +8,8 @@
 #   (no option)  creates CLAUDE.md holding the one line @AGENTS.md, or adds
 #                @AGENTS.md and one blank line above an existing CLAUDE.md's
 #                content; prints "created CLAUDE.md", "added the import to
-#                CLAUDE.md", "already imported" or "no AGENTS.md"
+#                CLAUDE.md", "already held: CLAUDE.md", or "already held:
+#                no AGENTS.md to import"
 #   --check      prints "in step" (no AGENTS.md, or the import is held) or
 #                "missing", and changes nothing
 #   --print      writes CLAUDE.md as the write would leave it to stdout, and
@@ -26,9 +27,9 @@ fi
 
 held=
 if [ ! -f AGENTS.md ]; then
-  held="no AGENTS.md"
+  held="already held: no AGENTS.md to import"
 elif [ -f CLAUDE.md ] && grep -Eq '^[[:space:]]*@(\./)?AGENTS\.md[[:space:]]*$' CLAUDE.md; then
-  held="already imported"
+  held="already held: CLAUDE.md"
 fi
 if [ -n "$held" ]; then
   case $mode in
