@@ -23,9 +23,10 @@
 #   (no flag)      runs those commands, gh label create without --force, then
 #                  one more gh label list to verify them; prints "created:",
 #                  "updated:", "failed:" (with gh's message) or
-#                  "not verified:" per label, or "already held: the workflow
-#                  labels" when there was nothing to run; exits 1 when any
-#                  failed or is not verified
+#                  "not verified:" per label, then "verified: <n> of <m>
+#                  labels", <n> matching the seed in that list of the <m> it
+#                  ran; or "already held: the workflow labels" when there was
+#                  nothing to run; exits 1 when any failed or is not verified
 #   --create-only  as no flag, without the edits
 #
 # Doc: the draft is seeds/workflow-labels.md with each renamed role's
@@ -285,6 +286,7 @@ for verb, l in runs:
         print(f"failed: {command(verb, l)}: {err}")
 
 after = repo_labels()
+verified = 0
 for verb, l in done:
     cur = after.get(l["name"].lower())
     if cur is None:
@@ -293,8 +295,10 @@ for verb, l in done:
         why = f"colour {cur['color'].lower()}, description \"{cur.get('description') or ''}\""
     else:
         print(("created: " if verb == "create" else "updated: ") + l["name"])
+        verified += 1
         continue
     bad = True
     print(f"not verified: {l['name']}: {why}")
+print(f"verified: {verified} of {len(runs)} labels")
 sys.exit(1 if bad else 0)
 PY

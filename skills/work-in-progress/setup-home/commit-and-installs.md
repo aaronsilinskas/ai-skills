@@ -1,7 +1,7 @@
 # Commit through a PR, and skill installs
 
-Read this when `pending.sh` printed a `pending:` line other than `pending: none`, or an `untracked install:` line.
-Its lines are typed: `pending: <file>` for each uncommitted or untracked **setup file** (the files this skill writes, and the output of `/setup-matt-pocock-skills`: its `## Agent skills` block and its `docs/agents/` files), a `branch:` line, and `untracked install: <path>` lines.
+Read this when `pending.sh` printed anything other than `pending: none` alone.
+Its lines are typed: `pending: <file>` for each uncommitted or untracked **setup file** (the files this skill writes, and the output of `/setup-matt-pocock-skills`: its `## Agent skills` block and its `docs/agents/` files), `pending, with /setup-matt-pocock-skills output: <file>` in its place for a file that skill wrote or added its block to, a `branch:` line, and `untracked install: <path>` lines.
 
 ## Commit through a PR
 
@@ -9,10 +9,10 @@ This part shows whenever any setup file is pending, so on a run that wrote nothi
 
 Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR:
 
-- name every `pending:` file in `git add`, in place of a placeholder;
+- name every pending file, of both kinds of `pending` line, in `git add`, in place of a placeholder;
 - keep the `git switch -c` line when the `branch:` line says `keep the git switch`, and leave it out when it says `leave out the git switch`, which it does on a branch other than the repo's default one.
 
-When the list holds files of `/setup-matt-pocock-skills`, such as an untracked `docs/agents/issue-tracker.md`, the block stages them too: say so, and say why, which is that they belong to the home, since every session started in it reads them.
+When any line is `pending, with /setup-matt-pocock-skills output:`, the block stages that output too: say so, naming those files, and say why, which is that they belong to the home, since every session started in it reads them.
 
 For example, after a first run that wrote the registry and the labels doc, in a home where that skill's docs are untracked too:
 
@@ -25,6 +25,7 @@ gh pr create --fill
 ```
 
 In add mode, the branch and message name the project, such as `git switch -c register-<page name>` and `git commit -m "Register <page name>"`.
+When the block also stages setup files beyond that project's page, `projects/README.md` and `.claude/settings.json`, name both, such as `git switch -c setup-home` and `git commit -m "Set up the home and register <page name>"`.
 The block stages every pending setup file there too, not only the project's page, the README and the settings file: say so, and say why, which is that the home's setup is committed as one change, and a setup file left out stays pending and comes back in the next run's commit block.
 
 ## Skill installs

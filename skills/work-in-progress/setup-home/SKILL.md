@@ -61,8 +61,8 @@ sh "<this skill's folder>/scripts/tracker.sh"
 
 Only **Workflow labels** depends on the class.
 
-Then explore one section at a time, in the order **Sections** lists them, running each section's reads in calls of their own: the scripts and seeds it names, and nothing another section reads, so each output stays short enough to read whole.
-Record what you find as a state, never as a failed command: an absent file is the state **absent**, and a file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and listed under **Left for you**.
+Then explore one section at a time, in the order **Sections** lists them, running each script a section reads with in a Bash call of its own, and reading only the scripts and seeds that section names, so each output stays short enough to read whole.
+Record what you find as a state, never as a failed command: a part whose file is absent takes the state **missing**, even where its read prints `absent`, and a file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and listed under **Left for you**.
 
 Done when you know the tracker's class and each section's current state and what it would propose.
 
@@ -270,7 +270,7 @@ sh "<this skill's folder>/scripts/settings.sh" shape
 - `finding:` and what is wrong, such as a file that is not a JSON object: a finding of the section; propose no edit for either part, and list it under **Left for you** with the fix by hand.
 
 Each part's read prints `ok` when the part is in step, or one line per entry that is missing or extra.
-An edit run with `--print` before its command writes the edited file to stdout and leaves the file alone, so the proposal is that output's diff against the file, such as `sh "<this skill's folder>/scripts/settings.sh" --print add-deny <entry> | diff -u .claude/settings.json -`, or, with the file absent, the new file's whole content.
+An edit run with `--print` before its command writes the edited file to stdout and leaves the file alone, so the proposal is that output's diff against the file, such as `sh "<this skill's folder>/scripts/settings.sh" --print add-deny <entry>... | diff -u .claude/settings.json -`, or, with the file absent, the new file's whole content.
 An edit changes only its part's entries, keeping every other key and entry in order, and writes the whole file back as JSON, one entry per line, so a hand-formatted file comes out reformatted; the `--print` diff shows that before the user confirms.
 With both parts confirmed, write them in the order below, the second editing the file the first left.
 
@@ -314,7 +314,7 @@ sh "<this skill's folder>/scripts/settings.sh" deny 'Bash(git stash*)' 'Bash(git
 ```
 
 Propose appending each missing entry after the entries already there.
-The edit is the same command with `add-deny` in place of `deny`.
+The edit is the same command with `add-deny` in place of `deny`, passing every missing entry in that one call.
 
 Done when `permissions.deny` holds both entries, or the user declined the part, or the file's shape is a finding.
 
@@ -390,7 +390,7 @@ sh "<this skill's folder>/scripts/labels.sh"
 sh "<this skill's folder>/scripts/labels.sh" --create-only
 ```
 
-It creates the missing set without `--force`, so an existing label changes only through a confirmed update, and verifies every label with one more `gh label list`.
+It creates the missing set without `--force`, so an existing label changes only through a confirmed update, and verifies every label with one more `gh label list`, ending on `verified: <n> of <m> labels`: the write succeeded when the two numbers are equal.
 Record each `failed:` and `not verified:` line as a failed command for the end report.
 
 **Write the doc** after confirmation: `--doc` when the read printed `absent`, and `--doc --replace` when it printed `differs`:
@@ -410,7 +410,7 @@ The section is this skill's, kept equal to the seed, so the seed's opening line 
 Two parts, each with its own summary row, proposed and confirmed on its own: the **`## Home` section** and the **CLAUDE.md import**.
 
 **Read**, in calls of this section's own.
-First the layout, one line per file: `absent`, or `present`, whether it holds a `## Home` line, and whether `CLAUDE.md` only imports `AGENTS.md`:
+First the layout, one line per file: `<file>: absent`, or `<file>: present`, followed by `, holds ## Home` when it has a `## Home` line and, for `CLAUDE.md`, `, only imports AGENTS.md` when it does; a flag left out does not hold:
 
 ```sh
 sh "<this skill's folder>/scripts/rules-layout.sh"
@@ -487,7 +487,7 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   sh "<this skill's folder>/scripts/pending.sh"
   ```
 
-  When it prints only `pending: none`, leave both parts out.
+  When it prints only `pending: none`, leave both parts out; **Skill installs** shows only on a run that wrote the home, and only with an `untracked install:` line.
   Otherwise read [commit-and-installs.md](commit-and-installs.md) now and write both parts as it says.
 - **Restart**: when the run changed `.claude/settings.json`, tell the user that the new folder access and deny rule apply from the next session started in the home, since a session reads its settings once, at its start.
 

@@ -7,7 +7,7 @@ Close with step 7.
 
 ## Before exploring
 
-1. Run the **Prerequisites** check, as in a full run.
+1. Run all of `SKILL.md`'s **Prerequisites**, as in a full run: `nested.sh`, `new-home.sh`, then both `prereqs.sh` calls of **Checks**.
 2. With no path after `add`, ask the user for the project's folder.
 3. A home with no registry yet can't take a project: when `sh "<this skill's folder>/scripts/registry.sh" readme --check` prints `absent`, or the **New home** check prints `new home`, tell the user to run `/setup-home` first, and stop.
 
@@ -37,7 +37,8 @@ Read only the three parts, not the other sections, and skip the issue tracker: n
 
 - **Page**: `sh "<this skill's folder>/scripts/registry.sh" page --check "<the path>"` prints `in step: <name>` for the readable page whose `path` names the project's folder, `missing:` when there is none, or `taken:` for a taken page name.
 - **README link**: `sh "<this skill's folder>/scripts/registry-link.sh" --check <name>` prints `linked` (in step) or `missing`; `<name>` is the one `page --check` printed when in step, and the facts' `name` otherwise.
-- **Folder access**: pass `settings.sh dirs` the facts' `path` alone; it names the same folder as an existing page's `path`, since folders compare in any form.
+- **Folder access**: first run `sh "<this skill's folder>/scripts/settings.sh" shape`; a `finding:` makes the part a finding with no edit, as in **Settings**.
+  Otherwise pass `settings.sh dirs` the facts' `path` alone; it names the same folder as an existing page's `path`, since folders compare in any form.
   The folder is held when the read prints no `missing:` line.
   Ignore every `extra:` line: it names another project's entry, which the full run audits.
 
@@ -49,10 +50,13 @@ Otherwise each part that is missing is proposed in its own question with its dra
 - its **README link**, shown as `sh "<this skill's folder>/scripts/registry-link.sh" --print <name> | diff -u projects/README.md -`; the link is written only when the page exists or its part was confirmed;
 - its folder's entry appended to `permissions.additionalDirectories`, shown as the `settings.sh --print add-dir` diff, or the settings file's shape as a finding.
 
+Word the questions as "Create `projects/<name>.md` for `<github>`?", "Link `<name>` in `projects/README.md`?" and "Open `<path>` to sessions started in the home?", each with **Yes** (recommended) and **No**.
+
 ## Summary
 
 The summary's first line, in place of the tracker line, is `Project: <github> at <path>`, with the facts' `github` and `path`, such as `Project: acme/widgets at ~/<folder>`.
 Its table has one row per part: Project registry's **Page** and **README link**, and Settings' **Folder access**.
+The **Page** row's Notes name the page file, `projects/<name>.md`, and, when `<name>` differs from the folder's name, say the page is named after the GitHub repo, not the folder.
 Whether the project's page agrees with GitHub, and every other page and settings entry, are the full run's to audit: the summary leaves them out, and this mode proposes no change to them.
 
 ## Write

@@ -29,6 +29,7 @@ sh "<this skill's folder>/scripts/install-docs.sh"
 - When it prints `not read:`, show the seed's command and link.
 - A command that differs from the seed's only by flags is the same command, so show the seed's: a flag the README marks optional, such as `-a <agent>` with "omit -a to choose", or the seed's `--skill '*'`, which only skips the picker the README's command opens.
 - A plugin install lands at user scope, in every repo the user opens, so when his README recommends one, name it after the command only as the user-scope alternative.
+  Say to pick one of the two: installing both the plugin and the files installs every skill twice.
 
 ## Close
 
