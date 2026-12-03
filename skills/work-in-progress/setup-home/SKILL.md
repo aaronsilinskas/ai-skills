@@ -86,7 +86,7 @@ Each row's **State** is one value:
 - A part with items in more than one state, such as labels both missing and differing, takes the first of **missing**, **differs** and **finding** that it holds, and its Notes count each, such as "7 missing, 4 differ".
 - A part that is in step because there is nothing for it to hold says so in its Notes, so it doesn't read as the file holding it, such as **Folder access** with no project registered besides the home: "no project to open yet".
 
-Send the filled summary as a message in a turn of its own, before any question: the turn holds no question tool call, and ends on a line saying the questions follow when the user replies.
+Send the filled summary as a message in a turn of its own, before any question: the turn holds no question tool call, and ends on the line "When you say you're ready, I'll ask the questions.", worded so the user sees nothing is waiting on an answer yet.
 The one exception is a summary with nothing to ask, every row in step, skipped or a finding: it ends on a line saying there is nothing to ask, and the end report of step 7 follows in the same turn.
 
 Done when the summary has gone out in a turn of its own, with no question asked in it.
