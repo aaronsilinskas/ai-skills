@@ -1,14 +1,15 @@
 #!/bin/sh
 #
-# intent-to-add.sh: marks new files intent-to-add, so the leak check, which
-# searches tracked files, reads them too. Run it from the home's root, naming
-# each file as its own argument:
+# intent-to-add.sh: marks the files a run wrote intent-to-add, so the leak
+# check, which searches tracked files, reads them too. Run it from the home's
+# root, naming each file a write created or edited as its own argument:
 #
-#   sh <skill base directory>/scripts/intent-to-add.sh kaizen.toml docs/agents/home-overlay.md
+#   sh <skill base directory>/scripts/intent-to-add.sh kaizen.toml AGENTS.md projects/<page>.md
 #
 # Each untracked file is marked with `git add -N`, which records its path and
-# none of its content. A tracked file is left as it is; an ignored or absent
-# one is reported and left. It prints one line per file, and exits non-zero
+# none of its content: a file the run created, or one it edited that an
+# earlier setup left uncommitted. A tracked file is left as it is; an ignored
+# or absent one is reported and left. It prints one line per file, and exits non-zero
 # when any file could not be marked.
 
 if [ "$#" -eq 0 ]; then
