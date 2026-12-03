@@ -7,7 +7,7 @@ from kaizen.shared.branch import integration_branch, origin_has_branch, remote_d
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, run_or_refuse
 from kaizen.shared.home import Home
-from kaizen.shared.leak import leak_check
+from kaizen.shared.leak import leak_check, leak_outcome
 from kaizen.shared.registry import resolve_current
 
 SPEC_LABEL = "spec"
@@ -49,8 +49,8 @@ def start(
     run(["git", "-C", checkout, "fetch", "origin"])
     say(f"fetched origin in {checkout} (default branch {default})")
     # The branch's commit is origin's, not the main checkout's, which may hold other work.
-    leak_check(project.path, home, run, base, public=project.public)
-    say(f"leak check found nothing in {base}")
+    checked = leak_check(project.path, home, run, base, public=project.public)
+    say(leak_outcome(checked, f" in {base}"))
     # Pushing the remote-tracking ref makes no local branch, so the main checkout is untouched.
     run(["git", "-C", checkout, "push", "origin", f"refs/remotes/{base}:refs/heads/{branch}"])
     say(f"pushed {branch} to origin from {base}")

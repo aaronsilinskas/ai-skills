@@ -18,7 +18,8 @@ def add_parser(subparsers: Subparsers) -> None:
             "Run the leak check on the index of the checkout it runs in, as `kaizen project "
             "leak-check --staged` does: refuse, listing each line with its file, rule and fix, "
             "when the next commit would hold text pointing outside the home. It searches the "
-            "whole index, so any file names pre-commit passes are ignored."
+            "whole index, so any file names pre-commit passes are ignored. In a private project "
+            "it checks nothing and passes, since the check runs for public projects only."
         ),
     )
     add_files_argument(parser)

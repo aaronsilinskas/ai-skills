@@ -15,7 +15,7 @@ from kaizen.shared.branch import integration_branch, integration_merge_message
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, push_rejected
 from kaizen.shared.home import Home
-from kaizen.shared.leak import leak_check
+from kaizen.shared.leak import leak_check, leak_outcome
 from kaizen.shared.registry import NO_CHECK
 from kaizen.shared.ticket_worktree import (
     TicketWorktree,
@@ -89,8 +89,7 @@ def integrate(
         else:
             _run_check(check, scratch, run)
             say(f"check passed: {check}")
-        leak_check(scratch, home, run, public=project.public)
-        say("leak check found nothing")
+        say(leak_outcome(leak_check(scratch, home, run, public=project.public)))
         _push(scratch, target, run)
         say(f"pushed the merge to {target}")
     run(["git", "-C", checkout, "worktree", "remove", str(ticket.path)])

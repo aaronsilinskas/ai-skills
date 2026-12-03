@@ -10,7 +10,7 @@ from typing import NamedTuple
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers, push_rejected
 from kaizen.shared.home import Home
-from kaizen.shared.leak import leak_check
+from kaizen.shared.leak import leak_check, leak_outcome
 from kaizen.shared.pr import (
     auto_merge_on,
     closes_issue,
@@ -98,8 +98,7 @@ def ship(
         and not auto_merge.enabled
         and auto_merge_on(reusable, run)
     )
-    leak_check(ticket.path, home, run, public=project.public)
-    say("leak check found nothing")
+    say(leak_outcome(leak_check(ticket.path, home, run, public=project.public)))
     say(auto_merge.reason)
 
     if dry_run:

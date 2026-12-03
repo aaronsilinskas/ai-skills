@@ -5,7 +5,6 @@ never means the real home directory. The same rules run against a real git check
 ``test_leak_git.py``.
 """
 
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,7 +12,7 @@ import pytest
 from kaizen.shared.common import RefusalError
 from kaizen.shared.home import Home
 from kaizen.shared.leak import leak_check_text
-from kaizen.tests.leak_home import VISIBILITY, leak_home, leak_user
+from kaizen.tests.leak_home import leak_home, leak_user
 from kaizen.tests.ticket_shell import TILDE
 
 
@@ -33,13 +32,10 @@ def _text_refused(home: Home, user: Path, texts: dict[str, str], public: bool) -
     return str(refusal.value)
 
 
-@VISIBILITY
-def test_text_pointing_outside_the_home_is_refused_naming_the_text_line_rule_and_fix(
-    home, user, public
-):
+def test_text_pointing_outside_the_home_is_refused_naming_the_text_line_rule_and_fix(home, user):
     texts = {"PR title": "Fix it", "PR body": f"Why.\nsee {TILDE}/dev/elsewhere and owner/secret\n"}
 
-    refusal = _text_refused(home, user, texts, public)
+    refusal = _text_refused(home, user, texts, public=True)
 
     assert "leak check: text for GitHub points outside this home" in refusal
     assert f"PR body line 2: outside path {TILDE}/dev/elsewhere (fix: register the project" in (
@@ -55,16 +51,13 @@ def test_an_own_reference_in_text_is_refused_for_a_public_project(home, user):
     assert "issue body line 1: own reference owner/home" in refusal
 
 
-def test_an_own_reference_in_text_passes_for_a_private_project(home, user):
-    home = replace(home, leak_own=("home-secret",))
+def test_a_private_project_passes_text_every_rule_refuses(home, user):
+    text = f"part of owner/home, see {TILDE}/dev/elsewhere and owner/secret\n"
 
-    leak_check_text({"issue body": "part of home-secret\n"}, home, public=False, user_home=user)
+    leak_check_text({"issue body": text}, home, public=False, user_home=user)
 
 
-@VISIBILITY
-def test_text_naming_only_registered_paths_registered_repos_and_third_parties_passes(
-    home, user, public
-):
+def test_text_naming_only_registered_paths_registered_repos_and_third_parties_passes(home, user):
     text = f"{TILDE}/dev/proto/src, {user}/work/site, owner/proto#4 and astral-sh/uv\n"
 
-    leak_check_text({"PR body": text}, home, public=public, user_home=user)
+    leak_check_text({"PR body": text}, home, public=True, user_home=user)

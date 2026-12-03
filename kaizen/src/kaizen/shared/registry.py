@@ -402,8 +402,9 @@ KEYS = (
         "required",
         "`true` or `false`, whether the repo is public.",
         "The leak check, which `kaizen ticket ship`, the `kaizen spec` commands, the publish"
-        " commands and `kaizen project leak-check` run, keeps the home's own repo and path"
-        " (`leak.own` in `kaizen.toml`) out of a public project.",
+        " commands, `kaizen project leak-check` and the commit hook run, checks a public project"
+        " only, keeping the home's own repo and path (`leak.own` in `kaizen.toml`) out of it;"
+        " a private project is never checked.",
     ),
     Key(
         "check",

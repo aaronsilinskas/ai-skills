@@ -20,6 +20,7 @@ from kaizen.tests.ticket_shell import (
     RELAY,
     SITE,
     SPEC_START,
+    TILDE,
     Shell,
     cli_home,
     failed,
@@ -273,7 +274,9 @@ def test_a_spec_start_failing_mid_run_shows_the_steps_already_done(kaizen, capsy
     assert kaizen(["spec", "start", "25"], run=shell) == 1
 
     captured = capsys.readouterr()
-    assert captured.out.splitlines()[-1] == "leak check found nothing in origin/main"
+    assert captured.out.splitlines()[-1] == (
+        "leak check skipped in origin/main: the project is private, so it has nothing to check"
+    )
     assert captured.err.startswith("error: git push failed")
 
 
@@ -333,11 +336,27 @@ def test_kaizen_routes_spec_finish_to_its_command(kaizen, capsys):
 
 
 def test_kaizen_routes_project_leak_check_to_its_command(kaizen, capsys):
-    shell = Shell({("rev-parse", "--show-toplevel"): f"{RELAY}\n"})
+    shell = Shell({("rev-parse", "--show-toplevel"): f"{SITE}\n", ("grep",): failed("grep")})
 
     assert kaizen(["project", "leak-check"], run=shell) == 0
 
-    assert f"leak check found nothing in relay at {RELAY}" in capsys.readouterr().out
+    assert f"leak check found nothing in site at {SITE}" in capsys.readouterr().out
+
+
+def test_kaizen_project_leak_check_on_a_private_project_has_nothing_to_check_and_exits_0(
+    kaizen, capsys
+):
+    shell = Shell(
+        {("rev-parse", "--show-toplevel"): f"{RELAY}\n", ("grep",): f"a.md:1:{TILDE}/x/y\n"}
+    )
+
+    assert kaizen(["project", "leak-check"], run=shell) == 0
+
+    assert capsys.readouterr().out == (
+        f"leak check skipped in relay at {RELAY}: the project is private, so it has nothing to"
+        " check\n"
+    )
+    assert not shell.ran("grep")
 
 
 def test_kaizen_project_leak_check_exits_1_with_refused_and_the_matching_lines(kaizen, capsys):
@@ -358,7 +377,7 @@ def test_kaizen_project_labels_exits_1_when_a_label_creation_fails(kaizen):
 
 
 def test_kaizen_project_leak_check_staged_searches_the_index(kaizen):
-    shell = Shell({("rev-parse", "--show-toplevel"): f"{RELAY}\n", ("grep",): failed("grep")})
+    shell = Shell({("rev-parse", "--show-toplevel"): f"{SITE}\n", ("grep",): failed("grep")})
 
     assert kaizen(["project", "leak-check", "--staged"], run=shell) == 0
 
@@ -433,7 +452,7 @@ def test_piped_kaizen_output_ends_with_the_error_after_every_progress_line(tmp_p
 
     assert result.returncode == 1
     assert result.stdout.splitlines()[-4:] == [
-        "leak check found nothing in origin/main",
+        "leak check skipped in origin/main: the project is private, so it has nothing to check",
         "error: git push failed:",
         "remote: rejected",
         "kaizen: exit 1 (failed: the steps printed above are done; finish the rest by hand)",
@@ -487,7 +506,9 @@ def test_kaizen_home_finds_the_home_from_a_project_root_outside_its_tree(tmp_pat
     code = main(["project", "leak-check"], run=shell, cwd=project, env={"KAIZEN_HOME": str(home)})
 
     assert code == 0
-    assert f"leak check found nothing in relay at {RELAY}" in capsys.readouterr().out
+    assert f"leak check skipped in relay at {RELAY}: the project is private" in (
+        capsys.readouterr().out
+    )
 
 
 def test_kaizen_home_and_the_nearest_marker_disagreeing_is_refused(tmp_path, capsys):

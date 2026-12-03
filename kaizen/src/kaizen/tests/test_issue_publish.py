@@ -87,7 +87,7 @@ def test_a_dry_run_prints_the_plan_and_creates_nothing(kaizen, tmp_path, capsys)
 def test_a_body_pointing_outside_the_home_is_refused_naming_each_line_before_any_gh_call(
     kaizen, tmp_path, capsys, dry_run
 ):
-    shell = _shell()
+    shell = _shell(toplevel=SITE)
     body = f"Fine.\nsee {TILDE}/dev/elsewhere/notes\n"
     argv = _argv(tmp_path, *(["--dry-run"] if dry_run else []), body=body)
 
@@ -97,6 +97,17 @@ def test_a_body_pointing_outside_the_home_is_refused_naming_each_line_before_any
     assert err.startswith("refused: leak check: text for GitHub points outside this home")
     assert "issue body line 2: outside path " in err
     assert not shell.ran("gh")
+
+
+def test_a_private_projects_issue_is_created_with_text_the_leak_check_would_refuse(
+    kaizen, tmp_path
+):
+    shell = _shell()
+    body = f"see {TILDE}/dev/elsewhere/notes and acme/secret\n"
+
+    assert kaizen(_argv(tmp_path, title="Move /fixture/home/docs", body=body), run=shell) == 0
+
+    assert shell.ran("issue", "create")
 
 
 def test_a_public_projects_title_with_an_own_reference_is_refused(kaizen, tmp_path, capsys):
