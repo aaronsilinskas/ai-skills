@@ -25,9 +25,7 @@ The order is fixed: explore, send the summary, ask, confirm, and only then write
 - **Add a project**, `/setup-home add <path>`: registers one more project (step 1).
 
 **Reruns.** Every write is idempotent: a section or part is **in step** when its read finds the state its own write leaves, and an in-step one proposes nothing.
-So a rerun straight after a full run reports every section in step, asks nothing and writes nothing; its end report says "Nothing written", with the commit block while the setup files are still uncommitted.
-A rerun after a partial run, stopped partway or with parts declined, proposes only what is left, and a finding stays a finding, never a proposal, until the user fixes it.
-Add mode follows the same rule: a rerun for a project it registered reports the project in step.
+So a rerun after a full run asks nothing and writes nothing, and one after a partial run proposes only what is left.
 
 **What it leaves alone.**
 It builds on the output of `/setup-matt-pocock-skills`, which is user-invoked: when that output is missing, tell the user to run `/setup-matt-pocock-skills`, then run this skill again.
@@ -83,9 +81,7 @@ The tracker line comes first so the user can correct a wrong reading before any 
 Each row's **State** is one value:
 
 - A part with items in more than one state, such as labels both missing and differing, takes the first of **missing**, **differs** and **finding** that it holds, and its Notes count each, such as "7 missing, 4 differ".
-- A part that is in step because there is nothing for it to hold, though its file is absent, says so in its Notes, so it doesn't read as the file holding it.
-  For example, **Folder access** with no `.claude/settings.json` and no project registered besides the home: "in step", with the Notes "`.claude/settings.json` is absent; no project to open yet".
-  With the file present and no project besides the home, the Notes are "no project registered besides the home, so `additionalDirectories` holds none".
+- A part that is in step because there is nothing for it to hold says so in its Notes, so it doesn't read as the file holding it, such as **Folder access** with no project registered besides the home: "no project to open yet".
 
 Send the filled summary as a message in a turn of its own, before any question: the turn holds no question tool call, and ends on a line saying the questions follow when the user replies.
 The one exception is a summary with nothing to ask, every row in step, skipped or a finding: it ends on a line saying there is nothing to ask, and the end report of step 7 follows in the same turn.
@@ -124,11 +120,7 @@ Write what each confirmed section proposed, and run its commands, in the order *
 Every write is the script its section names, so each run writes the same bytes: a script writes a seed with only its placeholders filled, so the written file can't drift from the seed.
 Only an edit the user made to a draft is applied by hand, to the file after its script writes it.
 
-Each write script tests the home again just before it writes, so run the write straight away, and record what it prints:
-
-- `already held:` and what it holds: the home already holds the write; record it as skipped, already held.
-- `changed since read: <file>`: the file is there now holding other content, such as a half-finished earlier write or one made since the read; the script wrote nothing. Leave the file as it is and list it under **Left for you**.
-- Any other failure: record the command and its message for the end report.
+Each write script tests the home again just before it writes, so run the write straight away and record what it prints: `already held:` is a skip; `changed since read: <file>` wrote nothing, so leave the file and list it under **Left for you**; any other failure goes to the end report with its message.
 
 Done when every confirmed section's files are written, skipped as already held, or left as changed since read, and each of its commands has run or failed with its message recorded.
 
@@ -364,7 +356,6 @@ The summary's Notes count each set, such as "7 missing, 4 differ".
 sh "<this skill's folder>/scripts/labels.sh" --print
 ```
 
-The current values are this run's, and the names those of `triage-labels.md` as it reads now; where a label or name came from before this run is unknown, so the question leaves it unsaid.
 The question's wording names each half it holds:
 
 - only creates: "Create these N labels?", with the options **Yes** (recommended) and **No**;
@@ -461,8 +452,6 @@ After confirmation, write it:
 sh "<this skill's folder>/scripts/claude-import.sh"
 ```
 
-Adding the import leaves the **`## Home` section** part's choice of file as it was, so the two parts agree in either order.
-
 Done when the `## Home` section equals the seed and the import is in place or not needed, or the user declined what differs.
 
 ## End report
@@ -476,7 +465,6 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   The prerequisites are a gate, not a section, so they have no entry.
   A skipped **Workflow labels** goes here too, saying the tracker is not GitHub Issues.
 - **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: the page to repair and what is wrong with it, the page key to set to GitHub's answer, the page name to settle by renaming one of two projects, the link with no page to remove, the settings file to fix by hand, each file a write left as `changed since read` for the user to settle, the labels whose update was declined, in one line, and each `gh label` command that failed, with gh's message.
-  A declined part comes back as a proposal when the user runs `/setup-home` again.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, a command it built wrong, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.

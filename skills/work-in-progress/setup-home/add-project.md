@@ -69,7 +69,7 @@ sh "<this skill's folder>/scripts/registry-link.sh" <name>
 sh "<this skill's folder>/scripts/settings.sh" add-dir "<path>"
 ```
 
-Record each output as step 6 says: `already held:` as skipped, `changed since read:` under **Left for you**.
+Record each output as step 6 says.
 
 **The project's repo is read only.** Against it, this mode runs only `git -C <folder>` reads and `gh repo view`: every file it writes is in the home, and it runs no `gh label` command, since a project's own setup belongs to that project.
 
