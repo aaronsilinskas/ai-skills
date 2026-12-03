@@ -133,3 +133,8 @@ After review fixes, update the body file if the change grew, commit, and run `sh
 ```sh
 kaizen ticket finish <worktree>
 ```
+
+When the user reports PRs merged, sweep: run `kaizen ticket finish` on every ticket worktree whose PR merged, in every repo the merges touched, not only the PRs just named.
+An agent that ships a ticket usually ends before the user merges it, so nobody else finishes its worktree, and stale worktrees and local branches pile up.
+`git -C <repo> worktree list` shows each repo's worktrees, and `kaizen ticket finish --dry-run <worktree>` says whether one's PR has merged.
+A spec's ticket worktrees are not swept: `kaizen spec integrate` removes them, and a merged spec takes `kaizen spec finish <N>`.

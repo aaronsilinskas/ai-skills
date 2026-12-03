@@ -18,6 +18,7 @@ A rerun after a partial run, stopped partway or with parts declined, proposes on
 
 `/setup-home` owns what any home needs: the project registry and its pages' `path`, `github` and `public`, folder access, the `git stash` deny rule, the worktrees line in `.gitignore`, the workflow labels with `docs/agents/workflow-labels.md`, and the `## Home` rules.
 This skill writes none of them; when the home lacks what `setup-home` writes, tell the user to run `/setup-home`, then run this skill again.
+Run this skill again after `/setup-home add` registers a project, to fill the new page's `check` and `code_paths`: `setup-home` leaves both unset, and kaizen's ticket commands refuse every docs change in a project whose page lacks `code_paths`.
 
 **Scripts.** The seed files this skill writes from are in [seeds/](seeds/), and its scripts in [scripts/](scripts/).
 Both are in this skill's folder, `${CLAUDE_SKILL_DIR}`.

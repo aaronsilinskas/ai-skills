@@ -115,6 +115,19 @@ Define `TYPE_CHECKING` in the module rather than importing it, since `typing` is
 
 Guarded names appear only inside annotations, since they are unbound at runtime. A module whose annotations name one starts with `from __future__ import annotations`. CircuitPython and MicroPython never evaluate annotations, but CPython before 3.14 evaluates them eagerly, so host-side tests would hit an unbound name. CircuitPython builds `__future__` in; on MicroPython, install it from micropython-lib (`mip install __future__`).
 
+**Break long strings with an explicit `+`:**
+
+mpy-cross rejects adjacent string literals split across lines, so a long string written that way fails to compile for the board even though CPython accepts it. Join the pieces with `+` inside parentheses instead:
+
+```python
+raise ValueError(
+    f"audio pin {name} is not a pin on this board; "
+    + "name one of the board pins listed in the config"
+)
+```
+
+A linter can enforce this: ruff's ISC002 with `allow-multiline = false` rejects the split form.
+
 **Module count matters.** Import cost is paid at startup on-device. Keep related logic in the same file rather than splitting into many small modules when startup latency is a concern.
 
 **Still unavailable on latest CircuitPython / MicroPython:**
@@ -124,6 +137,45 @@ Guarded names appear only inside annotations, since they are unbound at runtime.
 - `typing.TypeVar`, `typing.TypeAlias`, `typing.Protocol`, `typing.Generic`
 - `collections.abc` (most abstractions including `Callable`)
 - Large standard library modules
+
+**Generics are checker-only subclasses:**
+
+The device can't run `Generic`, so put the one implementation in a plain runtime class. Under `if TYPE_CHECKING:`, declare the generic as a subclass of it that re-declares only the signatures naming the type parameter. Under `else:`, bind the public name to the runtime class:
+
+```python
+class _SlotBase:
+    def __call__(self, state: State) -> object: ...  # the real body
+
+
+if TYPE_CHECKING:
+    from typing import Generic, TypeVar
+
+    T = TypeVar("T")
+
+    class Slot(_SlotBase, Generic[T]):
+        def __call__(self, state: State) -> T: ...
+
+else:
+    Slot = _SlotBase
+```
+
+Never put the implementation under `else:`. Type checkers treat that branch as unreachable and don't check it, so the real code would go unchecked.
+
+**Annotate hardware handles with their stub type:**
+
+Annotate a handle (a pin, bus, `pulseio.PulseIn`, `rp2pio.StateMachine`, a driver object) with its stub type, never `object`, so the checker sees what is called on it. Import the type under `if TYPE_CHECKING:`, so the device pays nothing at runtime:
+
+```python
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    import pulseio
+
+
+class PulseReader:
+    def __init__(self, pulsein: pulseio.PulseIn) -> None: ...
+```
+
+Quote the annotation when the module has no `from __future__ import annotations`. A port that only passes a handle through, without using it, types it with a checker-only `Any` alias declared under `if TYPE_CHECKING:`, which each adapter narrows to the real type.
 
 Prefer explicit, simple data structures (`list`, `dict`, plain classes with `__slots__`) over convenience wrappers.
 
@@ -135,7 +187,15 @@ Embedded targets often hit the concrete constraints behind the exceptions in `co
 - CircuitPython-specific APIs where stub types conflict with known runtime behavior
 - Dynamic callback/plugin-style call sites where strict callable signatures are not representable without harming portability
 
-For board-provided attributes and pin objects (for example `board.TX`, `board.RX`) where stubs may be incomplete, prefer leaving diagnostics visible instead of adding inline `# pyright: ignore[...]` comments. Only suppress these diagnostics when explicitly requested by the user or required by project policy.
+**Stub defects:** when a library's stubs (such as `circuitpython-stubs`) are wrong about a call the firmware accepts, or incomplete, lacking a pin, board attribute or other name the firmware provides, file an issue upstream first, giving the binding's source file and line, the wrong or missing signature or name with its correction, and evidence that the firmware accepts the call or provides the name. Then suppress the error at the call site with a scoped ignore (`# type: ignore[code]`, or `# pyright: ignore[rule]`) and a reason comment that links that issue:
+
+```python
+# Stub defect: the stubs mark WaveFile's buffer required, but the firmware
+# treats it as optional. https://github.com/adafruit/circuitpython/issues/<n>
+wave = audiocore.WaveFile(f)  # type: ignore[call-arg]
+```
+
+The link makes the ignore honest and lets it go once the fixed stubs ship: the version bump that brings them reports the ignore as unused, so it is removed. Never patch or shadow the stub with a local copy, which hides the defect from upstream and drifts from every later stub release. An ignore for a stub defect with no linked upstream issue fails review.
 
 ## Class-Level Constants
 
@@ -194,3 +254,7 @@ class _Data:
 - [ ] Modules whose annotations name a guarded import start with `from __future__ import annotations`
 - [ ] Class-level constants annotated with `Final` (unquoted, no type parameter; import under `if TYPE_CHECKING:`)
 - [ ] No imports from unavailable stdlib modules
+- [ ] Long strings joined with `+` inside parentheses, never adjacent literals split across lines
+- [ ] Generics declared only under `if TYPE_CHECKING:` as subclasses of a runtime class; no implementation under `else:`
+- [ ] Hardware handles annotated with their stub type, imported under `if TYPE_CHECKING:`, never `object`
+- [ ] Every stub-defect ignore is scoped to its error code and links an upstream issue; no local copy of a stub

@@ -23,4 +23,5 @@ Read the notes file for the work in hand:
 - Building a ticket or a docs change (`implement`): [implement.md](implement.md).
 - Running `implement-spec`, as orchestrator: [implement-spec.md](implement-spec.md).
 - Issue-tracker work (creating, reading or linking issues, `triage`, `to-idea`, `wayfinder`): [issue-conventions.md](issue-conventions.md).
+- A read-only audit, or repo evidence cited in an issue: **The main checkout is not the integration base** in [implement-spec.md](implement-spec.md).
 - Sizing a change, or running `to-spec`, `grill-with-docs`, `to-tickets` or the spec workflow: [workflows.md](workflows.md).
