@@ -2,7 +2,8 @@
 # Writes this skill's seeds/home-rules.md into <file> as its ## Home section,
 # leaving every other line as it is:
 #   - with a ## Home line, replaces that section, up to the next "## " heading
-#     or the end, keeping the blank lines that end it;
+#     or the end, keeping the blank lines that end it; a later ## Home
+#     section, which --check doesn't read either, stays as it is;
 #   - otherwise adds the seed just before the ## Agent skills line, with one
 #     blank line after it, or at the end after one blank line when the file
 #     has none.
@@ -54,7 +55,10 @@ if grep -q '^## Home[[:space:]]*$' "$file"; then
   awk -v seed="$seed" '
     in_home && /^## / { in_home = 0; for (; blanks > 0; blanks--) print "" }
     in_home { if ($0 ~ /^[[:space:]]*$/) blanks++; else blanks = 0; next }
-    /^## Home[[:space:]]*$/ { while ((getline l < seed) > 0) print l; in_home = 1; blanks = 0; next }
+    !replaced && /^## Home[[:space:]]*$/ {
+      while ((getline l < seed) > 0) print l
+      close(seed); replaced = 1; in_home = 1; blanks = 0; next
+    }
     { print }
     END { for (; blanks > 0; blanks--) print "" }
   ' "$file" >"$tmp"

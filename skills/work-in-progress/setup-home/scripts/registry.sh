@@ -51,6 +51,7 @@
 # with no line fails as gh does.
 
 script_dir=$(cd "$(dirname "$0")" && pwd) || exit 1
+. "$script_dir/lib.sh"
 seeds=$script_dir/../seeds
 tab=$(printf '\t')
 
@@ -62,21 +63,6 @@ usage() {
 fail() {
   echo "registry.sh: $*" >&2
   exit 1
-}
-
-expand() {
-  case "$1" in
-    "~") printf '%s\n' "$HOME" ;;
-    "~/"*) printf '%s\n' "$HOME/${1#"~/"}" ;;
-    *) printf '%s\n' "$1" ;;
-  esac
-}
-
-tilde() {
-  case "$1/" in
-    "$HOME"/*) printf '%s\n' "~${1#"$HOME"}" ;;
-    *) printf '%s\n' "$1" ;;
-  esac
 }
 
 # Prints "<nameWithOwner> <VISIBILITY>" for the repo $1, or fails with gh's
@@ -93,7 +79,7 @@ repo_view() {
 
 # Sets f_top, f_path, f_github, f_public and f_name for the folder $1.
 read_facts() {
-  f_dir=$(expand "${1:-.}")
+  f_dir=$(expand_tilde "${1:-.}")
   f_top=$(git -C "$f_dir" rev-parse --show-toplevel 2>/dev/null) || fail "not a git checkout: ${1:-.}"
   f_repo=$(git -C "$f_top" remote get-url origin 2>/dev/null |
     sed -nE 's#/$##; s#\.git$##; s#^(git@github\.com:|ssh://git@github\.com(:[0-9]+)?/|https://([^@/]+@)?github\.com/)([^/]+/[^/]+)$#\4#p')
@@ -101,55 +87,8 @@ read_facts() {
   f_answer=$(repo_view "$f_repo" 2>&1) || fail "gh repo view $f_repo: $f_answer"
   f_github=${f_answer%% *}
   case "${f_answer##* }" in PUBLIC) f_public=true ;; *) f_public=false ;; esac
-  f_path=$(tilde "$f_top")
+  f_path=$(home_path "$f_top")
   f_name=${f_repo#*/}
-}
-
-# Whether the page path $1 names the folder $2.
-names() {
-  n_dir=$(expand "$1")
-  case "$n_dir" in */) n_dir=${n_dir%/} ;; esac
-  [ "$n_dir" = "$2" ] && return 0
-  [ -d "$n_dir" ] && [ "$(cd "$n_dir" && pwd -P)" = "$(cd "$2" && pwd -P)" ]
-}
-
-# Prints each page's name, projects/*.md but README.md, in name order.
-page_names() {
-  [ -d projects ] || return 0
-  find projects -maxdepth 1 -type f -name '*.md' ! -name README.md |
-    sed -e 's#^projects/##' -e 's#\.md$##' | LC_ALL=C sort
-}
-
-# Classes the page file $1: "readable<TAB>path<TAB>github<TAB>public", or
-# "unreadable<TAB><what is wrong>". The format is kaizen's registry parser's.
-parse_page() {
-  awk '
-    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
-    function bad(why) { print "unreadable\t" why; done = 1; exit }
-    NR == 1 { if ($0 != "---") bad("its first line is not ---"); next }
-    $0 == "---" { closed = 1; exit }
-    {
-      t = trim($0)
-      if (t == "" || substr(t, 1, 1) == "#") next
-      i = index($0, ":")
-      if (i == 0) bad("its frontmatter line \"" $0 "\" is not key: value")
-      v = trim(substr($0, i + 1))
-      q = substr(v, 1, 1)
-      if (length(v) >= 2 && (q == "\"" || q == "'\''") && substr(v, length(v)) == q) v = substr(v, 2, length(v) - 2)
-      f[trim(substr($0, 1, i - 1))] = v
-    }
-    END {
-      if (done) exit
-      if (NR == 0) bad("it is empty")
-      if (!closed) bad("its frontmatter has no closing ---")
-      if (!("path" in f)) bad("it sets no path")
-      if (!("github" in f)) bad("it sets no github")
-      if (!("public" in f)) bad("it sets no public")
-      if (f["path"] !~ /^(\/|~$|~\/)/) bad("its path is not absolute or from ~")
-      if (f["github"] !~ /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/) bad("its github is not owner/repo")
-      if (f["public"] != "true" && f["public"] != "false") bad("its public is not true or false")
-      print "readable\t" f["path"] "\t" f["github"] "\t" f["public"]
-    }' "$1"
 }
 
 # Escapes $1 for the replacement side of a sed s||| command.
@@ -167,7 +106,7 @@ page_state() {
     IFS=$tab read -r kind a rest <<EOF
 $(parse_page "projects/$n.md")
 EOF
-    if [ "$kind" = readable ] && names "$a" "$f_top"; then
+    if [ "$kind" = readable ] && names_folder "$a" "$f_top"; then
       p_state=in-step
       p_line="in step: $n"
       p_held=projects/$n.md
@@ -238,7 +177,7 @@ EOF
         continue
       fi
       line="readable: $n: path $a, github $b, public $c"
-      names "$a" "$root" && line="$line; the home's page"
+      names_folder "$a" "$root" && line="$line; the home's page"
       if answer=$(repo_view "$b" 2>&1); then
         case "${answer##* }" in PUBLIC) gh_public=true ;; *) gh_public=false ;; esac
         gh_name=$(printf '%s\n' "${answer%% *}" | tr '[:upper:]' '[:lower:]')

@@ -33,14 +33,14 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 2
 fi
 
-python3 - "$@" <<'PY'
-import json, os, re, sys
+python3 - "$(dirname "$0")/lib.sh" "$@" <<'PY'
+import json, os, re, subprocess, sys
 
 FILE = ".claude/settings.json"
 EDITS = ("add-deny", "add-dir", "remove-dir")
 USAGE = "usage: sh settings.sh [--print] shape | deny | dirs | add-deny | add-dir | remove-dir [<value>...]"
 
-args = sys.argv[1:]
+LIB, args = sys.argv[1], sys.argv[2:]
 to_stdout = bool(args) and args[0] == "--print"
 if to_stdout:
     args = args[1:]
@@ -51,10 +51,12 @@ command, values = args[0], args[1:]
 
 
 def folder(entry):
-    entry = entry.rstrip("/") or "/"
-    if entry == "~" or entry.startswith("~/"):
-        entry = os.environ["HOME"].rstrip("/") + entry[1:]
-    return entry
+    """The entry as lib.sh's folder prints it: ~ expanded, trailing / dropped."""
+    out = subprocess.run(
+        ["sh", "-c", '. "$0" && folder "$1"', LIB, entry],
+        capture_output=True, text=True, check=True,
+    ).stdout
+    return out[:-1] if out.endswith("\n") else out
 
 
 def finding(why):
