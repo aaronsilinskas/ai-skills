@@ -59,7 +59,7 @@ Then class the issue tracker; this prints `GitHub Issues` or `other`, and is the
 sh "${CLAUDE_SKILL_DIR}/scripts/tracker.sh"
 ```
 
-Only **Workflow labels** depends on the class.
+Only **Workflow labels** depends on the class, and its project parts on each project's own.
 
 Then explore one section at a time, in the order **Sections** lists them, running each script a section reads with in a Bash call of its own, and reading only the scripts and seeds that section names, so each output stays short enough to read whole.
 Record what you find as a state, never as a failed command: a part whose file is absent takes the state **missing**, even where its read prints `absent`, and a file the skill can't parse, such as a settings file that is not JSON, is a finding of its section, proposed for no write and listed under **Left for you**.
@@ -112,7 +112,7 @@ Done when every section or part not in step has been asked with its full draft.
 ### 5. Confirm
 
 Let the user edit any draft before it is written.
-Collect every section's answer first: nothing is written, and no command that changes the home or its GitHub repo runs, until every presented section is confirmed or declined.
+Collect every section's answer first: nothing is written, and no command that changes the home or a GitHub repo runs, until every presented section is confirmed or declined.
 A section or part the user declines stays as it is, and the end report lists it under **Left for you**.
 
 Done when every presented section is confirmed, as drafted or as the user edited it, or declined.
@@ -329,14 +329,14 @@ Done when `.gitignore` holds a line that ignores `.claude/worktrees`, or the use
 
 ### Workflow labels
 
-The home's repo holds every workflow label, as its seed has it, and `docs/agents/workflow-labels.md` lists them with the role each marks.
+The home's repo, and each registered project's, holds every workflow label, as its seed has it, and the home's `docs/agents/workflow-labels.md` lists them with the role each marks.
 The label set's seed is [seeds/workflow-labels.json](seeds/workflow-labels.json): the triage roles, `idea`, `spec` and the `wayfinder:*` labels, each with its colour and description; `wontfix` is in it with GitHub's default colour and description, so a repo created without GitHub's default labels gets it too.
 The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
 
-**Tracker gate.** The section runs only when the tracker is **GitHub Issues**.
-On any other tracker it is **skipped**: it runs none of its reads or writes, and the summary marks both parts **skipped**, because the tracker is not GitHub Issues.
+**Tracker gate.** The home's parts run only when the tracker is **GitHub Issues**.
+On any other tracker they are **skipped**: they run none of their reads or writes, and the summary marks both **skipped**, because the tracker is not GitHub Issues.
 
-Two parts, each proposed and confirmed on its own: the **labels** and the **doc**.
+Two parts for the home, each proposed and confirmed on its own: the **labels** and the **doc**; then one **project labels** part per registered project, below.
 
 **Triage names.** `/setup-matt-pocock-skills` lets a home rename its triage labels, so the five triage-role labels in the seed take the home's names from `docs/agents/triage-labels.md`, when it exists; colours and descriptions always come from the seed.
 The **label set** is the seed with these names applied.
@@ -393,7 +393,13 @@ sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --doc
 sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --doc --replace
 ```
 
-Done when the section is skipped on a tracker other than GitHub Issues, or when every label in the label set exists in the repo, each differing label is updated or its update declined, as the script's verifying list shows, and `docs/agents/workflow-labels.md` equals its draft or its part was declined.
+**Project labels.** Each `readable:` page of `registry.sh pages` but the home's is a part, its row's Part `Labels: <page name>`, with the page's `path` as `<folder>` and `github` as `<github>`.
+Its gate is the project's own tracker, `sh "${CLAUDE_SKILL_DIR}/scripts/tracker.sh" "<folder>"`: on `other` or `no folder` the part is **skipped**, its Notes saying the project's tracker is not GitHub Issues or its folder is missing.
+Otherwise it is the home's labels part run against the project: add `--project "<folder>" -R <github>` to each labels call above but the `--doc` ones, such as `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --check --project "<folder>" -R <github>`, which takes the triage names from the project's own `docs/agents/triage-labels.md` and reads and writes that repo's labels.
+Ask one question per project, worded as the home's with `<github>` named, and write and verify it as the home's.
+It writes no file, so the project's repo files are never touched.
+
+Done when the home's parts are skipped on a tracker other than GitHub Issues, or when every label in the label set exists in the repo, each differing label is updated or its update declined, as the script's verifying list shows, and `docs/agents/workflow-labels.md` equals its draft or its part was declined; and each project labels part is skipped, or holds the label set likewise.
 
 ### Home rules
 
@@ -466,7 +472,7 @@ Otherwise the report holds the parts below, in this order; leave out a part with
 - **Written**: each file created or changed and each command run, such as a `gh label create`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; in add mode, the project's parts that were already in step.
   The prerequisites are a gate, not a section, so they have no entry.
-  A skipped **Workflow labels** goes here too, saying the tracker is not GitHub Issues.
+  A skipped **Workflow labels** part goes here too, the home's or a project's, saying why it was skipped.
 - **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: the page to repair and what is wrong with it, the page key to set to GitHub's answer, the page name to settle by renaming one of two projects, the link with no page to remove, the settings file to fix by hand, each file a write left as `changed since read` for the user to settle, the labels whose update was declined, in one line, and each `gh label` command that failed, with gh's message.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, a command it built wrong, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on `aaronsilinskas/ai-skills`.

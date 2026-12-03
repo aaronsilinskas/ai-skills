@@ -1,7 +1,8 @@
 #!/bin/sh
 # Reads and writes this skill's Workflow labels section, run from the home's
 # root: the workflow labels in the home's GitHub repo and
-# docs/agents/workflow-labels.md.
+# docs/agents/workflow-labels.md, or, with --project, in a registered
+# project's GitHub repo.
 #
 # The label set is seeds/workflow-labels.json with the triage roles renamed as
 # docs/agents/triage-labels.md says: the row whose first cell holds a role's
@@ -10,10 +11,16 @@
 # stands. Colours and descriptions always come from the seed.
 #
 # Usage: sh labels.sh [-R <owner/repo>] [--check | --print | --create-only]
+#        sh labels.sh --project <folder> -R <owner/repo>
+#                     [--check | --print | --create-only]
 #        sh labels.sh --doc [--check | --print | --replace]
 #
 # Labels, read with gh label list; names match ignoring letter case, colours
 # compare lowercased. -R names the repo, which defaults to gh repo view's.
+# --project names a registered project's folder, a leading ~ expanded, whose
+# docs/agents/triage-labels.md gives the triage names in place of the home's;
+# it needs -R, the project's repo, and never writes a file. A folder that is
+# not a directory prints "labels.sh: no folder: <folder>" on stderr and exits 1.
 #   --check        "missing: <name>" for each label to create, then
 #                  "differs: <name>" for each whose colour or description is
 #                  not the seed's; "ok" when there are none
@@ -64,6 +71,7 @@ ROLES = ("needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wo
 FIXTURE = os.environ.get("SETUP_HOME_LABELS_JSON")
 USAGE = (
     "usage: sh labels.sh [-R <owner/repo>] [--check | --print | --create-only]\n"
+    "       sh labels.sh --project <folder> -R <owner/repo> [--check | --print | --create-only]\n"
     "       sh labels.sh --doc [--check | --print | --replace]"
 )
 
@@ -74,11 +82,13 @@ def usage():
 
 
 args = sys.argv[2:]
-repo, doc, mode = None, False, "write"
+repo, project, doc, mode = None, None, False, "write"
 while args:
     a = args.pop(0)
     if a == "-R" and args and repo is None:
         repo = args.pop(0)
+    elif a == "--project" and args and project is None:
+        project = args.pop(0)
     elif a == "--doc" and not doc:
         doc = True
     elif a in ("--check", "--print", "--create-only", "--replace") and mode == "write":
@@ -89,6 +99,14 @@ if doc and (repo or mode == "create-only"):
     usage()
 if not doc and mode == "replace":
     usage()
+if project is not None:
+    if doc or repo is None:
+        usage()
+    folder = os.path.expanduser(project) if project.startswith("~") else project
+    if not os.path.isdir(folder):
+        print("labels.sh: no folder: " + project, file=sys.stderr)
+        sys.exit(1)
+    TRIAGE = os.path.join(folder, TRIAGE)
 
 
 def read(path):
