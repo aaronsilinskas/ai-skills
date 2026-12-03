@@ -2,6 +2,7 @@
 name: setup-kaizen
 description: Layer kaizen onto a /setup-home home, or audit one; run after /setup-home.
 disable-model-invocation: true
+allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*) Bash(kaizen project leak-check*)
 ---
 
 # Setup kaizen
@@ -19,7 +20,9 @@ A rerun after a partial run, stopped partway or with parts declined, proposes on
 This skill writes none of them; when the home lacks what `setup-home` writes, tell the user to run `/setup-home`, then run this skill again.
 
 **Scripts.** The seed files this skill writes from are in [seeds/](seeds/), and its scripts in [scripts/](scripts/).
-Run each from the home's root, by path from this skill's base directory, the folder that holds this `SKILL.md`, as `sh <base directory>/scripts/<script>.sh`, with its inputs as arguments, so it runs the same from zsh or bash.
+Both are in this skill's folder, `${CLAUDE_SKILL_DIR}`.
+The files this one points you to name that folder unexpanded, as the `CLAUDE_SKILL_DIR` variable: use this folder's path there; where it is unexpanded here too, outside Claude Code, it is the folder holding this `SKILL.md`.
+Run each script from the home's root as `sh "${CLAUDE_SKILL_DIR}/scripts/<script>.sh"`, with its inputs as arguments, so it runs the same from zsh or bash.
 Every other command this skill names runs from the home's root too.
 They share `scripts/lib.sh`, which each sources from its own folder; never run it on its own.
 Read and write each file only through the script its section names: the script's output is the file's state and its draft, and each script's header lists what it prints.
@@ -35,7 +38,7 @@ Both paths run the same sections, and each section proposes only what the home l
 First refuse a home that would not stand apart from another: one inside another home, or one whose `KAIZEN_HOME` names another root.
 
 ```sh
-sh <base directory>/scripts/stand-apart.sh
+sh "${CLAUDE_SKILL_DIR}/scripts/stand-apart.sh"
 ```
 
 It prints `path: new home` or `path: audit`, or a `refused:` and a `fix:` line per refusal.
@@ -138,7 +141,7 @@ Check every prerequisite before any other section, then report all the missing o
 The check tests presence only, never a version, so an upstream update or the install layout never fails it.
 
 ```sh
-sh <base directory>/scripts/prerequisites.sh
+sh "${CLAUDE_SKILL_DIR}/scripts/prerequisites.sh"
 ```
 
 It prints a line per missing prerequisite, and two lines the later sections read, so take each from here rather than reading it again:
@@ -186,9 +189,9 @@ The scripts that write it work it out themselves.
 Its other entries are `setup-home`'s or the user's, and `write` keeps every other byte.
 
 ```sh
-sh <base directory>/scripts/kaizen-home.sh check
-sh <base directory>/scripts/kaizen-home.sh diff
-sh <base directory>/scripts/kaizen-home.sh write
+sh "${CLAUDE_SKILL_DIR}/scripts/kaizen-home.sh" check
+sh "${CLAUDE_SKILL_DIR}/scripts/kaizen-home.sh" diff
+sh "${CLAUDE_SKILL_DIR}/scripts/kaizen-home.sh" write
 ```
 
 Propose only what is missing or wrong, from the state `check` prints:
@@ -209,15 +212,15 @@ Done when the file holds the entry, or the user declined it, or its finding is r
 On a new home, propose `kaizen.toml` at the root from [seeds/home-marker.toml](seeds/home-marker.toml), filled with the home's GitHub repo and the home path, `allow` left empty:
 
 ```sh
-sh <base directory>/scripts/marker.sh check <owner>/<repo>
-sh <base directory>/scripts/marker.sh print <owner>/<repo>
-sh <base directory>/scripts/marker.sh write <owner>/<repo>
+sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" check <owner>/<repo>
+sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" print <owner>/<repo>
+sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" write <owner>/<repo>
 ```
 
 `check` prints `missing` while `kaizen.toml` is absent, and `print` prints the filled file, the draft.
 
 A marker that exists is the home's, whatever it holds, but for its **stale keys**, the ones kaizen no longer reads, each named on a `stale: <key>` line of `check`; the part's state is then **differs**.
-Propose removing them, with the diff `sh <base directory>/scripts/marker.sh print <owner>/<repo> | diff -u kaizen.toml -` shows.
+Propose removing them, with the diff `sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" print <owner>/<repo> | diff -u kaizen.toml -` shows.
 
 The marker's `own` list holds the home's repo and path, which a public home's leak check then refuses wherever the home's files hold them, the marker and the home's page included.
 When the `home page:` line ends `public: true`, say so beside the marker, and let the user decide whether to make the repo private before the **Leak check** section runs.
@@ -233,10 +236,10 @@ The home's `.pre-commit-config.yaml` runs every kaizen **hook entry**, from [see
 For what each hook does, point the user to `kaizen hook --help` and `kaizen hook <command> --help`; the home gets no hook doc.
 
 ```sh
-sh <base directory>/scripts/hook-entries.sh check
-sh <base directory>/scripts/hook-entries.sh print
-sh <base directory>/scripts/hook-entries.sh print | diff -u .pre-commit-config.yaml -
-sh <base directory>/scripts/hook-entries.sh write
+sh "${CLAUDE_SKILL_DIR}/scripts/hook-entries.sh" check
+sh "${CLAUDE_SKILL_DIR}/scripts/hook-entries.sh" print
+sh "${CLAUDE_SKILL_DIR}/scripts/hook-entries.sh" print | diff -u .pre-commit-config.yaml -
+sh "${CLAUDE_SKILL_DIR}/scripts/hook-entries.sh" write
 ```
 
 Show the draft with the second command, `print` alone, when `check` printed `absent:`, and with the third, the diff, otherwise: `diff` exits 2 on an absent config.
@@ -269,9 +272,9 @@ The one thing a home keeps from its file is its **PR flag**, the "PRs as a reque
 `issue-tracker.sh` fills the seed with the flag, read through `pr-flag.sh`:
 
 ```sh
-sh <base directory>/scripts/issue-tracker.sh check docs/agents/issue-tracker.md
-sh <base directory>/scripts/issue-tracker.sh print docs/agents/issue-tracker.md | diff -u docs/agents/issue-tracker.md -
-sh <base directory>/scripts/issue-tracker.sh write docs/agents/issue-tracker.md
+sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" check docs/agents/issue-tracker.md
+sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" print docs/agents/issue-tracker.md | diff -u docs/agents/issue-tracker.md -
+sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" write docs/agents/issue-tracker.md
 ```
 
 When `check` prints `differs` or `missing`, propose the draft as the whole file: its diff, or for a `missing` file the `print` output alone.
@@ -281,7 +284,7 @@ A rerun of `/setup-matt-pocock-skills` brings back its own version, and the next
 When the user edited the draft, save it as they edited it to a file outside the home, such as one in your scratch folder, and pass that file to `write` as a second argument:
 
 ```sh
-sh <base directory>/scripts/issue-tracker.sh write docs/agents/issue-tracker.md <edited draft>
+sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" write docs/agents/issue-tracker.md <edited draft>
 ```
 
 Done when the doc equals its draft, or the user declined it.
@@ -292,9 +295,9 @@ Done when the doc equals its draft, or the user declined it.
 When it is absent, propose [seeds/home-overlay.md](seeds/home-overlay.md), which `print` shows in full:
 
 ```sh
-sh <base directory>/scripts/seed-copy.sh check home-overlay.md docs/agents/home-overlay.md
-sh <base directory>/scripts/seed-copy.sh print home-overlay.md docs/agents/home-overlay.md
-sh <base directory>/scripts/seed-copy.sh write home-overlay.md docs/agents/home-overlay.md
+sh "${CLAUDE_SKILL_DIR}/scripts/seed-copy.sh" check home-overlay.md docs/agents/home-overlay.md
+sh "${CLAUDE_SKILL_DIR}/scripts/seed-copy.sh" print home-overlay.md docs/agents/home-overlay.md
+sh "${CLAUDE_SKILL_DIR}/scripts/seed-copy.sh" write home-overlay.md docs/agents/home-overlay.md
 ```
 
 Done when `check` prints `present`, or the user declined the overlay.
@@ -309,7 +312,7 @@ Two pointers, both in whichever of `AGENTS.md` or `CLAUDE.md` at the root holds 
 Find the file first:
 
 ```sh
-sh <base directory>/scripts/pointers.sh find
+sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" find
 ```
 
 It prints `block: <file>` for each file that holds the block, or `block: none`.
@@ -319,9 +322,9 @@ Write only a file that holds the block.
 Then check, print and write both pointers, naming that file (`AGENTS.md` here) and the home's GitHub repo:
 
 ```sh
-sh <base directory>/scripts/pointers.sh check AGENTS.md <owner>/<repo>
-sh <base directory>/scripts/pointers.sh print AGENTS.md <owner>/<repo> | diff -u AGENTS.md -
-sh <base directory>/scripts/pointers.sh write AGENTS.md <owner>/<repo>
+sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" check AGENTS.md <owner>/<repo>
+sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" print AGENTS.md <owner>/<repo> | diff -u AGENTS.md -
+sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" write AGENTS.md <owner>/<repo>
 ```
 
 `check` prints one line per pointer.
@@ -332,7 +335,7 @@ The second command shows both pointers' edits as one diff of the file.
 When the user edited the draft, save the whole file as `print` printed it, with their edits, to a file outside the home, and pass that file to `write` as a third argument:
 
 ```sh
-sh <base directory>/scripts/pointers.sh write AGENTS.md <owner>/<repo> <edited draft>
+sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" write AGENTS.md <owner>/<repo> <edited draft>
 ```
 
 Done when `check` prints `in step` or `absent, nothing to change` for each pointer, or the user declined what is missing.
@@ -352,8 +355,8 @@ This section registers no project; registering one is `/setup-home add <path>`.
 **Read.** List the pages, every `projects/*.md` but `README.md`, then check each one in a call of its own:
 
 ```sh
-sh <base directory>/scripts/registry-keys.sh pages
-sh <base directory>/scripts/registry-keys.sh check projects/<page>.md
+sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" pages
+sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" check projects/<page>.md
 ```
 
 It reads the page's checkout, its `path`, and writes nothing there.
@@ -364,7 +367,7 @@ A `finding:` line proposes no write and names its fix: a page with no frontmatte
 **Propose.** Each page lacking a key is a part, the home's page first, then the others in name order, with the page's diff as its draft:
 
 ```sh
-sh <base directory>/scripts/registry-keys.sh print projects/<page>.md | diff -u projects/<page>.md -
+sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" print projects/<page>.md | diff -u projects/<page>.md -
 ```
 
 Recommend a `check` draft naming where it was found, and name the directories kept and dropped beside the `code_paths` draft, so the user confirms the code paths or edits them.
@@ -376,7 +379,7 @@ When its part is asked, list the candidates beside the draft, so the user can ad
 When the user edited the draft, or added a candidate, pass the confirmed lines as arguments, each one whole, to `write`, and the same lines to `print` to show their diff:
 
 ```sh
-sh <base directory>/scripts/registry-keys.sh write projects/<page>.md "check: npm test" "code_paths: src/, scripts/"
+sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" write projects/<page>.md "check: npm test" "code_paths: src/, scripts/"
 ```
 
 The script leaves out a line whose key the page already sets, and refuses a value kaizen would refuse.
@@ -396,7 +399,7 @@ A run that finds nothing puts the section **in step**, in the summary and in the
 This changes no file's content, only records paths in the index, so it needs no confirmation:
 
 ```sh
-sh <base directory>/scripts/intent-to-add.sh
+sh "${CLAUDE_SKILL_DIR}/scripts/intent-to-add.sh"
 ```
 
 It marks each untracked setup file, the ones the end report would list as `(untracked)`: each file a `write` created, each one it edited that `/setup-home` left uncommitted, and each `/setup-home` file this run didn't touch, such as `projects/README.md`.
@@ -424,7 +427,7 @@ Close every run with one report, also when the **Prerequisites** check stopped i
 After the leak check, read the report's git lists with one script:
 
 ```sh
-sh <base directory>/scripts/end-report.sh
+sh "${CLAUDE_SKILL_DIR}/scripts/end-report.sh"
 ```
 
 A **setup file** is one this skill, `/setup-home` or `/setup-matt-pocock-skills` writes: `kaizen.toml`, `.pre-commit-config.yaml`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, or a file under `docs/agents/` or `projects/`.

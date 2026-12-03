@@ -4,9 +4,9 @@
 # home's root. Run it from anywhere in the home's repo, naming the GitHub repo
 # the prerequisites check printed:
 #
-#   sh <skill base directory>/scripts/marker.sh check <owner>/<repo>
-#   sh <skill base directory>/scripts/marker.sh print <owner>/<repo>
-#   sh <skill base directory>/scripts/marker.sh write <owner>/<repo>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" check <owner>/<repo>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" print <owner>/<repo>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" write <owner>/<repo>
 #
 # A new marker is seeds/home-marker.toml with <owner>/<repo> replaced by the
 # home's GitHub repo and <home path> by the home path, both escaped for a TOML
@@ -30,8 +30,8 @@
 # allow adds a leak check match to the marker's `leak.allow`, for the leak
 # check's Allow fix:
 #
-#   sh <skill base directory>/scripts/marker.sh allow print <match>
-#   sh <skill base directory>/scripts/marker.sh allow write <match>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" allow print <match>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" allow write <match>
 #
 # A match that is a path, starting with / or ~, is written from ~ when it is
 # under $HOME, and refused (exit 2, a `refused:` line, nothing written) when it

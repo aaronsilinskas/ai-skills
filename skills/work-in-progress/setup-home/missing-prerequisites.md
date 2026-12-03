@@ -22,7 +22,7 @@ Its `--skill '*'` takes every skill in the set with no picker, so the marker ski
 Read his README's **Installation** section at run time; this prints that section alone, or `not read:` and the reason:
 
 ```sh
-sh "<this skill's folder>/scripts/install-docs.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/install-docs.sh"
 ```
 
 - When it gives a different project-scope command, show that one in its place.

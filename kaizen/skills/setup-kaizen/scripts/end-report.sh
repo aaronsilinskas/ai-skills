@@ -3,7 +3,7 @@
 # end-report.sh: reads what setup-kaizen's end report lists from git. Run it
 # from anywhere in the home's repo, after the leak check:
 #
-#   sh <skill base directory>/scripts/end-report.sh
+#   sh "${CLAUDE_SKILL_DIR}/scripts/end-report.sh"
 #
 # A setup file is one this skill, /setup-home or /setup-matt-pocock-skills
 # writes: kaizen.toml, .pre-commit-config.yaml, .claude/settings.json,

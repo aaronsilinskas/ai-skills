@@ -5,8 +5,8 @@
 # home's root, with the file and line the finding names, the match, and the
 # replacement, such as a placeholder `~/<dir>` for a path, or an empty one:
 #
-#   sh <skill base directory>/scripts/leak-remove.sh print <file> <line> <match> <replacement>
-#   sh <skill base directory>/scripts/leak-remove.sh write <file> <line> <match> <replacement>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/leak-remove.sh" print <file> <line> <match> <replacement>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/leak-remove.sh" write <file> <line> <match> <replacement>
 #
 # Every occurrence of <match> on that line is replaced, both taken as plain
 # text; every other line and byte of the file is kept. print prints the whole

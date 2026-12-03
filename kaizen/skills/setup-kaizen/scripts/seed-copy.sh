@@ -4,9 +4,9 @@
 # one of its seeds, only when the file is absent, such as the home overlay.
 # Run it from the home's root, naming the seed and the file:
 #
-#   sh <skill base directory>/scripts/seed-copy.sh check home-overlay.md docs/agents/home-overlay.md
-#   sh <skill base directory>/scripts/seed-copy.sh print home-overlay.md docs/agents/home-overlay.md
-#   sh <skill base directory>/scripts/seed-copy.sh write home-overlay.md docs/agents/home-overlay.md
+#   sh "${CLAUDE_SKILL_DIR}/scripts/seed-copy.sh" check home-overlay.md docs/agents/home-overlay.md
+#   sh "${CLAUDE_SKILL_DIR}/scripts/seed-copy.sh" print home-overlay.md docs/agents/home-overlay.md
+#   sh "${CLAUDE_SKILL_DIR}/scripts/seed-copy.sh" write home-overlay.md docs/agents/home-overlay.md
 #
 # The seed is a file name in seeds/. A file that exists is the home's, whatever
 # it holds, so check prints `missing` (and exits 1) or `present`, and write

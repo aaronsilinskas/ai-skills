@@ -3,7 +3,7 @@
 # prerequisites.sh: setup-kaizen's Prerequisites check. Run it from anywhere in
 # the home's repo:
 #
-#   sh <skill base directory>/scripts/prerequisites.sh
+#   sh "${CLAUDE_SKILL_DIR}/scripts/prerequisites.sh"
 #
 # It takes no arguments: it finds the home's root with git, and the seed list
 # in the seeds/ folder beside this script. It prints one line per missing

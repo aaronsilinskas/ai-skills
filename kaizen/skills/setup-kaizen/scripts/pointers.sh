@@ -5,11 +5,11 @@
 # home's root; find takes no other argument, and the other modes name the
 # file that holds the block and the home's GitHub repo:
 #
-#   sh <skill base directory>/scripts/pointers.sh find
-#   sh <skill base directory>/scripts/pointers.sh check AGENTS.md <owner>/<repo>
-#   sh <skill base directory>/scripts/pointers.sh print AGENTS.md <owner>/<repo>
-#   sh <skill base directory>/scripts/pointers.sh write AGENTS.md <owner>/<repo>
-#   sh <skill base directory>/scripts/pointers.sh write AGENTS.md <owner>/<repo> <edited draft>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" find
+#   sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" check AGENTS.md <owner>/<repo>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" print AGENTS.md <owner>/<repo>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" write AGENTS.md <owner>/<repo>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/pointers.sh" write AGENTS.md <owner>/<repo> <edited draft>
 #
 # find prints `block: <file>` for each of AGENTS.md and CLAUDE.md that holds
 # the block, a CLAUDE.md that links to AGENTS.md counting once as AGENTS.md,

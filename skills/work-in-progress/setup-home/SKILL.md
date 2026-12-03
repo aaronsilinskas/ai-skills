@@ -3,6 +3,7 @@ name: setup-home
 description: "Set up or audit the home where agent sessions start, or register a project with add <path>. Run after /setup-matt-pocock-skills."
 argument-hint: "[add <path>]"
 disable-model-invocation: true
+allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*)
 ---
 
 # Setup home
@@ -31,8 +32,9 @@ So a rerun after a full run asks nothing and writes nothing, and one after a par
 It builds on the output of `/setup-matt-pocock-skills`, which is user-invoked: when that output is missing, tell the user to run `/setup-matt-pocock-skills`, then run this skill again.
 The issue tracker's setup is that skill's: this skill reads `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` and never writes either.
 
-**Scripts and seeds.** The scripts are in [scripts/](scripts/) and the seed files the writes come from in [seeds/](seeds/), both in **this skill's folder**, the base directory the harness names when it loads the skill (Claude Code's `Base directory for this skill:` line).
-Run a script from the repo's root, by its absolute path with `sh`, passing its inputs as arguments: `sh "<this skill's folder>/scripts/<name>.sh" ...`.
+**Scripts and seeds.** The scripts are in [scripts/](scripts/) and the seed files the writes come from in [seeds/](seeds/), both in **this skill's folder**, `${CLAUDE_SKILL_DIR}`.
+The files this one points you to name that folder unexpanded, as the `CLAUDE_SKILL_DIR` variable: use this folder's path there; where it is unexpanded here too, outside Claude Code, it is the folder holding this file.
+Run a script from the repo's root, by that path with `sh`, passing its inputs as arguments: `sh "${CLAUDE_SKILL_DIR}/scripts/<name>.sh" ...`.
 Each script's header comment lists its arguments and every line it prints; this file says what to do with each output.
 `scripts/lib.sh` is the scripts' shared code, which they source themselves.
 
@@ -53,7 +55,7 @@ Run the checks of **Prerequisites** first; when they stop the run, report what t
 Then class the issue tracker; this prints `GitHub Issues` or `other`, and is the whole read of `docs/agents/issue-tracker.md`:
 
 ```sh
-sh "<this skill's folder>/scripts/tracker.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/tracker.sh"
 ```
 
 Only **Workflow labels** depends on the class.
@@ -140,7 +142,7 @@ A home stands apart from every other: homes never reference each other, so a rep
 This prints `refused:` and the reason, or `ok`:
 
 ```sh
-sh "<this skill's folder>/scripts/nested.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/nested.sh"
 ```
 
 On a refusal, tell the user this repo sits inside another home, naming neither that home nor its path, and that the fix is to make the home in a repo outside every home.
@@ -153,7 +155,7 @@ A **new home** is one whose `projects/` holds no readable page naming the root, 
 This prints `new home` or `existing home`:
 
 ```sh
-sh "<this skill's folder>/scripts/new-home.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/new-home.sh"
 ```
 
 ### Checks
@@ -167,14 +169,14 @@ A set is a whole: its marker skill stands for it, and only the whole set's insta
 First read the markers; this prints one per line:
 
 ```sh
-sh "<this skill's folder>/scripts/prereqs.sh" --markers
+sh "${CLAUDE_SKILL_DIR}/scripts/prereqs.sh" --markers
 ```
 
 Look each one up in the skills this session lists, as `<skill>` or `<plugin>:<skill>`: each marker found there is a present set.
 Then run the check, passing the markers you found as its arguments, or none when the session lists none of them, such as:
 
 ```sh
-sh "<this skill's folder>/scripts/prereqs.sh" setup-matt-pocock-skills to-idea
+sh "${CLAUDE_SKILL_DIR}/scripts/prereqs.sh" setup-matt-pocock-skills to-idea
 ```
 
 It looks for the other markers in the skills folders, and prints `ok`, or one line per missing prerequisite.
@@ -210,9 +212,9 @@ The **page name** is the repo part of the `owner/repo` the project's `origin` na
 **Read**, in calls of this section's own:
 
 ```sh
-sh "<this skill's folder>/scripts/registry.sh" pages
-sh "<this skill's folder>/scripts/registry.sh" page --check
-sh "<this skill's folder>/scripts/registry.sh" readme --check
+sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" pages
+sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --check
+sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --check
 ```
 
 `pages` classes each page as `readable:` or `unreadable:`, marks the **home's page**, the readable page whose `path` names the root, and gives GitHub's answer for each readable one.
@@ -222,7 +224,7 @@ sh "<this skill's folder>/scripts/registry.sh" readme --check
 - **Page**: when `page --check` prints `missing:`, the home's page from [seeds/project-page.md](seeds/project-page.md), with its placeholders filled from the home's facts, which `page --print` prints in full.
   It is in step when `page --check` prints `in step:`.
 - **README link**: every page's link in the README's `## Pages` list, the page the **Page** part proposes included.
-  `readme --print` prints the README as the write would leave it: with no README, the new file from [seeds/registry-readme.md](seeds/registry-readme.md), shown in full; otherwise shown as its diff, `sh "<this skill's folder>/scripts/registry.sh" readme --print | diff -u projects/README.md -`.
+  `readme --print` prints the README as the write would leave it: with no README, the new file from [seeds/registry-readme.md](seeds/registry-readme.md), shown in full; otherwise shown as its diff, `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --print | diff -u projects/README.md -`.
   It is in step when `readme --check` prints `in step`, or only `no page:` lines.
 
 Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a `no page:` link in **README link**'s and the rest in **Page**'s:
@@ -238,8 +240,8 @@ The section is in step when both parts are and it has no finding.
 **Write** each confirmed part, the page first:
 
 ```sh
-sh "<this skill's folder>/scripts/registry.sh" page
-sh "<this skill's folder>/scripts/registry.sh" readme
+sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page
+sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme
 ```
 
 `readme` links only the pages that exist, so a declined page gets no link.
@@ -253,7 +255,7 @@ Done when the README exists, a readable page names the root and every page has i
 First read the file's shape:
 
 ```sh
-sh "<this skill's folder>/scripts/settings.sh" shape
+sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" shape
 ```
 
 - `absent` or `ok`: go on to the parts.
@@ -261,7 +263,7 @@ sh "<this skill's folder>/scripts/settings.sh" shape
 - `finding:` and what is wrong, such as a file that is not a JSON object: a finding of the section; propose no edit for either part, and list it under **Left for you** with the fix by hand.
 
 Each part's read prints `ok` when the part is in step, or one line per entry that is missing or extra.
-An edit run with `--print` before its command writes the edited file to stdout and leaves the file alone, so the proposal is that output's diff against the file, such as `sh "<this skill's folder>/scripts/settings.sh" --print add-deny <entry>... | diff -u .claude/settings.json -`, or, with the file absent, the new file's whole content.
+An edit run with `--print` before its command writes the edited file to stdout and leaves the file alone, so the proposal is that output's diff against the file, such as `sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" --print add-deny <entry>... | diff -u .claude/settings.json -`, or, with the file absent, the new file's whole content.
 An edit changes only its part's entries, keeping every other key and entry in order, and writes the whole file back as JSON, one entry per line, so a hand-formatted file comes out reformatted; the `--print` diff shows that before the user confirms.
 With both parts confirmed, write them in the order below, the second editing the file the first left.
 
@@ -273,7 +275,7 @@ On a new home, or one whose only page is its own, that set is empty.
 Pass each registered folder as its page's `path`, quoted so the shell keeps its `~`, or none when the set is empty:
 
 ```sh
-sh "<this skill's folder>/scripts/settings.sh" dirs "<path>" ...
+sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" dirs "<path>" ...
 ```
 
 Folders compare with a leading `~` expanded and a trailing `/` dropped, so an entry naming a registered folder in another form matches and stays as it is.
@@ -286,8 +288,8 @@ Folders compare with a leading `~` expanded and a trailing `/` dropped, so an en
 The edits, one value per folder or entry the user confirmed:
 
 ```sh
-sh "<this skill's folder>/scripts/settings.sh" add-dir "<path>"
-sh "<this skill's folder>/scripts/settings.sh" remove-dir "<entry>"
+sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" add-dir "<path>"
+sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" remove-dir "<entry>"
 ```
 
 `remove-dir` takes the entry exactly as the read printed it.
@@ -301,7 +303,7 @@ The rule is two entries in `permissions.deny`, each that exact string: `"Bash(gi
 This read prints `missing: <entry>` for each one absent:
 
 ```sh
-sh "<this skill's folder>/scripts/settings.sh" deny 'Bash(git stash*)' 'Bash(git -C * stash*)'
+sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" deny 'Bash(git stash*)' 'Bash(git -C * stash*)'
 ```
 
 Propose appending each missing entry after the entries already there.
@@ -315,11 +317,11 @@ Agent worktrees live in `.claude/worktrees/`, and ignoring that folder keeps the
 A line ignores it when, its whitespace and its leading and trailing `/` stripped, it is `.claude/worktrees`.
 The proposal appends `.claude/worktrees/` on its own line, or creates `.gitignore` holding it.
 
-`scripts/gitignore.sh` reads, previews and writes it: `--check` prints `in step` or `missing`, and the proposal is `sh "<this skill's folder>/scripts/gitignore.sh" --print | diff -u .gitignore -`, or that output alone as the new file when `.gitignore` is absent.
+`scripts/gitignore.sh` reads, previews and writes it: `--check` prints `in step` or `missing`, and the proposal is `sh "${CLAUDE_SKILL_DIR}/scripts/gitignore.sh" --print | diff -u .gitignore -`, or that output alone as the new file when `.gitignore` is absent.
 After confirmation, write it:
 
 ```sh
-sh "<this skill's folder>/scripts/gitignore.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/gitignore.sh"
 ```
 
 Done when `.gitignore` holds a line that ignores `.claude/worktrees`, or the user declined the section.
@@ -344,7 +346,7 @@ When `gh` fails, it prints `labels.sh:` and gh's message and exits 1: record tha
 **Read the labels**, in a call of this section's own:
 
 ```sh
-sh "<this skill's folder>/scripts/labels.sh" --check
+sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --check
 ```
 
 It prints `missing: <name>` for each label the repo lacks, the **missing set**, then `differs: <name>` for each whose colour or description is not the seed's, the **differing set**, or `ok` when the part is in step.
@@ -353,7 +355,7 @@ The summary's Notes count each set, such as "7 missing, 4 differ".
 **Propose the labels** in one question, never one per label, whose preview is this command's output as it prints it, a table of each create and update with the current and seed values, then each command as it will run:
 
 ```sh
-sh "<this skill's folder>/scripts/labels.sh" --print
+sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --print
 ```
 
 The question's wording names each half it holds:
@@ -368,16 +370,16 @@ On a declined update, the end report notes it once under **Left for you**, as on
 **Read the doc.** Its **draft** is the doc seed with the home's triage names, its table padded again to fit; this prints `absent`, `in step` or `differs`, comparing the file with the draft byte for byte:
 
 ```sh
-sh "<this skill's folder>/scripts/labels.sh" --doc --check
+sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --doc --check
 ```
 
-**Propose the doc** in its own question, whose preview is `sh "<this skill's folder>/scripts/labels.sh" --doc --print`, the new file when absent, or that output piped to `diff -u docs/agents/workflow-labels.md -` when it differs.
+**Propose the doc** in its own question, whose preview is `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --doc --print`, the new file when absent, or that output piped to `diff -u docs/agents/workflow-labels.md -` when it differs.
 
 **Write the labels** after confirmation, with no flag for **Yes** or **Create and update**, or with `--create-only` for **Create only**:
 
 ```sh
-sh "<this skill's folder>/scripts/labels.sh"
-sh "<this skill's folder>/scripts/labels.sh" --create-only
+sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --create-only
 ```
 
 It creates the missing set without `--force`, so an existing label changes only through a confirmed update, and verifies every label with one more `gh label list`, ending on `verified: <n> of <m> labels`: the write succeeded when the two numbers are equal.
@@ -386,8 +388,8 @@ Record each `failed:` and `not verified:` line as a failed command for the end r
 **Write the doc** after confirmation: `--doc` when the read printed `absent`, and `--doc --replace` when it printed `differs`:
 
 ```sh
-sh "<this skill's folder>/scripts/labels.sh" --doc
-sh "<this skill's folder>/scripts/labels.sh" --doc --replace
+sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --doc
+sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --doc --replace
 ```
 
 Done when the section is skipped on a tracker other than GitHub Issues, or when every label in the label set exists in the repo, each differing label is updated or its update declined, as the script's verifying list shows, and `docs/agents/workflow-labels.md` equals its draft or its part was declined.
@@ -403,7 +405,7 @@ Two parts, each with its own summary row, proposed and confirmed on its own: the
 First the layout, one line per file: `<file>: absent`, or `<file>: present`, followed by `, holds ## Home` when it has a `## Home` line and, for `CLAUDE.md`, `, only imports AGENTS.md` when it does; a flag left out does not hold:
 
 ```sh
-sh "<this skill's folder>/scripts/rules-layout.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/rules-layout.sh"
 ```
 
 From it, pick the section's file as **`## Home` section** says, then run both parts' checks, `home-rules.sh --check <file>` and `claude-import.sh --check`; when both files hold their own content, run `home-rules.sh --check` on each, which settles the file or shows each one's state in the question.
@@ -423,17 +425,17 @@ Otherwise, or when the file is the user's to choose, read each present file whol
 This prints its state, `absent`, `in step` or `differs`, so the comparison with the seed is the script's:
 
 ```sh
-sh "<this skill's folder>/scripts/home-rules.sh" --check <AGENTS.md or CLAUDE.md>
+sh "${CLAUDE_SKILL_DIR}/scripts/home-rules.sh" --check <AGENTS.md or CLAUDE.md>
 ```
 
 - `absent`: propose the seed as a new section just before the `## Agent skills` line, or at the file's end when it has none.
 - `differs`: propose the seed in its place; a user who wants their changes kept moves them to a section of their own, which this skill leaves alone.
 
-Either proposal's diff is `sh "<this skill's folder>/scripts/home-rules.sh" --print <file> | diff -u <file> -`.
+Either proposal's diff is `sh "${CLAUDE_SKILL_DIR}/scripts/home-rules.sh" --print <file> | diff -u <file> -`.
 After confirmation, the write splices the seed in as it is, keeping every other line of the file; pass it the chosen file:
 
 ```sh
-sh "<this skill's folder>/scripts/home-rules.sh" <AGENTS.md or CLAUDE.md>
+sh "${CLAUDE_SKILL_DIR}/scripts/home-rules.sh" <AGENTS.md or CLAUDE.md>
 ```
 
 #### CLAUDE.md import
@@ -445,11 +447,11 @@ Otherwise propose it:
 - `AGENTS.md` and no `CLAUDE.md`: create `CLAUDE.md` holding the one line `@AGENTS.md`, shown as the new file.
 - Both, with no import in `CLAUDE.md`: add `@AGENTS.md` and one blank line above its content, shown as the diff.
 
-`scripts/claude-import.sh` reads, previews and writes it: `--check` prints `in step` or `missing`, and the proposal is `sh "<this skill's folder>/scripts/claude-import.sh" --print | diff -u CLAUDE.md -`, or that output alone as the new file when `CLAUDE.md` is absent.
+`scripts/claude-import.sh` reads, previews and writes it: `--check` prints `in step` or `missing`, and the proposal is `sh "${CLAUDE_SKILL_DIR}/scripts/claude-import.sh" --print | diff -u CLAUDE.md -`, or that output alone as the new file when `CLAUDE.md` is absent.
 After confirmation, write it:
 
 ```sh
-sh "<this skill's folder>/scripts/claude-import.sh"
+sh "${CLAUDE_SKILL_DIR}/scripts/claude-import.sh"
 ```
 
 Done when the `## Home` section equals the seed and the import is in place or not needed, or the user declined what differs.
@@ -471,7 +473,7 @@ Otherwise the report holds the parts below, in this order; leave out a part with
 - **Commit through a PR** and **Skill installs**: run this, on every run that reaches the report:
 
   ```sh
-  sh "<this skill's folder>/scripts/pending.sh"
+  sh "${CLAUDE_SKILL_DIR}/scripts/pending.sh"
   ```
 
   When it prints only `pending: none`, leave both parts out; **Skill installs** shows only on a run that wrote the home, and only with an `untracked install:` line.
