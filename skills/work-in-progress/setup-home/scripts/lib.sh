@@ -3,6 +3,17 @@
 # It holds the one copy of the home path, ~ expansion and the registry page
 # parser, so every script reads a page and a path the same way.
 
+# Creates the file $1 holding stdin, only while no file is there: when one
+# is, it prints "changed since read: $1", writes nothing and fails, so a file
+# that turned up after the read is never overwritten.
+create_file() {
+  if [ -e "$1" ] || ! (set -C; : >"$1") 2>/dev/null; then
+    [ -e "$1" ] && echo "changed since read: $1"
+    return 1
+  fi
+  cat >"$1"
+}
+
 # Prints $1 with a leading ~ expanded to $HOME.
 expand_tilde() {
   case "$1" in

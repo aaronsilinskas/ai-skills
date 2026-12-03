@@ -31,7 +31,10 @@
 #     --print   the page the write would leave: the seed filled from facts
 #               when missing, the page as it is when in step
 #     (none)    writes the filled seed when missing; prints
-#               "wrote: projects/<name>.md" or "already held: ..."
+#               "wrote: projects/<name>.md" or "already held: ..."; when
+#               projects/<name>.md is there by then, holding another page,
+#               prints "changed since read: projects/<name>.md", writes
+#               nothing and exits 1
 #   readme      projects/README.md linking every page in ## Pages:
 #     --check   "absent", or "missing: <name>" for each page with no link and
 #               "no page: <name>" for each link with no page, or "in step";
@@ -40,9 +43,11 @@
 #     --print   the README the write would leave, with that page's link too
 #     (none)    creates the README from its seed when absent, then links each
 #               page that exists; prints "created projects/README.md", one
-#               "added the <name> link" per link, or "already held: ..."
+#               "added the <name> link" per link, or "already held: ..."; a
+#               README that turns up as it creates one is left as it is,
+#               with "changed since read: projects/README.md" and exit 1
 #
-# A taken page name, a folder that isn't a git checkout, an origin that isn't
+# A taken page name (but for the page write, above), a folder that isn't a git checkout, an origin that isn't
 # GitHub's, or a gh repo view that fails exits 1 with its reason on stderr,
 # "registry.sh: ...", and writes nothing.
 #
@@ -121,13 +126,15 @@ fill_page() {
 
 # Builds the README the readme write would leave in "$r_tmp/projects/README.md",
 # linking each page name on stdin, and logs what each link insert did in
-# "$r_tmp/log".
+# "$r_tmp/log". Sets r_new when it starts from the seed, with no README.
 build_readme() {
   r_tmp=$(mktemp -d) || exit 1
   mkdir "$r_tmp/projects" || exit 1
+  r_new=
   if [ -f projects/README.md ]; then
     cp projects/README.md "$r_tmp/projects/README.md"
   else
+    r_new=1
     sed -e '/^- \[<name>\]/d' "$seeds/registry-readme.md" >"$r_tmp/projects/README.md"
   fi
   : >"$r_tmp/log"
@@ -189,13 +196,17 @@ EOF
     page_state
     case "$mode.$p_state" in
       check.*) echo "$p_line" ;;
+      write.taken)
+        echo "changed since read: projects/$f_name.md"
+        exit 1
+        ;;
       *.taken) fail "$p_line" ;;
       print.in-step) cat "$p_held" ;;
       print.missing) fill_page ;;
       write.in-step) echo "already held: $p_held" ;;
       write.missing)
         mkdir -p projects &&
-          fill_page >"projects/$f_name.md" && echo "wrote: projects/$f_name.md"
+          fill_page | create_file "projects/$f_name.md" && echo "wrote: projects/$f_name.md"
         ;;
     esac
     ;;
@@ -249,10 +260,13 @@ EOF
     elif [ -f projects/README.md ] && cmp -s "$r_tmp/projects/README.md" projects/README.md; then
       echo "already held: projects/README.md"
     else
-      created=
-      [ -f projects/README.md ] || created=1
-      mkdir -p projects && cp "$r_tmp/projects/README.md" projects/README.md || exit 1
-      [ -z "$created" ] || echo "created projects/README.md"
+      if [ -n "$r_new" ]; then
+        mkdir -p projects &&
+          create_file projects/README.md <"$r_tmp/projects/README.md" || { rm -rf "$r_tmp"; exit 1; }
+        echo "created projects/README.md"
+      else
+        cp "$r_tmp/projects/README.md" projects/README.md || exit 1
+      fi
       grep -v '^already held: ' "$r_tmp/log"
     fi
     rm -rf "$r_tmp"
