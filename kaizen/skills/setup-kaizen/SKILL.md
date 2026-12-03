@@ -23,6 +23,7 @@ This skill writes none of them; when the home lacks what `setup-home` writes, te
 Both are in this skill's folder, `${CLAUDE_SKILL_DIR}`.
 The files this one points you to name that folder unexpanded, as the `CLAUDE_SKILL_DIR` variable: use this folder's path there; where it is unexpanded here too, outside Claude Code, it is the folder holding this `SKILL.md`.
 Run each script from the home's root as `sh "${CLAUDE_SKILL_DIR}/scripts/<script>.sh"`, with its inputs as arguments, so it runs the same from zsh or bash.
+Type that full path in every call, never a relative one or one held in a shell variable: only the full path is pre-approved, so any other form asks the user for permission.
 Every other command this skill names runs from the home's root too.
 They share `scripts/lib.sh`, which each sources from its own folder; never run it on its own.
 Read and write each file only through the script its section names: the script's output is the file's state and its draft, and each script's header lists what it prints.
