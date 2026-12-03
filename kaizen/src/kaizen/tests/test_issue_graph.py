@@ -41,11 +41,14 @@ def test_a_bare_number_outside_any_checkout_refuses_naming_main_checkouts_and_wo
 
     problem, fix = str(refusal.value).split("\n  fix: ")
     assert problem.endswith(
-        "is not a registered project's main checkout or a worktree under its worktree root"
+        "is not the main checkout, or a worktree under the worktree root, of one of this home's"
+        " projects"
     )
     proto = tmp_path / "proto"
     assert fix == (
-        f"run from the root of one of: {proto} (or a worktree under {proto / '.claude/worktrees'})"
+        f"run from the root of one of: {proto} (or a worktree under {proto / '.claude/worktrees'});"
+        " or, if it belongs to another home, run kaizen there, with KAIZEN_HOME set to that"
+        " home's root"
     )
 
 

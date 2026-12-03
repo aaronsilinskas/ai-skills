@@ -145,7 +145,7 @@ def test_ship_refuses_a_path_outside_every_registered_worktree_root(tmp_path):
     stray = tmp_path / "elsewhere" / BRANCH
     stray.mkdir(parents=True)
 
-    _refused(tmp_path, shell, "is not a registered project's ticket worktree", stray)
+    _refused(tmp_path, shell, "is not a ticket worktree of one of this home's projects", stray)
 
     assert not shell.calls
 

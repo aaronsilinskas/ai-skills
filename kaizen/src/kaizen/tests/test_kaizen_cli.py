@@ -72,7 +72,7 @@ def _manifest(tmp_path: Path) -> str:
         (
             lambda t: ["spec", "integrate", str(t), "--dry-run"],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
         (
             lambda t: ["spec", "ship", "25", "--title", "T", "--body-file", str(t / "none")],
@@ -98,12 +98,12 @@ def _manifest(tmp_path: Path) -> str:
         (
             lambda t: ["ticket", "finish", str(t)],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
         (
             lambda t: ["ticket", "abandon", str(t), "--dry-run"],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
     ],
     ids=[

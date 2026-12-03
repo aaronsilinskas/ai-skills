@@ -83,7 +83,7 @@ def test_a_private_project_is_not_searched_and_says_it_has_nothing_to_check(
 def test_running_outside_a_registered_projects_main_checkout_is_refused(tmp_path):
     shell = _shell(tmp_path, toplevel="/somewhere/else\n")
 
-    with pytest.raises(RefusalError, match=r"/somewhere/else is not a registered project"):
+    with pytest.raises(RefusalError, match=r"/somewhere/else is not the main checkout"):
         leak_check_project(shell, home=home_for(proto_projects(tmp_path)), say=quiet)
 
     assert not shell.ran("grep")

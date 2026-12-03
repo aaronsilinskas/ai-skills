@@ -188,8 +188,8 @@ def test_outside_a_registered_project_it_is_refused(kaizen, tmp_path, capsys):
 
     err = capsys.readouterr().err
     assert (
-        "refused: /fixture/unregistered is not a registered project's main checkout"
-        " or a worktree under its worktree root" in err
+        "refused: /fixture/unregistered is not the main checkout, or a worktree under the"
+        " worktree root, of one of this home's projects" in err
     )
     assert not shell.ran("gh")
 
