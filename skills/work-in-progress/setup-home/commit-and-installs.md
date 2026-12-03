@@ -5,7 +5,7 @@ Its lines are typed: `pending: <file>` for each uncommitted or untracked **setup
 
 ## Commit through a PR
 
-This part shows whenever any setup file is pending, so on a run that wrote nothing too, such as a rerun after a full run that was never committed.
+This part shows whenever any setup file is pending, on a run that wrote nothing too.
 
 Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR:
 
