@@ -26,8 +26,8 @@ def leak_check_project(
     private project is never checked, and it says so."""
     project, checkout = resolve_checkout(run, path, home.registry)
     checked = leak_check(checkout, home, run, project=project, staged=staged)
-    where = " staged in " if staged else " in "
-    say(leak_outcome(checked, f"{where}{project.name} at {checkout}"))
+    where = "staged in" if staged else "in"
+    say(leak_outcome(checked, f"{where} {project.name} at {checkout}"))
 
 
 def add_parser(subparsers: Subparsers) -> None:
@@ -42,8 +42,8 @@ def add_parser(subparsers: Subparsers) -> None:
             "checkout's tracked files for text pointing outside the project (references to the "
             "home itself, local paths outside the project, and repos of the home's owners that "
             "are not registered public projects) and refuse, listing each line with its rule and "
-            "fix. A placeholder, ~/ and at most one word, optionally followed by a <...> folder, "
-            "is not a path. "
+            "fix. Placeholders (~/ and at most one generic word, optionally followed by a <...> "
+            "folder and anything after it) are not paths. "
             "It only queries, so it has no --dry-run.",
             width=79,
             break_on_hyphens=False,

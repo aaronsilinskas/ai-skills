@@ -10,8 +10,8 @@ refused.
 - *own reference*: one of the home's own leak patterns.
 - *outside path*: a local absolute path, ``~/`` or the user's home directory followed by more,
   that is under neither the project's path, its worktree root nor a path the home allows. The
-  home root and other registered projects are outside too. A placeholder is not a path: ``~/``
-  and at most one word of letters, optionally followed by a ``<...>`` folder and anything after.
+  home root and other registered projects are outside too. Placeholders (``~/`` and at most one
+  generic word, optionally followed by a ``<...>`` folder and anything after it) are not paths.
 - *private repo*: ``<owner>/<repo>``, bare or in a github.com link, whose owner is one a
   registered project's ``github`` names but whose repo is neither a registered public project nor
   allowed. Registering a private repo doesn't make its name safe to publish. Third-party owners
@@ -170,7 +170,8 @@ def leak_check_text(
 
 def leak_outcome(checked: bool, where: str = "") -> str:
     """The line a command prints after ``leak_check`` returned *checked*, naming *where* it
-    searched (such as ``" in origin/main"``)."""
+    searched (such as ``"in origin/main"``)."""
+    where = f" {where}" if where else ""
     if checked:
         return f"leak check found nothing{where}"
     return f"leak check skipped{where}: the project is private, so it has nothing to check"
