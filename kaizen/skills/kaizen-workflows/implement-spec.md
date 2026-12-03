@@ -17,6 +17,10 @@ Implementers work from the integration branch on `origin`, so read repo files in
 an uncommitted draft in the checkout looks committed when read from disk.
 Ticket worktrees share refs, and each `kaizen spec integrate` fetches, so `origin/spec-<N>` moves under every running ticket as others integrate, while the worktree's own commits stay put.
 
+The same holds for reads outside a ticket.
+A read-only audit, and any repo evidence cited in an issue, reads the default branch on `origin`, never the main checkout's working tree, or it may cite stale code or plan work that has already merged.
+Fetch first, then read with `git -C <repo> show origin/<default>:<path>` and `git -C <repo> grep <pattern> origin/<default>`, or read in a fresh worktree from `origin/<default>`, as `kaizen ticket start` makes.
+
 ## Start the integration branch (skill step 3)
 
 ```sh
