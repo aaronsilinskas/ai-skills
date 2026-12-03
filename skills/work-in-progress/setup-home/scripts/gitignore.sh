@@ -8,13 +8,17 @@
 #   (no option)  appends the line .claude/worktrees/, after a newline when
 #                the file lacks a final one, or creates .gitignore holding
 #                it; prints "added .claude/worktrees/ to .gitignore",
-#                "created .gitignore" or "already held: .gitignore"
+#                "created .gitignore" or "already held: .gitignore"; when a
+#                .gitignore turns up as it creates one, prints
+#                "changed since read: .gitignore", writes nothing, exits 1
 #   --check      prints "in step" or "missing", and changes nothing
 #   --print      writes .gitignore as the write would leave it to stdout,
 #                and changes nothing, so
 #                `sh gitignore.sh --print | diff -u .gitignore -`
 #                is the write's diff; with the file absent, the output is
 #                the new file's content
+
+. "$(dirname "$0")/lib.sh"
 
 mode=write
 case "${1-}" in --check | --print) mode=${1#--}; shift ;; esac
@@ -53,7 +57,7 @@ case $mode in
         echo "$line"
       } >>"$file" && echo "added $line to $file"
     else
-      echo "$line" >"$file" && echo "created $file"
+      echo "$line" | create_file "$file" && echo "created $file"
     fi
     ;;
 esac

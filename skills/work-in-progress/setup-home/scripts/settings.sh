@@ -16,7 +16,9 @@
 #
 # Edits change only their own entries and keep every other key and entry, in
 # order, in the file's own indent; an absent file is created with a two-space
-# indent. Each prints one line per value, saying what it did:
+# indent, and when a file turns up as it creates one, it prints
+# "changed since read: .claude/settings.json", writes nothing and exits 1.
+# Each prints one line per value, saying what it did:
 #   add-deny <entry>...     appends each entry permissions.deny lacks
 #   add-dir <folder>...     appends each folder no entry names
 #   remove-dir <entry>...   removes each entry, as written in the file
@@ -153,9 +155,17 @@ if to_stdout:
     sys.stdout.write(out)
     sys.exit(0)
 os.makedirs(os.path.dirname(FILE), exist_ok=True)
-tmp = FILE + ".tmp"
-with open(tmp, "w", encoding="utf-8") as f:
-    f.write(out)
-os.replace(tmp, FILE)
+if absent:
+    try:
+        with open(FILE, "x", encoding="utf-8") as f:
+            f.write(out)
+    except FileExistsError:
+        print("changed since read: " + FILE)
+        sys.exit(1)
+else:
+    tmp = FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(out)
+    os.replace(tmp, FILE)
 print("\n".join(done))
 PY

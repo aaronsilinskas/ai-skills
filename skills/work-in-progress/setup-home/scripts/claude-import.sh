@@ -9,7 +9,9 @@
 #                @AGENTS.md and one blank line above an existing CLAUDE.md's
 #                content; prints "created CLAUDE.md", "added the import to
 #                CLAUDE.md", "already held: CLAUDE.md", or "already held:
-#                no AGENTS.md to import"
+#                no AGENTS.md to import"; when a CLAUDE.md turns up as it
+#                creates one, prints "changed since read: CLAUDE.md", writes
+#                nothing and exits 1
 #   --check      prints "in step" (no AGENTS.md, or the import is held) or
 #                "missing", and changes nothing
 #   --print      writes CLAUDE.md as the write would leave it to stdout, and
@@ -17,6 +19,8 @@
 #                `sh claude-import.sh --print | diff -u CLAUDE.md -`
 #                is the write's diff; with CLAUDE.md absent, the output is the
 #                new file's content
+
+. "$(dirname "$0")/lib.sh"
 
 mode=write
 case "${1-}" in --check | --print) mode=${1#--}; shift ;; esac
@@ -55,7 +59,7 @@ case $mode in
       { printf '@AGENTS.md\n\n'; cat CLAUDE.md; } >CLAUDE.md.tmp &&
         mv CLAUDE.md.tmp CLAUDE.md && echo "added the import to CLAUDE.md"
     else
-      printf '@AGENTS.md\n' >CLAUDE.md && echo "created CLAUDE.md"
+      printf '@AGENTS.md\n' | create_file CLAUDE.md && echo "created CLAUDE.md"
     fi
     ;;
 esac

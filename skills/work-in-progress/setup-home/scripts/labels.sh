@@ -10,7 +10,7 @@
 # stands. Colours and descriptions always come from the seed.
 #
 # Usage: sh labels.sh [-R <owner/repo>] [--check | --print | --create-only]
-#        sh labels.sh --doc [--check | --print]
+#        sh labels.sh --doc [--check | --print | --replace]
 #
 # Labels, read with gh label list; names match ignoring letter case, colours
 # compare lowercased. -R names the repo, which defaults to gh repo view's.
@@ -34,8 +34,13 @@
 #   --doc --check  "absent", "in step" (equal to the draft) or "differs"
 #   --doc --print  the draft, so `sh labels.sh --doc --print | diff -u
 #                  docs/agents/workflow-labels.md -` is the proposal's diff
-#   --doc          writes the draft to docs/agents/workflow-labels.md; prints
-#                  "wrote: <file>" or "already held: <file>"
+#   --doc          creates docs/agents/workflow-labels.md holding the draft;
+#                  prints "wrote: <file>" or "already held: <file>", or, when
+#                  the file is there with other content, "changed since read:
+#                  <file>", writes nothing and exits 1
+#   --doc --replace
+#                  writes the draft over a file that differs, the confirmed
+#                  answer to --doc --check's "differs"; prints as --doc
 #
 # For tests, SETUP_HOME_LABELS_JSON names a file holding gh label list's JSON,
 # read in place of the repo's labels, with -R required; the writes refuse to
@@ -58,7 +63,7 @@ ROLES = ("needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wo
 FIXTURE = os.environ.get("SETUP_HOME_LABELS_JSON")
 USAGE = (
     "usage: sh labels.sh [-R <owner/repo>] [--check | --print | --create-only]\n"
-    "       sh labels.sh --doc [--check | --print]"
+    "       sh labels.sh --doc [--check | --print | --replace]"
 )
 
 
@@ -75,11 +80,13 @@ while args:
         repo = args.pop(0)
     elif a == "--doc" and not doc:
         doc = True
-    elif a in ("--check", "--print", "--create-only") and mode == "write":
+    elif a in ("--check", "--print", "--create-only", "--replace") and mode == "write":
         mode = a[2:]
     else:
         usage()
 if doc and (repo or mode == "create-only"):
+    usage()
+if not doc and mode == "replace":
     usage()
 
 
@@ -148,10 +155,17 @@ if doc:
         sys.stdout.write(text)
     elif held == text:
         print("already held: " + DOC)
+    elif held is not None and mode != "replace":
+        print("changed since read: " + DOC)
+        sys.exit(1)
     else:
         os.makedirs(os.path.dirname(DOC), exist_ok=True)
-        with open(DOC, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
+        try:
+            with open(DOC, "w" if held is not None else "x", encoding="utf-8", newline="") as f:
+                f.write(text)
+        except FileExistsError:
+            print("changed since read: " + DOC)
+            sys.exit(1)
         print("wrote: " + DOC)
     sys.exit(0)
 
