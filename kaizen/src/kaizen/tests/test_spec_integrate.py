@@ -87,7 +87,7 @@ def test_integrate_refuses_a_path_that_is_no_ticket_worktree(tmp_path):
     projects = _setup(tmp_path)
     shell = _shell()
 
-    with pytest.raises(RefusalError, match="not a registered project's ticket worktree"):
+    with pytest.raises(RefusalError, match="not a ticket worktree of one of this home's projects"):
         integrate(tmp_path, shell, home=home_for(projects), say=quiet)
 
     _assert_nothing_changed(shell)

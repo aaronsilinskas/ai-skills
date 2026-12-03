@@ -157,7 +157,7 @@ def test_a_dry_run_issues_only_queries_and_prints_the_plan(tmp_path):
 def test_start_refuses_to_run_outside_a_registered_projects_main_checkout(tmp_path):
     shell = _shell(tmp_path, toplevel="/somewhere/else\n")
 
-    with pytest.raises(RefusalError, match=r"/somewhere/else is not a registered project"):
+    with pytest.raises(RefusalError, match=r"/somewhere/else is not the main checkout"):
         _start(tmp_path, shell)
 
     assert not shell.ran("issue", "view")

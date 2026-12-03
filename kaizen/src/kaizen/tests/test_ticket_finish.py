@@ -210,7 +210,7 @@ def test_finish_refuses_a_path_outside_every_project_worktree_root(tmp_path):
     projects, _ = _setup(tmp_path)
     shell = _shell()
 
-    with pytest.raises(RefusalError, match="not a registered project's ticket worktree"):
+    with pytest.raises(RefusalError, match="not a ticket worktree of one of this home's projects"):
         finish(tmp_path / "proto", shell, home=home_for(projects), say=quiet)
 
     assert not shell.calls

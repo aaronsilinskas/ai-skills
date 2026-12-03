@@ -25,6 +25,8 @@ from kaizen.tests.ticket_shell import (
     cli_home,
     failed,
     issue_json,
+    spec_file,
+    ticket_manifest,
 )
 
 
@@ -51,35 +53,21 @@ def _shell() -> Shell:
     )
 
 
-def _spec(tmp_path: Path) -> str:
-    spec = tmp_path / "spec.md"
-    spec.write_text("# One CLI for relay\n\nBody.\n")
-    return str(spec)
-
-
-def _manifest(tmp_path: Path) -> str:
-    (tmp_path / "a.md").write_text("Body.\n")
-    manifest = tmp_path / "tickets.json"
-    tickets = [{"key": "a", "title": "Add kaizen", "body_file": "a.md"}]
-    manifest.write_text(json.dumps({"parent": 300, "tickets": tickets}))
-    return str(manifest)
-
-
 @pytest.mark.parametrize(
     ("argv", "code", "output"),
     [
-        (lambda t: ["spec", "publish", _spec(t), "--dry-run"], 0, "spec: One CLI for relay"),
+        (lambda t: ["spec", "publish", spec_file(t), "--dry-run"], 0, "spec: One CLI for relay"),
         (
             lambda t: ["spec", "integrate", str(t), "--dry-run"],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
         (
             lambda t: ["spec", "ship", "25", "--title", "T", "--body-file", str(t / "none")],
             1,
             "could not read the body file",
         ),
-        (lambda t: ["ticket", "publish", _manifest(t), "--dry-run"], 0, "parent #300"),
+        (lambda t: ["ticket", "publish", ticket_manifest(t), "--dry-run"], 0, "parent #300"),
         (
             lambda t: ["ticket", "start", "relay", "5", "--slug", "kaizen-dispatch", "--dry-run"],
             0,
@@ -98,12 +86,12 @@ def _manifest(tmp_path: Path) -> str:
         (
             lambda t: ["ticket", "finish", str(t)],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
         (
             lambda t: ["ticket", "abandon", str(t), "--dry-run"],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
     ],
     ids=[
@@ -141,12 +129,12 @@ def _missing(tmp_path: Path) -> str:
     ("spec", "answers", "reason"),
     [
         (
-            _spec,
+            spec_file,
             {("rev-parse",): failed("git rev-parse", "fatal: not a git repository")},
             "not a git repository",
         ),
-        (_spec, {("rev-parse",): "feature\n"}, "not main"),
-        (_spec, {("rev-parse",): "main\n", ("diff", "--cached"): "a.py\n"}, "unstage"),
+        (spec_file, {("rev-parse",): "feature\n"}, "not main"),
+        (spec_file, {("rev-parse",): "main\n", ("diff", "--cached"): "a.py\n"}, "unstage"),
         (_untitled_spec, {}, "the spec has no title"),
         (_missing, {}, "could not read the spec"),
     ],
@@ -178,8 +166,8 @@ def _bad_manifest(tmp_path: Path) -> str:
     [
         (_bad_manifest, "", "needs an integer 'parent'"),
         (_missing, "", "could not read the manifest"),
-        (_manifest, "CLOSED", "is closed, not merged"),
-        (_manifest, failed("gh pr list", "HTTP 502"), "HTTP 502"),
+        (ticket_manifest, "CLOSED", "is closed, not merged"),
+        (ticket_manifest, failed("gh pr list", "HTTP 502"), "HTTP 502"),
     ],
     ids=["malformed manifest", "missing manifest", "closed domain-docs PR", "failed PR lookup"],
 )

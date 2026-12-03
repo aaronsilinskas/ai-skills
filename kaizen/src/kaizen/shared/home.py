@@ -11,7 +11,7 @@ A home declares itself with ``kaizen.toml`` at its root::
 Its project registry is always the ``projects`` folder beside it. The home sets ``KAIZEN_HOME``
 to its root in its ``.claude/settings.json`` ``env``, so ``kaizen`` run from a registered
 project's root outside the home's tree still finds it. This module is the only
-place that knows the marker's name, its format and ``KAIZEN_HOME``.
+place that knows the marker's name and its format, and the only reader of ``KAIZEN_HOME``.
 """
 
 import json
@@ -22,11 +22,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kaizen.shared.common import RefusalError, Say
-from kaizen.shared.registry import GITHUB_REPO
+from kaizen.shared.registry import ENV_VAR, GITHUB_REPO
 from kaizen.shared.version import Version
 
 MARKER = "kaizen.toml"
-ENV_VAR = "KAIZEN_HOME"
 REGISTRY = "projects"
 """The registry folder, relative to the home root."""
 SETTINGS = ".claude/settings.json"
