@@ -32,7 +32,6 @@ Add mode follows the same rule: a rerun for a project it registered reports the 
 **What it leaves alone.**
 It builds on the output of `/setup-matt-pocock-skills`, which is user-invoked: when that output is missing, tell the user to run `/setup-matt-pocock-skills`, then run this skill again.
 The issue tracker's setup is that skill's: this skill reads `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` and never writes either.
-It runs no `kaizen` command and writes nothing only kaizen needs, so it works the same in every home.
 
 **Scripts and seeds.** The scripts are in [scripts/](scripts/) and the seed files the writes come from in [seeds/](seeds/), both in **this skill's folder**, the base directory the harness names when it loads the skill (Claude Code's `Base directory for this skill:` line).
 Run a script from the repo's root, by its absolute path with `sh`, passing its inputs as arguments: `sh "<this skill's folder>/scripts/<name>.sh" ...`.
@@ -211,7 +210,7 @@ This skill writes three keys, in this order:
 - `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
 
 Other tools add keys of their own as more lines in the same block; this skill reads only its three, so a page with extra keys is in step while those three are.
-A page is **readable** when it parses as kaizen's registry parser reads it, which `scripts/lib.sh`'s `parse_page` follows, so a home this skill set up is one kaizen accepts.
+A page is **readable** when it follows this format, which `scripts/lib.sh`'s `parse_page` checks.
 The **page name** is the repo part of the `owner/repo` the project's `origin` names.
 
 `scripts/registry.sh` makes every read, preview and write of this section.
