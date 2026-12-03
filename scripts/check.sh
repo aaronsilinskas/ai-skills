@@ -21,6 +21,10 @@
 #         Skill tool. User-invoked names come from skills/, kaizen/skills/
 #         and the upstream skills installed under .claude/skills/.
 #      e. Every skill's frontmatter `name:` equals its directory name.
+#      f. No git-tracked SKILL.md under skills/ or kaizen/skills/ holds `$`
+#         followed by a digit: Claude Code replaces $0, $1... in a skill's
+#         text with its invocation arguments, so a script that needs them
+#         lives in the skill's scripts/ folder instead.
 #   2. Wiring parity:
 #      a. Every skills/<bucket>/<skill> directory appears exactly once in a
 #         README bucket table, and the README lists no skill that isn't on disk.
@@ -31,8 +35,9 @@
 #         the README's plugin table; neither lists a plugin that isn't on disk.
 #      c. The skills in skills-lock.json are the .claude/skills/ directories.
 #   3. Links: every relative link in a git-tracked Markdown file, outside
-#      .claude/skills/, kaizen's templates and setup-kaizen's seeds (both
-#      rendered into other repos), names a git-tracked file or directory.
+#      .claude/skills/, kaizen's templates, and setup-home's and
+#      setup-kaizen's seeds (all rendered into other repos), names a
+#      git-tracked file or directory.
 #   4. Plugins: `claude plugin validate .` passes and `claude plugin test`
 #      passes for each plugin. Prints SKIP when the claude CLI isn't on the
 #      PATH; CI installs it.
@@ -228,6 +233,18 @@ run_convention_check openai-yaml "agents/openai.yaml missing or contradicting th
 run_convention_check user-calls "user-invoked skill calls another user-invoked skill"
 run_convention_check skill-names "skill name: that differs from its directory"
 
+# Same exit-status handling as the em-dash sweep.
+hits="$(git grep -n -E '\$[0-9]' -- ':(glob)skills/**/SKILL.md' ':(glob)kaizen/skills/**/SKILL.md')"
+grep_status=$?
+if [[ $grep_status -eq 0 ]]; then
+  fail "\$ followed by a digit in a SKILL.md, which a skill's arguments would replace; move the script to the skill's scripts/ folder:"
+  printf '%s\n' "$hits" | indent
+elif [[ $grep_status -eq 1 ]]; then
+  pass "no \$ followed by a digit in any SKILL.md under skills/ or kaizen/skills/"
+else
+  fail "git grep failed (exit $grep_status), could not complete the \$<digit> sweep"
+fi
+
 # ── Check 2: Wiring parity ─────────────────────────────────────────────────
 echo
 echo "== Check 2: wiring parity =="
@@ -320,11 +337,12 @@ import os, re, subprocess, sys
 from urllib.parse import unquote
 
 # Not checked: Matt's copies, which this repo doesn't own, and kaizen's
-# templates and setup-kaizen's seeds, whose links resolve in the repo they are
-# written into.
+# templates and setup-home's and setup-kaizen's seeds, whose links resolve in
+# the repo they are written into.
 EXCLUDED = (
     ".claude/skills/",
     "kaizen/src/kaizen/shared/templates/",
+    "skills/work-in-progress/setup-home/seeds/",
     "kaizen/skills/setup-kaizen/seeds/",
 )
 
