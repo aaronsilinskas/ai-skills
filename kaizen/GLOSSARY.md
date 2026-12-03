@@ -42,8 +42,8 @@ A project with nothing to run declares that explicitly.
 _Avoid_: test command, test suite (when the whole check is meant)
 
 **Leak check**:
-The search run before a commit, or before anything from a project is published, that refuses text pointing outside its home.
-It refuses references to the home in a public project, and in any project, local paths and repos of the home's owners that the home neither registers nor allows.
+The search that keeps a home's details out of a public project, run before its commits and before anything from it is published.
+It refuses references to the home, local paths outside the project, and repos of the home's owners that are not registered public projects, unless the home allows them; a private project is never checked.
 _Avoid_: leak grep, public-repo check
 
 ### Ticket work
