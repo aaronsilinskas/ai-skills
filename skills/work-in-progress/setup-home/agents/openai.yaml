@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup home"
+  short_description: "Set up or audit a home and register its projects"
+policy:
+  allow_implicit_invocation: false
