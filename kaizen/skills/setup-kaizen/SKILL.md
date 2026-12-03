@@ -57,6 +57,7 @@ Done when every row of the step 3 template has a state, and every **missing** or
 The **summary** is a gate: the asking step begins only after it has gone out.
 Send it as a message of its own, in a turn that asks nothing: no question in its text and no question tool call beside it.
 It is the user's map of the whole home, so send it on every run: a new home, an audit, and a rerun where every row is in step.
+When no row is **missing** or **differs**, nothing is proposed: follow the summary with the end report in the same turn, since steps 4 to 6 have nothing to ask or write.
 
 Fill in this template: the tracker line, then one row per section and part under **Sections**, in their order, the **Prerequisites** aside.
 
@@ -239,6 +240,7 @@ sh <base directory>/scripts/hook-entries.sh write
 
 **Propose.**
 
+- `ok`: the config holds every seed entry, so the config needs nothing; the `pre-commit:` and `git hook:` lines below still apply.
 - `absent: .pre-commit-config.yaml`: the whole seed as the config; show the `print` output alone, which is the whole file.
 - `missing:` lines: one new `repo: local` item holding only the missing entries, appended to `repos:`; show the diff the second command prints.
   The user's own items and hooks, and every kaizen entry already there, stay as they are, even one whose fields differ from the seed.
@@ -344,9 +346,10 @@ kaizen reads two more from the same frontmatter block, and this section adds whi
 A key a page already has stays as it is, whatever its value: `path`, `github` and `public` are `setup-home`'s, and a `check` or `code_paths` the page holds is the user's.
 This section registers no project; registering one is `/setup-home add <path>`.
 
-**Read.** For each page, every `projects/*.md` but `README.md`:
+**Read.** List the pages, every `projects/*.md` but `README.md`, then check each one in a call of its own:
 
 ```sh
+sh <base directory>/scripts/registry-keys.sh pages
 sh <base directory>/scripts/registry-keys.sh check projects/<page>.md
 ```
 
@@ -382,16 +385,18 @@ Done when every readable page sets `code_paths`, and sets `check` or has its sev
 
 The **leak check** refuses text in the home's files that points outside the home: a local path or a repo of the home's owners that the home neither registers nor allows, and in a public project, the home's own repo and path.
 Its fixes edit what the other sections wrote, so it runs after their writes; while exploring, run it only when the marker already exists.
-On a run that writes nothing, that run while exploring is its only one.
+On a run that writes nothing, that run while exploring is its only one, and it skips the untracked setup files that the end report lists as `(untracked)`.
 Run it without asking: the user is asked only about a finding.
 A run that finds nothing puts the section **in step**, in the summary and in the end report.
 
-**New files.** The check searches tracked files only, so after the other sections' writes, first mark each file they created **intent-to-add**, each its own argument:
+**Files written.** The check searches tracked files only, so after the other sections' writes, first mark every file they wrote **intent-to-add**: each file a `write` printed `written:` for, created or edited alike, each its own argument.
+An edited file counts too: when `/setup-home`'s files are still uncommitted, `AGENTS.md`, the settings and the pages are untracked, and the check would skip them.
 
 ```sh
-sh <base directory>/scripts/intent-to-add.sh kaizen.toml .pre-commit-config.yaml docs/agents/home-overlay.md
+sh <base directory>/scripts/intent-to-add.sh kaizen.toml .pre-commit-config.yaml docs/agents/home-overlay.md .claude/settings.json AGENTS.md docs/agents/issue-tracker.md projects/website.md
 ```
 
+It marks each untracked file and leaves a tracked one as it is.
 Intent-to-add records only the path, so the check reads the file from the working tree while a plain `git commit` still takes nothing from it until the user stages it.
 
 **Read.** Run `kaizen project leak-check 2>&1`.
@@ -418,6 +423,9 @@ After the leak check, read the report's git lists with one script:
 sh <base directory>/scripts/end-report.sh
 ```
 
+A **setup file** is one this skill, `/setup-home` or `/setup-matt-pocock-skills` writes: `kaizen.toml`, `.pre-commit-config.yaml`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, or a file under `docs/agents/` or `projects/`.
+The script reports a setup file that is modified or untracked as `pending:`, so the commit takes the whole setup, and leaves every other untracked file out of it.
+
 - **Written**: each file created or changed, and each command run, such as `pre-commit install`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; the **Prerequisites** check is a gate, not a section, so it has no entry.
 - **Left for you**: each part the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, each page's `check` left unset, with its check candidates, each page **Registry keys** couldn't read or whose `path` is no checkout, a `/setup-home add <path>` run for each project to register, and each leak finding or refusal left.
@@ -426,9 +434,10 @@ sh <base directory>/scripts/end-report.sh
   They stay out of **Left for you**, which holds only the home's own leftovers.
 - **Commit through a PR**: whenever a `pending:` line printed, so on a run that wrote nothing too, such as a rerun after a run whose writes were never committed.
   Name a `(intent-to-add)` file that way, the name `git add -N` gives it, here and in every message about it: the index holds its path but none of its content, so `git status` lists it as a new file under the changes not staged for commit.
+  An `(untracked)` file is a setup file an earlier run or `/setup-home` wrote and nobody committed; the leak check did not search it.
   A file outside the script's list that a leak fix edited this run is pending too: add it from **Written**.
 
-  Suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files, the `(untracked)` ones included, at that commit.
   Give one code block the user can copy that runs from the new branch to the open PR, naming every pending file in place of a placeholder, so the commit carries the whole setup.
   For example, after a first run that created three files and edited the settings, `AGENTS.md`, the issue-tracker doc and one page:
 
@@ -442,7 +451,7 @@ sh <base directory>/scripts/end-report.sh
 
   Keep the `git switch` when the `switch:` line says `keep`, and leave it out when it says `leave out`.
   To leave an intent-to-add file out of the commit instead, `git reset -- <file>` unmarks it, leaving it untracked.
-- **Not leak-checked**: when the leak check ran, each `not searched:` path, the files it did not search, apart from the skill installs.
+- **Not leak-checked**: when the leak check ran, each `not searched:` file, the files it did not search, apart from the skill installs; an `(untracked)` pending file is among them.
   A pass covers only tracked and intent-to-add files, never the whole home, so say they were not searched, and that committing them, or marking them with `git add -N -- <files>` and rerunning this skill, brings them into the check.
 - **Skill installs**: on every run the **Prerequisites** check didn't stop, one that wrote nothing included, each `skill install:` path, once, here, so a user who left the choice open hears it again; when the leak check ran, say it was not searched either.
   Say what each choice means, and leave it to the user:

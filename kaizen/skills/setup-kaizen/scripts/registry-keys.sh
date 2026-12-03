@@ -1,11 +1,16 @@
 #!/bin/sh
 #
-# registry-keys.sh: checks, prints or writes the `check` and `code_paths` keys
-# of one registry page. Run it from the home's root, naming the page:
+# registry-keys.sh: lists the registry pages, or checks, prints or writes the
+# `check` and `code_paths` keys of one page. Run it from the home's root,
+# naming the page:
 #
+#   sh <skill base directory>/scripts/registry-keys.sh pages
 #   sh <skill base directory>/scripts/registry-keys.sh check projects/<page>.md
 #   sh <skill base directory>/scripts/registry-keys.sh print projects/<page>.md [<line>...]
 #   sh <skill base directory>/scripts/registry-keys.sh write projects/<page>.md [<line>...]
+#
+# pages prints each page, every projects/*.md but projects/README.md, one per
+# line in name order, and nothing when there is none.
 #
 # check prints `in step` when the page sets both keys. Otherwise it prints
 # `check: set|missing` and `code_paths: set|missing`, then what the page's
@@ -47,9 +52,16 @@
 . "$(dirname "$0")/lib.sh"
 
 usage() {
-  echo "usage: registry-keys.sh check|print|write <page> [check: <command>] [code_paths: <paths>]" >&2
+  echo "usage: registry-keys.sh pages | check|print|write <page> [check: <command>] [code_paths: <paths>]" >&2
   exit 2
 }
+if [ "${1-}" = pages ]; then
+  [ "$#" -eq 1 ] || usage
+  for page in projects/*.md; do
+    [ -f "$page" ] && [ "$page" != projects/README.md ] && printf '%s\n' "$page"
+  done
+  exit 0
+fi
 [ "$#" -ge 2 ] || usage
 mode=$1 page=$2
 shift 2
