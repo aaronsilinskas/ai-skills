@@ -85,8 +85,8 @@ Each row's state is one of:
 - **in step**: nothing to change, so the run asks nothing about it;
 - **missing**: the home lacks it, and the **What** column names what;
 - **differs**: the home holds it in another form, and **What** names how;
-- **skipped**: the run will not propose it, and **What** says why, such as the **Leak check** before the marker exists ("runs after the writes");
-- **finding**: something no write of this skill fixes, such as a settings file that is not a JSON object, or a leak check refusal.
+- **skipped**: the run will not propose it, and **What** says why, such as the **Leak check** on a private home ("the home is private") or before the marker exists ("runs after the writes");
+- **finding**: something no write of this skill fixes, such as a settings file that is not a JSON object, or a leak check finding.
 
 **Registry keys** has one row per page.
 `<page>`, here and in that section's commands, is the page's name: its file name in `projects/` without `.md`, such as `ai-skills` for `projects/ai-skills.md`.
@@ -101,7 +101,7 @@ A **part** is one row of the summary: a section's named part, a registry page, o
 Each part is proposed and confirmed on its own, with one question per part not in step, taken in the summary's order.
 One call to the question tool carries up to four questions.
 A question that depends on an earlier answer waits for the next call: when both `AGENTS.md` and `CLAUDE.md` hold the `## Agent skills` block, ask which file to write first, and ask the pointers' draft in the next call.
-The **Leak check** runs without a question; only a finding of its run is put to the user, as that section says.
+The **Leak check** asks nothing: its findings are listed for the user to fix by hand, as that section says.
 
 - Lead each question with the recommended answer, so the user can accept it in a word.
 - Show the **draft** in the question, in full: each file's proposed content, or for a file that exists, its diff, and each command the section would run, written out with its values filled in, such as `pre-commit install`.
@@ -124,9 +124,9 @@ Done when every presented part is confirmed, as drafted or as the user edited it
 Write what each confirmed part proposed, and run its commands, in the order **Sections** lists them, through each section's `write`.
 The order matters: the home marker exists before the leak check runs.
 
-The **Leak check** runs last, unasked, when any section wrote, and is the one section with a second round: once it has run, put each finding to the user, confirm, and write, as that section says.
+On a public home, the **Leak check** runs last, unasked, when any section wrote, and its findings are listed for the user, as that section says.
 
-Done when every confirmed part is written or skipped as already held, each of its commands has run or failed with its message recorded for the end report, the leak check has run, and each leak finding has been put to the user and answered.
+Done when every confirmed part is written or skipped as already held, each of its commands has run or failed with its message recorded for the end report, and on a public home the leak check has run and each of its findings is recorded for the end report.
 
 ### 7. Report
 
@@ -227,9 +227,9 @@ The marker's `own` list holds the home's repo and path, which a public home's le
 When the `home page:` line ends `public: true`, say so beside the marker, and let the user decide whether to make the repo private before the **Leak check** section runs.
 
 Write the marker after the `KAIZEN_HOME` write, so a run stopped partway leaves no marker and a rerun still takes the new-home path.
-The leak check parses the marker first, so its refusal naming `kaizen.toml` is a finding of this part.
+On a public home the leak check parses the marker first, so its refusal naming `kaizen.toml` is a finding of this part.
 
-Done when the marker exists with no stale key and the leak check shows no refusal naming `kaizen.toml`, or the user declined the marker or the stale keys' removal.
+Done when the marker exists with no stale key and, on a public home, the leak check shows no refusal naming `kaizen.toml`, or the user declined the marker or the stale keys' removal.
 
 ### Hook entries
 
@@ -390,42 +390,38 @@ Done when every readable page sets `code_paths`, and sets `check` or has its sev
 
 ### Leak check
 
-The **leak check** refuses text in the home's files that points outside the home: a local path or a repo of the home's owners that the home neither registers nor allows, and in a public project, the home's own repo and path.
-Its fixes edit what the other sections wrote, so it runs after their writes; while exploring, run it only when the marker already exists.
-On a run that writes nothing, that run while exploring is its only one.
-Run it without asking: the user is asked only about a finding.
-A run that finds nothing puts the section **in step**, in the summary and in the end report.
+The **leak check** guards public text only: in a public home it refuses text in the home's tracked files that would publish the home's details, such as a local path outside the home, a repo of the home's owners that is not a registered public project, or the home's own repo and path.
+A private home is never checked.
+This section writes nothing on any home, and asks nothing.
 
-**Before each run.** The check searches tracked files only, so before every run of it, the one while exploring included, first mark every untracked setup file **intent-to-add**, so every file the commit will name is searched.
-This changes no file's content, only records paths in the index, so it needs no confirmation:
+Read whether the home is public from the `home page:` line the **Prerequisites** check printed.
+
+**Private home.** When the line ends `public: false`, run nothing: the row is **skipped**, its **What** "the home is private".
+
+**Public home.** The check reads the marker, so it runs after the other sections' writes; while exploring, run it only when the marker already exists, which on a run that writes nothing is its only run.
+Run it without asking:
 
 ```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/intent-to-add.sh"
+kaizen project leak-check 2>&1
 ```
 
-It marks each untracked setup file, the ones the end report would list as `(untracked)`: each file a `write` created, each one it edited that `/setup-home` left uncommitted, and each `/setup-home` file this run didn't touch, such as `projects/README.md`.
-Every `write` lands in a setup file; name a file outside them as an argument, and the script marks it too.
-Intent-to-add records only the path, so the check reads the file from the working tree while a plain `git commit` still takes nothing from it until the user stages it.
-
-**Read.** Run `kaizen project leak-check 2>&1`.
-
 - `leak check found nothing in ...`: in step.
+- `leak check skipped ...: the project is private ...`: the check reads the home as private after all; the row is **skipped**, as on a private home.
 - A refusal starting `refused: leak check:`: each finding is an indented line `<file>:<line>: <rule> <match> (fix: ...)`, and the indented `fix:` line after them is the refusal's own fix, not a finding.
-- A refusal starting `refused: home: <root>/kaizen.toml`: the marker is not well formed, a finding of **Home marker and settings**; put it to the user with the fix the refusal names.
-- Any other refusal, such as a registry page kaizen can't parse: show it with the fix it names, propose no write, and list it in the end report as left for the user.
+  The row is **finding**.
+- A refusal starting `refused: home: <root>/kaizen.toml`: the marker is not well formed, a finding of **Home marker and settings**, with the fix the refusal names.
+- Any other refusal, such as a registry page kaizen can't parse: show it with the fix it names.
 
-**Propose.** On a `refused: leak check:` finding, read [LEAK-FIXES.md](LEAK-FIXES.md) before you choose a fix: it holds the fixes, when each fits, and the scripts that draft them.
-Put each finding to the user in plain words, one question per finding: what the text is, the file and line it sits on, why it points outside the home, and the fix you recommend, first, with the alternatives beside it.
+**Report.** This skill fixes no finding and proposes no write for one: list each finding for the user to fix by hand, with its file, line and match, and the check's own fix text, as the check printed it.
+Each finding and refusal goes in the end report under **Left for you**.
+The check searches tracked files only, so a pass does not cover the files this run created; the `kaizen-leak-check` hook entry checks them when they are committed.
 
-**Write.** After confirmation, run each fix's `write`, then run `kaizen project leak-check` again and put any finding left to the user the same way.
-A finding the user will register is listed in the end report with its `/setup-home add <path>` run.
-
-Done when the leak check finds nothing, or each finding left has a fix the user declined or will run, and is listed in the end report.
+Done when the check was skipped on a private home, or found nothing, or each finding and refusal is listed for the user and recorded for the end report.
 
 ### End report
 
 Close every run with one report, also when the **Prerequisites** check stopped it (then it is that check's list of fixes).
-After the leak check, read the report's git lists with one script:
+After the writes, and on a public home the leak check, read the report's git lists with one script:
 
 ```sh
 sh "${CLAUDE_SKILL_DIR}/scripts/end-report.sh"
@@ -436,16 +432,15 @@ The script reports a setup file that is modified or untracked as `pending:`, so 
 
 - **Written**: each file created or changed, and each command run, such as `pre-commit install`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; the **Prerequisites** check is a gate, not a section, so it has no entry.
-- **Left for you**: each part the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, each page's `check` left unset, with its check candidates, each page **Registry keys** couldn't read or whose `path` is no checkout, a `/setup-home add <path>` run for each project to register, and each leak finding or refusal left.
+- **Left for you**: each part the user declined, and each finding about the home no section fixed, with the action that fixes it: a settings file that can't be edited, `pre-commit install` to run in the main checkout or once `pre-commit` is installed, each page's `check` left unset, with its check candidates, each page **Registry keys** couldn't read or whose `path` is no checkout, and on a public home each leak check finding or refusal, with the check's fix text.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts or commands failing or printing a wrong result, or an instruction that didn't fit the home, the ones the run worked around included: the run recovered, but the skill still holds the fault.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
   They stay out of **Left for you**, which holds only the home's own leftovers.
 - **Commit through a PR**: whenever a `pending:` line printed, so on a run that wrote nothing too, such as a rerun after a run whose writes were never committed.
-  Name a `(intent-to-add)` file that way, the name `git add -N` gives it, here and in every message about it: the index holds its path but none of its content, so `git status` lists it as a new file under the changes not staged for commit.
-  An `(untracked)` file is a setup file an earlier run or `/setup-home` wrote and nobody committed; the leak check did not search it.
-  A file outside the script's list that a leak fix edited this run is pending too: add it from **Written**.
+  An `(untracked)` file is a setup file an earlier run or `/setup-home` wrote and nobody committed.
+  An `(intent-to-add)` file is one marked with `git add -N`: the index holds its path but none of its content, so `git status` lists it as a new file under the changes not staged for commit.
 
-  Suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files, the `(untracked)` ones included, at that commit.
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, and on a public home the `kaizen-leak-check` hook entry checks the new files at that commit.
   Give one code block the user can copy that runs from the new branch to the open PR, naming every pending file in place of a placeholder, so the commit carries the whole setup.
   For example, after a first run that created three files and edited the settings, `AGENTS.md`, the issue-tracker doc and one page:
 
@@ -458,16 +453,13 @@ The script reports a setup file that is modified or untracked as `pending:`, so 
   ```
 
   Keep the `git switch` when the `switch:` line says `keep`, and leave it out when it says `leave out`.
-  To leave an intent-to-add file out of the commit instead, `git reset -- <file>` unmarks it, leaving it untracked.
-- **Not leak-checked**: when the leak check ran, each `not searched:` file, the files it did not search, apart from the skill installs; an `(untracked)` pending file is among them.
-  A pass covers only tracked and intent-to-add files, never the whole home, so say they were not searched, and that committing them, or marking them with `git add -N -- <files>` and rerunning this skill, brings them into the check.
-- **Skill installs**: on every run the **Prerequisites** check didn't stop, one that wrote nothing included, each `skill install:` path, once, here, so a user who left the choice open hears it again; when the leak check ran, say it was not searched either.
+- **Skill installs**: on every run the **Prerequisites** check didn't stop, one that wrote nothing included, each `skill install:` path, once, here, so a user who left the choice open hears it again.
   Say what each choice means, and leave it to the user:
-  - committing them vendors the skills into the home, so every clone gets the same copies, each update arrives as a diff reviewed in a PR, and the leak check searches them;
+  - committing them vendors the skills into the home, so every clone gets the same copies, each update arrives as a diff reviewed in a PR, and on a public home the leak check searches them;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.
 - **Restart**: when this run added or changed `env.KAIZEN_HOME`, tell the user to restart the session in the home.
   A session reads its settings once, at its start, so until then `KAIZEN_HOME` keeps its old value in this session, and a `kaizen` command run outside the home's tree finds no home.
 
 Leave out a bullet with no entry, **Written** and **In step** aside.
 
-Done when the report holds every write, every in-step section, every leftover, every pending setup file, every untracked file the leak check skipped, every untracked skill install and every skill problem of this run, and its commands name real files.
+Done when the report holds every write, every in-step section, every leftover, every pending setup file, every untracked skill install and every skill problem of this run, and its commands name real files.
