@@ -35,6 +35,7 @@ The issue tracker's setup is that skill's: this skill reads `docs/agents/issue-t
 **Scripts and seeds.** The scripts are in [scripts/](scripts/) and the seed files the writes come from in [seeds/](seeds/), both in **this skill's folder**, `${CLAUDE_SKILL_DIR}`.
 The files this one points you to name that folder unexpanded, as the `CLAUDE_SKILL_DIR` variable: use this folder's path there; where it is unexpanded here too, outside Claude Code, it is the folder holding this file.
 Run a script from the repo's root, by that path with `sh`, passing its inputs as arguments: `sh "${CLAUDE_SKILL_DIR}/scripts/<name>.sh" ...`.
+Type that full path in every call, never a relative one or one held in a shell variable: only the full path is pre-approved, so any other form asks the user for permission.
 Each script's header comment lists its arguments and every line it prints; this file says what to do with each output.
 `scripts/lib.sh` is the scripts' shared code, which they source themselves.
 
