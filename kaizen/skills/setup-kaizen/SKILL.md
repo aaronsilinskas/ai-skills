@@ -196,16 +196,27 @@ The script prints it without the remote's URL, which can carry a token in its HT
 `.claude/settings.json` holds one entry of this skill's, `env.KAIZEN_HOME` set to the home path, so sessions started in the home find it.
 Its other entries, such as folder access and the `git stash` deny rule, are `setup-home`'s, and this part leaves them as they are.
 
-Compare the entry with the file, and propose only what is missing or wrong:
+This skill's `kaizen-home.sh` reads, proposes and writes the entry, working out the home path itself:
 
-- `KAIZEN_HOME` absent: add it.
-- Set to the home's root in another form, such as absolute: propose the home path in its place.
-- Set to any other root: propose the home path in its place, without printing the old value, which may be another home's root.
+```sh
+sh <base directory>/scripts/kaizen-home.sh check
+sh <base directory>/scripts/kaizen-home.sh diff
+sh <base directory>/scripts/kaizen-home.sh write
+```
 
-Show the proposal as a diff of the file, or its whole content when the file is absent.
-On confirmation, edit the file in place: change only that entry, and keep every other key and entry, in order.
-When the file is absent, create it with two-space JSON indent and a trailing newline.
-A file that is not a JSON object, or whose `env` is not an object, is a finding: say which, propose no edit, and list it in the end report as left for the user.
+Propose only what is missing or wrong, from the state `check` prints:
+
+- `missing: no settings file`, `missing: no env` or `missing: no KAIZEN_HOME`: add it.
+- `differs: the home's root in another form`, such as absolute: propose the home path in its place.
+- `differs: another root`: propose the home path in its place, without printing the old value, which may be another home's root.
+  `check` never prints it, and `diff` shows it as `<another root>`, so print the entry with neither `cat` nor `sed`.
+- `in step`: nothing to change.
+
+`diff` prints the proposal: the diff of the file, or its whole content when the file is absent.
+On confirmation, `write` changes only that entry and keeps every other key and entry, in order; an absent file is created with two-space JSON indent and a trailing newline.
+It prints `written:`, or `in step:` when the file already holds the entry.
+A file that is not a JSON object, or whose `env` is not an object, is a finding: every command prints its `finding:` line and exits 2, and writes nothing.
+Say which, propose no edit, and list it in the end report as left for the user.
 
 Done when the file holds the entry, or the user declined it.
 
