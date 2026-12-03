@@ -234,15 +234,18 @@ For what each hook does, point the user to `kaizen hook --help` and `kaizen hook
 
 ```sh
 sh <base directory>/scripts/hook-entries.sh check
+sh <base directory>/scripts/hook-entries.sh print
 sh <base directory>/scripts/hook-entries.sh print | diff -u .pre-commit-config.yaml -
 sh <base directory>/scripts/hook-entries.sh write
 ```
+
+Show the draft with the second command, `print` alone, when `check` printed `absent:`, and with the third, the diff, otherwise: `diff` exits 2 on an absent config.
 
 **Propose.**
 
 - `ok`: the config holds every seed entry, so the config needs nothing; the `pre-commit:` and `git hook:` lines below still apply.
 - `absent: .pre-commit-config.yaml`: the whole seed as the config; show the `print` output alone, which is the whole file.
-- `missing:` lines: one new `repo: local` item holding only the missing entries, appended to `repos:`; show the diff the second command prints.
+- `missing:` lines: one new `repo: local` item holding only the missing entries, appended to `repos:`; show the diff the third command prints.
   The user's own items and hooks, and every kaizen entry already there, stay as they are, even one whose fields differ from the seed.
 - A `finding:` line, for a `repos:` that is no block list, proposes no write: list it in the end report as left for the user.
 - `git hook: not installed`: run `pre-commit install`, after the config write, and only in the home's main checkout.
@@ -389,14 +392,14 @@ On a run that writes nothing, that run while exploring is its only one, and it s
 Run it without asking: the user is asked only about a finding.
 A run that finds nothing puts the section **in step**, in the summary and in the end report.
 
-**Files written.** The check searches tracked files only, so after the other sections' writes, first mark every file they wrote **intent-to-add**: each file a `write` printed `written:` for, created or edited alike, each its own argument.
-An edited file counts too: when `/setup-home`'s files are still uncommitted, `AGENTS.md`, the settings and the pages are untracked, and the check would skip them.
+**Files written.** The check searches tracked files only, so after the other sections' writes, first mark every untracked setup file **intent-to-add**, so every file the commit will name is searched:
 
 ```sh
-sh <base directory>/scripts/intent-to-add.sh kaizen.toml .pre-commit-config.yaml docs/agents/home-overlay.md .claude/settings.json AGENTS.md docs/agents/issue-tracker.md projects/website.md
+sh <base directory>/scripts/intent-to-add.sh
 ```
 
-It marks each untracked file and leaves a tracked one as it is.
+It marks each untracked setup file, the ones the end report would list as `(untracked)`: each file a `write` created, each one it edited that `/setup-home` left uncommitted, and each `/setup-home` file this run didn't touch, such as `projects/README.md`.
+Every `write` lands in a setup file; name a file outside them as an argument, and the script marks it too.
 Intent-to-add records only the path, so the check reads the file from the working tree while a plain `git commit` still takes nothing from it until the user stages it.
 
 **Read.** Run `kaizen project leak-check 2>&1`.

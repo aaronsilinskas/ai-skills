@@ -24,23 +24,25 @@
 #   skill install: <path>             an untracked .agents/, .claude/skills/ or
 #                                     skills-lock.json
 #
-# An untracked setup file prints both as pending and as not searched. The
+# An untracked setup file, one intent-to-add.sh left unmarked, prints both as
+# pending and as not searched. The
 # switch line prints only when a pending line does. The default branch comes
 # from gh, or from origin's HEAD when gh can't say; with neither, the line
 # reads `switch: keep, default branch unknown`.
+
+. "$(dirname "$0")/lib.sh"
 
 if [ "$#" -ne 0 ]; then
   echo "usage: end-report.sh" >&2
   exit 2
 fi
-root=$(git rev-parse --show-toplevel) || exit 2
+root=$(home_root) || exit 2
 cd "$root" || exit 2
 
-setup='kaizen.toml .pre-commit-config.yaml .claude/settings.json .gitignore AGENTS.md CLAUDE.md docs/agents projects'
-# $setup is unquoted below: it holds one pathspec per word.
+# $setup_files is unquoted: it holds one pathspec per word.
 added=$(git diff --name-only --diff-filter=A) &&
-  modified=$(git diff --name-only --diff-filter=M -- $setup) &&
-  untracked=$(git ls-files --others --exclude-standard -- $setup) || exit 2
+  modified=$(git diff --name-only --diff-filter=M -- $setup_files) &&
+  untracked=$(untracked_setup) || exit 2
 [ -z "$added" ] || printf '%s\n' "$added" | sed 's/.*/pending: & (intent-to-add)/'
 [ -z "$modified" ] || printf '%s\n' "$modified" | sed 's/.*/pending: & (modified)/'
 [ -z "$untracked" ] || printf '%s\n' "$untracked" | sed 's/.*/pending: & (untracked)/'
