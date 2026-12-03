@@ -18,6 +18,10 @@ Readability is the default. Apply performance discipline only where a real const
 
 Do not reach into another module's private state (names conventionally marked private, e.g. a leading underscore in Python) to make code or a demo work. Use only the public interface. If the public interface is insufficient, expand it deliberately rather than reaching around it. A missing public affordance is a design signal, not something to bypass.
 
+## Extract Every Copy
+
+When code extracts or shares a helper, search for near-copies of its body left in place, and flag each one. The extraction is unfinished until every copy calls the helper: a copy left behind drifts, and the next fix to the helper misses it.
+
 ## Type Coverage
 
 Type hints (or the language's equivalent) are required for all function and method parameters and return values. Use narrowly-scoped exceptions only when a concrete constraint makes precise typing impractical, and even then annotate with the best available fallback and note *why* precise typing isn't possible at that location.
@@ -31,5 +35,6 @@ The guidance above is general. Call the Skill tool with "embedded-python" when t
 - [ ] The project's standards files, glossary and relevant ADRs read and applied
 - [ ] Readability preserved; optimizations confined to where a real constraint demands them
 - [ ] No reaching into another module's private state. Only the public interface is used, or a deliberate interface expansion.
+- [ ] Every near-copy of an extracted or shared helper calls the helper
 - [ ] All function/method parameters and return types annotated (except documented, justified edge cases)
 - [ ] `embedded-python` applied when the target is embedded
