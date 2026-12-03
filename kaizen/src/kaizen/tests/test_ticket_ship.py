@@ -815,7 +815,7 @@ def test_ship_refuses_a_pr_title_pointing_outside_the_home_before_any_gh_call(tm
     projects, worktree, body = _setup(tmp_path)
     shell = _shell()
 
-    with pytest.raises(RefusalError, match="PR title line 1: unregistered repo owner/secret"):
+    with pytest.raises(RefusalError, match="PR title line 1: private repo owner/secret"):
         ship(worktree, "Port owner/secret's fix", body, shell, home=home_for(projects), say=quiet)
 
     assert not shell.ran("gh")

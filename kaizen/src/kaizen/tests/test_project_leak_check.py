@@ -129,7 +129,7 @@ def test_a_public_projects_ticket_worktree_with_a_leak_is_refused(tmp_path):
     worktree = tmp_path / "proto" / ".claude" / "worktrees" / "fix-7-thing"
     shell = _shell(tmp_path, toplevel=f"{worktree}\n", leaks="docs/a.md:3:owner/secret\n")
 
-    with pytest.raises(RefusalError, match=r"docs/a\.md:3: unregistered repo owner/secret"):
+    with pytest.raises(RefusalError, match=r"docs/a\.md:3: private repo owner/secret"):
         leak_check_project(shell, worktree, home=home_for(proto_projects(tmp_path)), say=quiet)
 
     (grep,) = shell.ran("grep")
@@ -180,7 +180,7 @@ def test_staged_it_searches_the_index_and_says_so(tmp_path):
 def test_staged_a_leak_in_the_index_is_refused_with_the_usual_findings(tmp_path):
     shell = _shell(tmp_path, leaks="docs/setup.md:3:see owner/secret\n")
 
-    with pytest.raises(RefusalError, match=r"docs/setup\.md:3: unregistered repo owner/secret"):
+    with pytest.raises(RefusalError, match=r"docs/setup\.md:3: private repo owner/secret"):
         leak_check_project(
             shell,
             home=home_for(proto_projects(tmp_path)),

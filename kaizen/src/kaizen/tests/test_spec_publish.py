@@ -204,7 +204,9 @@ def test_a_private_projects_spec_body_the_leak_check_would_refuse_is_published(t
 def test_a_changed_domain_doc_pointing_outside_the_home_is_refused_before_any_gh_call(tmp_path):
     checkout = tmp_path / "proto"
     (checkout / "docs" / "adr").mkdir(parents=True)
-    (checkout / "docs" / "adr" / "0009-thing.md").write_text(f"# Thing\nsee {TILDE}/elsewhere\n")
+    (checkout / "docs" / "adr" / "0009-thing.md").write_text(
+        f"# Thing\nsee {TILDE}/dev/elsewhere\n"
+    )
     shell = _Shell(status="?? docs/adr/0009-thing.md\n", toplevel=str(checkout))
     spec = _spec(tmp_path)
 
@@ -223,7 +225,9 @@ def test_a_changed_domain_doc_pointing_outside_the_home_is_refused_before_any_gh
 
 
 def test_the_domain_doc_commit_is_leak_checked_before_it_is_pushed(tmp_path):
-    shell = _Shell(status=" M GLOSSARY.md\n", grep=f"HEAD:GLOSSARY.md:4:see {TILDE}/elsewhere\n")
+    shell = _Shell(
+        status=" M GLOSSARY.md\n", grep=f"HEAD:GLOSSARY.md:4:see {TILDE}/dev/elsewhere\n"
+    )
 
     with pytest.raises(RefusalError, match=r"committed text(.|\n)*GLOSSARY\.md:4: outside path"):
         publish(_spec(tmp_path), None, None, shell, quiet, home=_home(tmp_path, public=True))
@@ -234,7 +238,9 @@ def test_the_domain_doc_commit_is_leak_checked_before_it_is_pushed(tmp_path):
 
 
 def test_a_private_projects_domain_doc_commit_is_pushed_without_a_leak_check(tmp_path):
-    shell = _Shell(status=" M GLOSSARY.md\n", grep=f"HEAD:GLOSSARY.md:4:see {TILDE}/elsewhere\n")
+    shell = _Shell(
+        status=" M GLOSSARY.md\n", grep=f"HEAD:GLOSSARY.md:4:see {TILDE}/dev/elsewhere\n"
+    )
 
     publish(_spec(tmp_path), None, None, shell, quiet, home=_home(tmp_path))
 
@@ -331,7 +337,7 @@ def test_a_mapped_contexts_changed_adr_pointing_outside_the_home_is_refused_befo
     checkout = _map_checkout(tmp_path)
     adr = checkout / "ctx" / "docs" / "adr" / "0002-thing.md"
     adr.parent.mkdir(parents=True)
-    adr.write_text(f"# Thing\nsee {TILDE}/elsewhere\n")
+    adr.write_text(f"# Thing\nsee {TILDE}/dev/elsewhere\n")
     shell = _PathspecShell(["ctx/docs/adr/0002-thing.md"], str(checkout))
 
     with pytest.raises(RefusalError, match=r"ctx/docs/adr/0002-thing\.md line 2: outside path"):

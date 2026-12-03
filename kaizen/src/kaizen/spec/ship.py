@@ -61,7 +61,7 @@ def ship(
         run(["git", "-C", checkout, "fetch", "origin"])
         say(f"fetched origin in {checkout}")
     closes = _integrated_tickets(project.github, spec, checkout, tip, run, say)
-    checked = leak_check(project.path, home, run, tip, public=project.public)
+    checked = leak_check(project.path, home, run, tip, project=project)
     say(leak_outcome(checked, f" in {tip}"))
     body = pr_body(title, text, project, home, closes=[spec, *closes])
     reusable = open_pr(project.github, branch, run)

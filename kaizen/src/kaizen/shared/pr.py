@@ -17,7 +17,7 @@ def _check_pr_text(title: str, body: str, project: Project, home: Home) -> None:
     """Refuses when a PR's *title* or *body* for *project* points outside *home*, before any
     ``gh`` call sends them."""
     texts = {"PR title": title, "PR body as sent": body}
-    leak_check_text(texts, home, public=project.public)
+    leak_check_text(texts, home, project=project)
 
 
 class PullRequest(TypedDict):
