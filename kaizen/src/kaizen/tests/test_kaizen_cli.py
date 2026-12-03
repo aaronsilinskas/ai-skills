@@ -20,6 +20,7 @@ from kaizen.tests.ticket_shell import (
     RELAY,
     SITE,
     SPEC_START,
+    TILDE,
     Shell,
     cli_home,
     failed,
@@ -345,7 +346,9 @@ def test_kaizen_routes_project_leak_check_to_its_command(kaizen, capsys):
 def test_kaizen_project_leak_check_on_a_private_project_has_nothing_to_check_and_exits_0(
     kaizen, capsys
 ):
-    shell = Shell({("rev-parse", "--show-toplevel"): f"{RELAY}\n", ("grep",): "a.md:1:~/x/y\n"})
+    shell = Shell(
+        {("rev-parse", "--show-toplevel"): f"{RELAY}\n", ("grep",): f"a.md:1:{TILDE}/x/y\n"}
+    )
 
     assert kaizen(["project", "leak-check"], run=shell) == 0
 

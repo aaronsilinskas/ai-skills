@@ -206,7 +206,7 @@ def test_ship_refuses_a_public_project_whose_leak_check_matches(tmp_path):
 
 def test_ship_skips_the_leak_check_for_a_private_project_and_says_so(tmp_path):
     projects, worktree, body = _setup(tmp_path, public=False)
-    body.write_text("part of /fixture/home/docs, see ~/dev/elsewhere and owner/secret\n")
+    body.write_text(f"part of /fixture/home/docs, see {TILDE}/dev/elsewhere and owner/secret\n")
     shell = _shell(leaks="docs/setup.md:3:see owner/secret\n")
     lines: list[str] = []
 

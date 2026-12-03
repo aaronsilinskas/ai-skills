@@ -178,7 +178,7 @@ def test_the_leak_check_searches_the_integration_branchs_tip(tmp_path):
 
 def test_ship_skips_the_leak_check_for_a_private_project_and_says_so(tmp_path):
     projects, body = _setup(tmp_path, public=False)
-    body.write_text("part of /fixture/home/docs, see ~/dev/elsewhere and owner/secret\n")
+    body.write_text(f"part of /fixture/home/docs, see {TILDE}/dev/elsewhere and owner/secret\n")
     shell = _shell(tmp_path, leaks="origin/spec-25:docs/a.md:3:see owner/secret\n")
     lines: list[str] = []
 
