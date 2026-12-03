@@ -108,7 +108,7 @@ _Avoid_: vendored file, template, generated file
 **Home overlay**:
 The home's own notes that hold the rules only that home follows.
 It adds to the sidecar skill's rules and wins where they differ, as the sidecar skill's rules win over the vendored skill's.
-Only the home writes it: no tool or skill install touches it.
+Only the home edits it: `setup-kaizen` writes a starter in a new home, and no tool or skill install touches it after that.
 _Avoid_: override, customisation, local patch
 
 **Sidecar skill**:
