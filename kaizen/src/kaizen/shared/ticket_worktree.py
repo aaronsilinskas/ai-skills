@@ -14,8 +14,8 @@ from kaizen.shared.common import RefusalError, Runner, run_or_refuse
 from kaizen.shared.registry import (
     Project,
     all_projects,
-    not_this_homes,
     refuse_undeclared_code_paths,
+    unregistered_checkout_refusal,
     worktree_owner,
 )
 
@@ -75,7 +75,7 @@ def resolve_ticket_worktree(path: Path, run: Runner, projects_dir: Path) -> Tick
     project = worktree_owner(path, projects)
     if project is None:
         roots = ", ".join(str(p.worktree_root) for p in projects)
-        raise not_this_homes(
+        raise unregistered_checkout_refusal(
             path,
             "a ticket worktree",
             f"pass a worktree made by `kaizen ticket start`, directly under one of: {roots}",

@@ -46,9 +46,9 @@ def test_a_bare_number_outside_any_checkout_refuses_naming_main_checkouts_and_wo
     )
     proto = tmp_path / "proto"
     assert fix == (
-        f"run from the root of one of: {proto} (or a worktree under {proto / '.claude/worktrees'});"
-        " or, if it belongs to another home, run kaizen there, with KAIZEN_HOME set to that"
-        " home's root"
+        "if it belongs to another home, run kaizen there, with KAIZEN_HOME set to that home's"
+        f" root; otherwise run from the root of one of: {proto} (or a worktree under"
+        f" {proto / '.claude/worktrees'})"
     )
 
 

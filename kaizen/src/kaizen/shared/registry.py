@@ -128,7 +128,7 @@ def resolve_current(run: Runner, projects_dir: Path) -> Project:
     projects = all_projects(projects_dir)
     if project := _main_checkout_owner(root, projects):
         return project
-    raise not_this_homes(
+    raise unregistered_checkout_refusal(
         root,
         "the main checkout",
         "run from the root of one of: " + ", ".join(str(p.path) for p in projects),
@@ -146,21 +146,21 @@ def resolve_checkout(run: Runner, path: Path | None, projects_dir: Path) -> tupl
         return project, root
     places = ", ".join(f"{p.path} (or a worktree under {p.worktree_root})" for p in projects)
     action = "run from" if path is None else "run from, or pass,"
-    raise not_this_homes(
+    raise unregistered_checkout_refusal(
         root,
         "the main checkout, or a worktree under the worktree root,",
         f"{action} the root of one of: {places}",
     )
 
 
-def not_this_homes(checkout: Path, what: str, fix: str) -> RefusalError:
+def unregistered_checkout_refusal(checkout: Path, what: str, fix: str) -> RefusalError:
     """The refusal of *checkout*, which is not *what* of any project this home registers: *fix*
     names this home's own places, and the refusal adds how to run kaizen under the checkout's
     own home without naming that home (ADR 0002)."""
     return RefusalError(
         f"{checkout} is not {what} of one of this home's projects",
-        f"{fix}; or, if it belongs to another home, run kaizen there, with {ENV_VAR} set to"
-        " that home's root",
+        f"if it belongs to another home, run kaizen there, with {ENV_VAR} set to that home's"
+        f" root; otherwise {fix}",
     )
 
 

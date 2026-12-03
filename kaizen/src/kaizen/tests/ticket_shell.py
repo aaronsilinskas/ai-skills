@@ -92,6 +92,30 @@ MAIN_CHECKOUT_BEHIND: dict[tuple[str, ...], Reply] = {
 with nothing ahead, so a finish command fast-forwards it."""
 
 
+def body_file(tmp_path: Path) -> str:
+    """A body file under *tmp_path*, for a command's ``--body-file``."""
+    body = tmp_path / "body.md"
+    body.write_text("Body.\n")
+    return str(body)
+
+
+def spec_file(tmp_path: Path) -> str:
+    """A spec file under *tmp_path* titled ``One CLI for relay``."""
+    spec = tmp_path / "spec.md"
+    spec.write_text("# One CLI for relay\n\nBody.\n")
+    return str(spec)
+
+
+def ticket_manifest(tmp_path: Path) -> str:
+    """A ticket manifest under *tmp_path*: parent #300 and one ticket, ``a``, titled
+    ``Add kaizen``."""
+    (tmp_path / "a.md").write_text("Body.\n")
+    manifest = tmp_path / "tickets.json"
+    tickets = [{"key": "a", "title": "Add kaizen", "body_file": "a.md"}]
+    manifest.write_text(json.dumps({"parent": 300, "tickets": tickets}))
+    return str(manifest)
+
+
 def issue_json(**fields: object) -> str:
     """A ``gh issue view --json`` reply for an open issue with no labels, assignees, body or
     comments, with *fields* replacing those defaults."""

@@ -42,7 +42,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
   It also reads and writes the home's Claude Code settings, keeping every other key and entry, as `home sync`'s managed settings and `project add`'s directory entry both need.
 - `shared/registry.py`: the **project registry**: `Project`, read from one page per project in the home's `projects/` folder, and the resolvers that say which registered project a path or remote belongs to.
   It also holds the starter README and page a new home gets, beside the parser so they change together.
-  It defines that environment variable, since `not_this_homes`, every resolver's refusal of a checkout the home doesn't register, says to run kaizen under the checkout's own home with it set, naming no other home (ADR 0002).
+  It defines `ENV_VAR`, the name `KAIZEN_HOME`, because `unregistered_checkout_refusal`, which every resolver raises for a checkout the home doesn't register, tells the user to set it to the checkout's own home without naming that home (ADR 0002).
   `KEYS` is the one table of the keys a page may set, read by the README's **Keys** section, `project add`'s prompts and its `--help`.
 - `shared/ticket_worktree.py`: the **ticket worktree**: `TicketWorktree`, worked out from a worktree's path and branch, and the git operations a command runs on it.
 - `shared/branch.py`: the branch names (an **integration branch**, its tickets' branches, a lone ticket's branch, a **docs change**'s branch, and the `spec-<N>-domain-docs` branch of a **domain-docs PR**) and the merge subject that **integrates** a ticket.
