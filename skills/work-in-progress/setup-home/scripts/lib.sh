@@ -13,7 +13,7 @@ expand_tilde() {
 }
 
 # Prints $1 as a folder to compare: ~ expanded and trailing / dropped, so
-# "~/x/", "~/x" and "$HOME/x" print the same.
+# "~/<dir>/", "~/<dir>" and "$HOME/<dir>" print the same.
 folder() {
   _lib_f=$(expand_tilde "$1")
   while [ "$_lib_f" != / ] && [ "${_lib_f%/}" != "$_lib_f" ]; do
