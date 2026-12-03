@@ -2,7 +2,7 @@
 name: setup-kaizen
 description: Layer kaizen onto a /setup-home home, or audit one; run after /setup-home.
 disable-model-invocation: true
-allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*)
+allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*) Bash(kaizen project leak-check*)
 ---
 
 # Setup kaizen
