@@ -20,6 +20,16 @@ need_mode() {
   exit 2
 }
 
+# setup_files: the setup files' pathspecs, one per word, to expand unquoted:
+# the files this skill, /setup-home or /setup-matt-pocock-skills writes.
+setup_files='kaizen.toml .pre-commit-config.yaml .claude/settings.json .gitignore AGENTS.md CLAUDE.md docs/agents projects'
+
+# untracked_setup: each untracked setup file, one per line. Run it from the
+# repo's root.
+untracked_setup() {
+  git ls-files --others --exclude-standard -- $setup_files
+}
+
 # home_root: the repo's root, from git.
 home_root() {
   git rev-parse --show-toplevel
