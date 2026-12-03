@@ -77,8 +77,7 @@ Install without a version pin.
 `uv tool upgrade` leaves an install made with `kaizen-kit==X.Y.Z` at that version, printing "Nothing to upgrade".
 To move to the latest release, pinned or not, run `uv tool install kaizen-kit@latest`.
 
-On this release, run `kaizen home sync` once in each home to bring its workflow instructions (the synced files) up to date with the templates.
-This release is the final sync: later releases leave a home's synced files as they are.
+Release 0.2.0 was the final sync: a home that ran `kaizen home sync` once on it keeps its synced files as they are, and later releases don't change them.
 A home records the release that last synced it as its synced version, in `kaizen.toml`.
 Every command refuses an install older than that until you run `uv tool install kaizen-kit@latest`.
 
