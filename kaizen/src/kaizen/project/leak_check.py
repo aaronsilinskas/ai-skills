@@ -22,10 +22,10 @@ def leak_check_project(
 ) -> None:
     """Refuses, listing each offending line, when the tracked files of the checkout at *path*
     (default: the one the command runs in), a project's main checkout or ticket worktree, point
-    outside the home; when *staged*, its index instead, the files the next commit records. A
+    outside the project; when *staged*, its index instead, the files the next commit records. A
     private project is never checked, and it says so."""
     project, checkout = resolve_checkout(run, path, home.registry)
-    checked = leak_check(checkout, home, run, public=project.public, staged=staged)
+    checked = leak_check(checkout, home, run, project=project, staged=staged)
     where = " staged in " if staged else " in "
     say(leak_outcome(checked, f"{where}{project.name} at {checkout}"))
 
@@ -39,10 +39,12 @@ def add_parser(subparsers: Subparsers) -> None:
             "don't make (they run the check themselves): from the project's root or a ticket "
             "worktree, or pointed at one. The check runs for public projects only: in a private "
             "project it says it has nothing to check and exits 0. In a public one, search that "
-            "checkout's tracked files for text pointing outside the home (references to the home "
-            "itself, and local paths and repos of the home's owners it doesn't register) and "
-            "refuse, listing each line with its rule and fix. It only queries, so it has no "
-            "--dry-run.",
+            "checkout's tracked files for text pointing outside the project (references to the "
+            "home itself, local paths outside the project, and repos of the home's owners that "
+            "are not registered public projects) and refuse, listing each line with its rule and "
+            "fix. A placeholder, ~/ and at most one word, optionally followed by a <...> folder, "
+            "is not a path. "
+            "It only queries, so it has no --dry-run.",
             width=79,
             break_on_hyphens=False,
         ),

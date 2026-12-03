@@ -48,7 +48,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/branch.py`: the branch names (an **integration branch**, its tickets' branches, a lone ticket's branch, a **docs change**'s branch, and the `spec-<N>-domain-docs` branch of a **domain-docs PR**) and the merge subject that **integrates** a ticket.
   It also fast-forwards the **main checkout** after a finish and fetches one branch from `origin` into a checkout.
 - `shared/leak.py`: the **leak check**, for every command that pushes, opens a PR or publishes an issue (ADR 0002).
-  It runs for public projects only (ADR 0006): callers pass the project's `public` key, and only this module decides to skip a private one, so every entry point, the commit hook included, skips it alike.
+  It runs for public projects only (ADR 0006): callers pass the project, and only this module decides to skip a private one, so every entry point, the commit hook included, skips it alike.
   `home init` runs no leak check, since a new home's page starts private.
   `leak_check` searches a checkout's tracked files, a commit's tree or the index; `leak_check_text` searches text about to be sent to GitHub.
   `LeakFoundError` is its refusal.

@@ -89,7 +89,7 @@ def integrate(
         else:
             _run_check(check, scratch, run)
             say(f"check passed: {check}")
-        say(leak_outcome(leak_check(scratch, home, run, public=project.public)))
+        say(leak_outcome(leak_check(scratch, home, run, project=project)))
         _push(scratch, target, run)
         say(f"pushed the merge to {target}")
     run(["git", "-C", checkout, "worktree", "remove", str(ticket.path)])

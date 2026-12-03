@@ -84,7 +84,7 @@ def test_a_dry_run_prints_the_plan_and_creates_nothing(kaizen, tmp_path, capsys)
 
 
 @pytest.mark.parametrize("dry_run", [True, False], ids=["dry run", "real run"])
-def test_a_body_pointing_outside_the_home_is_refused_naming_each_line_before_any_gh_call(
+def test_a_body_pointing_outside_the_project_is_refused_naming_each_line_before_any_gh_call(
     kaizen, tmp_path, capsys, dry_run
 ):
     shell = _shell(toplevel=SITE)
@@ -94,7 +94,7 @@ def test_a_body_pointing_outside_the_home_is_refused_naming_each_line_before_any
     assert kaizen(argv, run=shell) == 1
 
     err = capsys.readouterr().err
-    assert err.startswith("refused: leak check: text for GitHub points outside this home")
+    assert err.startswith("refused: leak check: text for GitHub points outside this project")
     assert "issue body line 2: outside path " in err
     assert not shell.ran("gh")
 

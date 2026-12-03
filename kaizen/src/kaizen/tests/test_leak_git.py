@@ -13,7 +13,8 @@ import pytest
 from kaizen.shared.common import RefusalError, run_subprocess
 from kaizen.shared.home import Home
 from kaizen.shared.leak import leak_check
-from kaizen.tests.leak_home import leak_home, leak_user
+from kaizen.shared.registry import Project
+from kaizen.tests.leak_home import leak_home, leak_project, leak_user
 from kaizen.tests.real_git import git
 from kaizen.tests.ticket_shell import TILDE
 
@@ -28,6 +29,11 @@ def home(user: Path) -> Home:
     return leak_home(user)
 
 
+@pytest.fixture
+def proto(home: Home) -> Project:
+    return leak_project(home)
+
+
 def _checkout(tmp_path: Path, text: str, name: str = "notes.md") -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -37,33 +43,27 @@ def _checkout(tmp_path: Path, text: str, name: str = "notes.md") -> Path:
     return repo
 
 
-def _check(tmp_path: Path, home: Home, user: Path, text: str, public: bool) -> None:
-    leak_check(_checkout(tmp_path, text), home, run_subprocess, public=public, user_home=user)
+def _check(tmp_path: Path, home: Home, user: Path, text: str, project: str = "proto") -> None:
+    repo = _checkout(tmp_path, text)
+    leak_check(repo, home, run_subprocess, project=leak_project(home, project), user_home=user)
 
 
-def _refused(tmp_path, home, user, text, public) -> str:
+def _refused(tmp_path, home, user, text) -> str:
     with pytest.raises(RefusalError) as refusal:
-        _check(tmp_path, home, user, text, public)
+        _check(tmp_path, home, user, text)
     return str(refusal.value)
 
 
-def test_a_tilde_path_outside_the_home_and_its_projects_is_refused_naming_file_line_rule_fix(
+def test_a_tilde_path_outside_the_project_is_refused_naming_file_line_rule_and_fix(
     tmp_path, home, user
 ):
-    refusal = _refused(
-        tmp_path, home, user, f"intro\nsee {TILDE}/dev/elsewhere/notes\n", public=True
-    )
+    refusal = _refused(tmp_path, home, user, f"intro\nsee {TILDE}/dev/elsewhere/notes\n")
 
-    assert f"notes.md:2: outside path {TILDE}/dev/elsewhere/notes" in refusal
-    assert "register the project that holds it, add it to leak.allow in the home's kaizen.toml" in (
-        refusal
-    )
-
-
-def test_a_path_under_the_users_home_directory_outside_the_home_is_refused(tmp_path, home, user):
-    refusal = _refused(tmp_path, home, user, f"see {user}/private/plans.md\n", public=True)
-
-    assert f"notes.md:1: outside path {user}/private/plans.md" in refusal
+    assert (
+        f"notes.md:2: outside path {TILDE}/dev/elsewhere/notes (fix: remove it, write it as a"
+        " placeholder such as ~/<dir>/<name>, or add it to leak.allow in the home's kaizen.toml)"
+    ) in refusal
+    assert "register" not in refusal
 
 
 @pytest.mark.parametrize(
@@ -86,57 +86,110 @@ def test_a_path_under_the_users_home_directory_outside_the_home_is_refused(tmp_p
 def test_an_outside_path_is_found_whatever_comes_before_it(tmp_path, home, user, text, path):
     text, path = (t.format(user=user, tilde=TILDE) for t in (text, path))
 
-    refusal = _refused(tmp_path, home, user, text + "\n", public=True)
+    refusal = _refused(tmp_path, home, user, text + "\n")
 
     assert f"notes.md:1: outside path {path} (fix:" in refusal
 
 
-def test_a_repo_under_a_home_owner_that_is_not_registered_is_refused_with_register_it(
-    tmp_path, home, user
+@pytest.mark.parametrize(
+    ("text", "repo"),
+    [
+        ("see https://github.com/owner/secret/pull/3", "owner/secret"),
+        ("fixed in Owner/Secret#12.", "Owner/Secret"),
+        ("see https://github.com/owner/site/issues/2", "owner/site"),
+    ],
+    ids=["unregistered, in a link", "unregistered, bare", "registered private project"],
+)
+def test_a_repo_of_a_home_owner_that_is_not_a_public_project_is_refused_as_private(
+    tmp_path, home, user, text, repo
 ):
-    refusal = _refused(
-        tmp_path, home, user, "see https://github.com/owner/secret/pull/3\n", public=True
+    refusal = _refused(tmp_path, home, user, text + "\n")
+
+    assert f"notes.md:1: private repo {repo} (fix: remove it, or add it to leak.allow in the" in (
+        refusal
     )
-
-    assert "notes.md:1: unregistered repo owner/secret" in refusal
-    assert "register it in the home's registry, add it to leak.allow" in refusal
+    assert "register" not in refusal
 
 
-def test_a_bare_owner_repo_reference_to_an_unregistered_repo_is_refused(tmp_path, home, user):
-    refusal = _refused(tmp_path, home, user, "fixed in Owner/Secret#12.\n", public=True)
+@pytest.mark.parametrize(
+    "path",
+    [
+        "{tilde}/dev/home/docs/index.md",
+        "{tilde}/work/site/README.md",
+        "{user}/work/site",
+        "{tilde}/trees/site/fix-3-thing",
+        "{tilde}/dev/proto-old/x",
+        "{user}/private/plans.md",
+        "{tilde}/dev/real/<name>",
+        "{user}/<dir>/notes",
+    ],
+    ids=[
+        "the home root",
+        "another project",
+        "another project, absolute",
+        "another project's worktree root",
+        "a sibling of the project",
+        "under the user's home directory",
+        "real folders before a <...> folder",
+        "the user's home directory before a <...> folder",
+    ],
+)
+def test_a_path_outside_the_project_is_refused_even_when_the_home_registers_it(
+    tmp_path, home, user, path
+):
+    path = path.format(user=user, tilde=TILDE)
 
-    assert "unregistered repo Owner/Secret" in refusal
+    refusal = _refused(tmp_path, home, user, f"see {path}\n")
+
+    assert f"notes.md:1: outside path {path} (fix:" in refusal
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        "{tilde}/dev/home/docs/index.md",
-        "{tilde}/dev/proto/src/main.py",
-        "{tilde}/trees/site/fix-3-thing",
-        "{user}/work/site/README.md",
-        "{tilde}/dev and ~/ and {tilde}/dev/... hold it",
-        "owner/proto#4 and https://github.com/owner/site.git",
-        "third/party and https://github.com/astral-sh/uv",
-        "ends with owner/proto.",
-        "s.replace(/~~/g, '').replace(/~(.*?)~/g, '$1')",
+        "{tilde}/<dir>/example",
+        "{tilde}/dev/<project>/src/main.py",
+        "{tilde}/dev",
+        "{tilde}/dev/... and {tilde}/... and ~/ hold it",
         "see ~/… for the path",
     ],
     ids=[
-        "home root",
-        "project path",
-        "worktree root",
-        "absolute project path",
-        "ancestors",
-        "registered repos",
-        "third-party owners",
-        "registered repo before a full stop",
-        "tilde in a regex",
-        "ellipsis",
+        "a <...> folder",
+        "a <...> folder under one word",
+        "one word",
+        "one word or none before an ellipsis",
+        "nothing before an ellipsis",
     ],
 )
-def test_text_inside_the_home_passes(tmp_path, home, user, text):
-    _check(tmp_path, home, user, text.format(user=user, tilde=TILDE) + "\n", public=True)
+def test_a_placeholder_path_is_not_a_path(tmp_path, home, user, text):
+    _check(tmp_path, home, user, text.format(user=user, tilde=TILDE) + "\n")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{tilde}/dev/proto/src/main.py",
+        "{user}/dev/proto",
+        "{tilde}/trees/proto/fix-3-thing",
+        "owner/proto#4 and https://github.com/owner/proto.git",
+        "third/party and https://github.com/astral-sh/uv",
+        "ends with owner/proto.",
+        "s.replace(/~~/g, '').replace(/~(.*?)~/g, '$1')",
+    ],
+    ids=[
+        "the project's path",
+        "the project's path, absolute",
+        "the project's worktree root",
+        "a registered public project's repo",
+        "third-party owners",
+        "a public repo before a full stop",
+        "tilde in a regex",
+    ],
+)
+def test_text_naming_only_the_project_public_repos_and_third_parties_passes(
+    tmp_path, home, user, text
+):
+    _check(tmp_path, home, user, text.format(user=user, tilde=TILDE) + "\n")
 
 
 def test_paths_and_repos_the_home_allows_pass(tmp_path, home, user):
@@ -147,19 +200,19 @@ def test_paths_and_repos_the_home_allows_pass(tmp_path, home, user):
     )
     text = f"{TILDE}/.tool/settings.json, {user}/Library/Tool/x and github.com/owner/archived\n"
 
-    _check(tmp_path, home, user, text, public=True)
+    _check(tmp_path, home, user, text)
 
 
 def test_an_allowed_path_covers_only_what_is_under_it(tmp_path, home, user):
     home = replace(home, leak_allow_paths=(f"{TILDE}/.tool",))
 
-    refusal = _refused(tmp_path, home, user, f"{TILDE}/.toolbox/x\n", public=True)
+    refusal = _refused(tmp_path, home, user, f"{TILDE}/.toolbox/x\n")
 
     assert f"outside path {TILDE}/.toolbox/x" in refusal
 
 
 def test_an_own_reference_is_refused_in_a_public_project(tmp_path, home, user):
-    refusal = _refused(tmp_path, home, user, "part of owner/home\n", public=True)
+    refusal = _refused(tmp_path, home, user, "part of owner/home\n")
 
     assert "notes.md:1: own reference owner/home" in refusal
     assert "name skills instead of linking the home's files" in refusal
@@ -170,40 +223,42 @@ def test_a_private_project_passes_files_every_rule_refuses_and_says_it_checked_n
 ):
     repo = _checkout(tmp_path, f"part of owner/home, see {TILDE}/dev/elsewhere and owner/secret\n")
 
-    assert leak_check(repo, home, run_subprocess, public=False, user_home=user) is False
+    site = leak_project(home, "site")
+
+    assert leak_check(repo, home, run_subprocess, project=site, user_home=user) is False
 
 
 def test_every_offending_line_is_listed(tmp_path, home, user):
-    text = f"{TILDE}/a/b\nfine\nowner/nope and {TILDE}/c\n"
+    text = f"{TILDE}/a/b\nfine\nowner/nope and {TILDE}/c/d\n"
 
-    refusal = _refused(tmp_path, home, user, text, public=True)
+    refusal = _refused(tmp_path, home, user, text)
 
     assert f"notes.md:1: outside path {TILDE}/a/b" in refusal
-    assert "notes.md:3: unregistered repo owner/nope" in refusal
-    assert f"notes.md:3: outside path {TILDE}/c" in refusal
+    assert "notes.md:3: private repo owner/nope" in refusal
+    assert f"notes.md:3: outside path {TILDE}/c/d" in refusal
 
 
 def test_an_outside_path_naming_a_home_owner_is_reported_once_as_a_path(tmp_path, home, user):
-    refusal = _refused(tmp_path, home, user, f"see {TILDE}/src/owner/secret\n", public=True)
+    refusal = _refused(tmp_path, home, user, f"see {TILDE}/src/owner/secret\n")
 
     assert f"outside path {TILDE}/src/owner/secret" in refusal
-    assert "unregistered repo" not in refusal
+    assert "private repo" not in refusal
 
 
 def test_a_clean_checkout_passes(tmp_path, home, user):
-    _check(tmp_path, home, user, "nothing to see\n", public=True)
+    _check(tmp_path, home, user, "nothing to see\n")
 
 
-def test_given_a_revision_it_searches_that_commits_tree(tmp_path, home, user):
-    repo = _checkout(tmp_path, f"see {TILDE}/outside\n")
+def test_given_a_revision_it_searches_that_commits_tree(tmp_path, home, user, proto):
+    repo = _checkout(tmp_path, f"see {TILDE}/outside/x\n")
     author = ("-c", "user.name=t", "-c", "user.email=t@t")
     git("-C", repo, *author, "commit", "-q", "-m", "c")
     (repo / "notes.md").write_text("clean now\n")
     git("-C", repo, *author, "commit", "-q", "-am", "clean")
 
-    leak_check(repo, home, run_subprocess, public=True, user_home=user)
-    with pytest.raises(RefusalError, match=rf"notes\.md:1: outside path {TILDE}/outside"):
-        leak_check(repo, home, run_subprocess, "HEAD~1", public=True, user_home=user)
+    leak_check(repo, home, run_subprocess, project=proto, user_home=user)
+    with pytest.raises(RefusalError, match=rf"notes\.md:1: outside path {TILDE}/outside/x"):
+        leak_check(repo, home, run_subprocess, "HEAD~1", project=proto, user_home=user)
 
 
 def _staged_and_working_tree(tmp_path: Path, staged: str, working: str) -> Path:
@@ -213,25 +268,33 @@ def _staged_and_working_tree(tmp_path: Path, staged: str, working: str) -> Path:
     return repo
 
 
-def test_staged_it_searches_the_index_not_the_working_tree(tmp_path, home, user):
-    repo = _staged_and_working_tree(tmp_path, f"see {TILDE}/outside\n", "clean now\n")
+def test_staged_it_searches_the_index_not_the_working_tree(tmp_path, home, user, proto):
+    repo = _staged_and_working_tree(tmp_path, f"see {TILDE}/outside/x\n", "clean now\n")
 
     with pytest.raises(RefusalError) as refusal:
-        leak_check(repo, home, run_subprocess, public=True, staged=True, user_home=user)
+        leak_check(repo, home, run_subprocess, project=proto, staged=True, user_home=user)
     assert str(refusal.value).startswith(
-        "leak check: committed text points outside this home:\n"
-        f"  notes.md:1: outside path {TILDE}/outside (fix: register the project"
+        "leak check: committed text points outside this project:\n"
+        f"  notes.md:1: outside path {TILDE}/outside/x (fix: remove it"
     )
 
 
-def test_staged_it_ignores_a_leak_only_in_the_working_tree(tmp_path, home, user):
-    repo = _staged_and_working_tree(tmp_path, "clean\n", f"see {TILDE}/outside\n")
+def test_staged_it_ignores_a_leak_only_in_the_working_tree(tmp_path, home, user, proto):
+    repo = _staged_and_working_tree(tmp_path, "clean\n", f"see {TILDE}/outside/x\n")
 
-    leak_check(repo, home, run_subprocess, public=True, staged=True, user_home=user)
+    leak_check(repo, home, run_subprocess, project=proto, staged=True, user_home=user)
 
 
-def test_staged_and_a_revision_together_are_a_programming_error(tmp_path, home, user):
+def test_staged_and_a_revision_together_are_a_programming_error(tmp_path, home, user, proto):
     repo = _checkout(tmp_path, "clean\n")
 
     with pytest.raises(ValueError, match="staged"):
-        leak_check(repo, home, run_subprocess, "HEAD", public=True, staged=True, user_home=user)
+        leak_check(
+            repo,
+            home,
+            run_subprocess,
+            "HEAD",
+            project=proto,
+            staged=True,
+            user_home=user,
+        )

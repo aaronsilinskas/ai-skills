@@ -98,7 +98,7 @@ def ship(
         and not auto_merge.enabled
         and auto_merge_on(reusable, run)
     )
-    say(leak_outcome(leak_check(ticket.path, home, run, public=project.public)))
+    say(leak_outcome(leak_check(ticket.path, home, run, project=project)))
     say(auto_merge.reason)
 
     if dry_run:
