@@ -108,6 +108,7 @@ def test_the_labels_doc_lists_the_default_set():
         "needs-info",
         "ready-for-agent",
         "ready-for-human",
+        "wontfix",
         "idea",
         "spec",
         "wayfinder:map",

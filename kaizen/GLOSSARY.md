@@ -28,7 +28,7 @@ _Avoid_: project config, project list
 
 **Workflow labels**:
 The GitHub labels the workflows and skills apply to issues (the triage roles, `idea`, `spec` and the `wayfinder:*` labels), which every project's repo holds with the colour and description kaizen sets.
-GitHub's default labels and Dependabot's are not among them.
+`wontfix` is among them, with GitHub's default colour and description; GitHub's other default labels and Dependabot's are not.
 _Avoid_: triage labels (for the whole set), standard labels
 
 **Main checkout**:

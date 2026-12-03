@@ -146,7 +146,7 @@ DRY_RUNS = {
         },
     ),
     "project labels": DryRun(
-        lambda t: ["relay"], "11 to create, 0 already present", {("label", "list"): "[]"}
+        lambda t: ["relay"], "12 to create, 0 already present", {("label", "list"): "[]"}
     ),
     "spec publish": DryRun(
         lambda t: [_spec(t)],
