@@ -560,7 +560,7 @@ for f in AGENTS.md CLAUDE.md; do
 done
 ```
 
-From it, pick the section's file as **`## Home` section** says, then run both parts' checks, `home-rules.sh --check <file>` and `claude-import.sh --check`; when the file is the user's to choose, run `home-rules.sh --check` on each file, so the question shows each one's state.
+From it, pick the section's file as **`## Home` section** says, then run both parts' checks, `home-rules.sh --check <file>` and `claude-import.sh --check`; when both files hold their own content, run `home-rules.sh --check` on each, which settles the file or shows each one's state in the question.
 When both print `in step`, the read is done: skip the whole-file reads below, since neither part proposes anything.
 Otherwise, or when the file is the user's to choose, read each present file whole from disk with `cat`, and the seed; the diff you show comes from what this read printed.
 To see trailing spaces or line endings, `sed -n l <file>` shows them on macOS and Linux alike.
@@ -571,7 +571,8 @@ To see trailing spaces or line endings, `sed -n l <file>` shows them on macOS an
 
 - Only `AGENTS.md`, or only `CLAUDE.md`: that file.
 - Both, and `CLAUDE.md` only imports `AGENTS.md` (every line that isn't blank is `@AGENTS.md`): `AGENTS.md`.
-- Both, each with its own content: ask the user which file, on every run, leading with the one holding a `## Home` line when exactly one does, and otherwise the one holding the `## Agent skills` block; the summary row says the file is the user's to choose.
+- Both, each with its own content, and exactly one holds a `## Home` section that `home-rules.sh --check` prints `in step` for: that one, so a rerun after the section's write asks nothing.
+- Both, each with its own content, otherwise: ask the user which file, leading with the one holding a `## Home` line when exactly one does, and otherwise the one holding the `## Agent skills` block; the summary row says the file is the user's to choose.
 
 **The section** runs from its `## Home` line to the line before the next `## ` heading, or to the file's end.
 Compare it with the seed after dropping its trailing blank lines, which belong to the gap before the next heading.
