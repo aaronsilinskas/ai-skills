@@ -7,8 +7,9 @@
 # It refuses a repo that would not stand apart as a home: one inside another
 # home (a kaizen.toml in a directory above the root), or one whose KAIZEN_HOME
 # names another root. It prints one `refused:` line and one `fix:` line per
-# refusal, never the other root's path, and nothing when neither refuses. It
-# exits non-zero on a refusal.
+# refusal, never the other root's path, and exits non-zero on a refusal. When
+# neither refuses, it prints the run's path: `path: new home` when the root
+# holds no kaizen.toml, or `path: audit` when it does.
 
 . "$(dirname "$0")/lib.sh"
 
@@ -37,4 +38,9 @@ if [ -n "${KAIZEN_HOME:-}" ]; then
   fi
 fi
 
-exit "$rc"
+[ "$rc" -eq 0 ] || exit "$rc"
+if [ -f "$root/kaizen.toml" ]; then
+  echo "path: audit"
+else
+  echo "path: new home"
+fi
