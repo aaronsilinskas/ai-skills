@@ -46,7 +46,7 @@ These skills are still being vetted, and their behaviour may change.
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
-| [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Rules that refine Matt's `chief-of-staff`, `research` and `code-review` without editing them: settle the rules before fanning out agents, brief each one with checkable scope and its own scratch folder, back every "unused" claim with a repo-wide search, and flag docs a diff makes false. Where a note differs from Matt's skill, the note wins. |
+| [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `chief-of-staff`, `research` and `code-review` skills without editing them. |
 | [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, folder access to each, home rules that send agents to the right project's docs, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-matt-pocock-skills`. |
 
 ## Install options

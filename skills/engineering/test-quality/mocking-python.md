@@ -28,8 +28,8 @@ mocker.patch("payments.StripeClient")
 ## Typing fakes
 
 When a type checker covers the tests, a fake handed to production code must
-type-check as the real thing. Each kind of fake has one pattern, so the tests
-type-check without a test-only `Protocol`:
+type-check as the real thing. Each case below has one pattern, so the tests
+type-check without a test-only `Protocol` or a stray `cast`:
 
 - **A fake of a class the project owns subclasses the real base**, overriding
   only what the test needs. When the base's signature changes, the checker

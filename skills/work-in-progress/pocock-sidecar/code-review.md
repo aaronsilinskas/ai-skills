@@ -1,6 +1,6 @@
 # code-review: sidecar notes
 
-Refinements to the `code-review` skill. Where a note here differs from the skill, follow the note.
+Refinements to the `code-review` skill.
 
 ## Docs agree with the change
 

@@ -1,6 +1,6 @@
 # research: sidecar notes
 
-Refinements to the `research` skill, and to any audit whose findings become issues. Where a note here differs from the skill, follow the note.
+Refinements to the `research` skill, and to any audit whose findings become issues.
 Put these rules in the research agent's brief, since it starts with a fresh context window.
 
 ## Negative claims
@@ -16,4 +16,13 @@ One search that misses a spelling or a path proves nothing, yet the claim reads 
 
 - **Report a site that refuses fetching.** When a site refuses automated fetches (an HTTP 403 to every fetch tool), name it and the pages wanted in the findings, for a browser pass by the main session. A workaround (another user agent, a mirror, a secondary write-up) either trips the session's permission checks or swaps the primary source for a weaker one.
 - **Store sources beside the notes.** Save each fetched primary source (a PDF, a page) next to the notes that cite it, so a reader can check a claim without fetching it again.
-- **Findings in the handback, when the write is refused.** If the harness refuses the research agent's write of its notes file, the agent returns the findings as text and the main session saves the file.
+
+## Output
+
+- **Notes file first, handback as fallback.** A research agent writes its notes file as Matt's `research` skill says. Only when the harness refuses that write does it return the findings in its handback text, and the main session saves the file.
+
+## Several homes on one machine
+
+A home is the repo that sessions start in, with the projects it works on.
+
+- **Transcripts.** When one machine holds several homes, research and audit agents read only the Claude Code transcript folders (the `projects/` folder of its config directory) that belong to the current home and its projects. Each folder's name encodes a project's path, so match the names against the home's project list. Reading the rest pulls another home's work into this one.

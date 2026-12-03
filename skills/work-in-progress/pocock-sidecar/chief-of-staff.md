@@ -1,6 +1,6 @@
 # chief-of-staff: sidecar notes
 
-Refinements to the `chief-of-staff` skill. Where a note here differs from the skill, follow the note.
+Refinements to the `chief-of-staff` skill.
 
 ## Before fan-out
 
@@ -21,9 +21,9 @@ Add these to every brief, beside the skill's context pointers, goal and scope:
 ## Parallel agents
 
 - **One scratch folder each, as an absolute path.** Give each agent its own scratch subfolder and tell it to keep every temp file there, since agents sharing one folder overwrite each other's files. Spell the path out in full: the Write tool doesn't expand environment variables, so a path that starts with a variable creates a folder with that literal name in the working directory.
-- **Findings in the handback.** Ask for each agent's findings in its handback text, never in a report file. Claude Code refuses a sub-agent's report-style file write, and a file the session never reads is lost. The session saves anything worth keeping.
+- **Findings in the handback.** Ask each agent other than a research agent for its findings in its handback text, never in a report file. Claude Code refuses a sub-agent's report-style file write, and a file the session never reads is lost. The session saves anything worth keeping. A research agent writes a notes file instead, as [research.md](research.md) says.
 
-## Remember: visible, never auto-memory
+## Keep guidance where the user can see it
 
 Keep guidance that changes how a skill or workflow runs where the user can see and review it: the repo's agent docs, a skill, or the wiki.
 Never put it in the agent's auto-memory, which changes how skills run without the user seeing why.
@@ -32,7 +32,6 @@ Put reminders in the issue tracker (an issue or a comment) or on a wiki page, fo
 ## Several homes on one machine
 
 A home is the repo that sessions start in, with the projects it works on.
-When one machine holds several homes, keep each session to its own:
+When one machine holds several homes, keep each session to its own. [research.md](research.md) says which transcripts a research or audit agent reads.
 
-- **Transcripts.** Research and audit agents read only the Claude Code transcript folders (the `projects/` folder of its config directory) that belong to the current home and its projects. Each folder's name encodes a project's path, so match the names against the home's project list. Reading the rest pulls another home's work into this one.
 - **Cloud routines.** Reach a routine by the trigger ID this home records for it, in its wiki, with `RemoteTrigger` `get` or `list_runs`. Never call `RemoteTrigger` `list`: it returns every routine on the account, other homes' prompts included.
