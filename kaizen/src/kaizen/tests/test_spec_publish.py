@@ -170,7 +170,7 @@ def test_a_spec_without_a_leading_title_is_rejected(text):
         split_spec(text)
 
 
-def test_a_spec_body_pointing_outside_the_home_is_refused_before_any_gh_call(tmp_path):
+def test_a_spec_body_pointing_outside_the_project_is_refused_before_any_gh_call(tmp_path):
     spec = _spec(tmp_path, f"# Retire things\n\nWhy.\nsee {TILDE}/dev/elsewhere/notes\n")
     shell = _Shell()
 
@@ -201,7 +201,7 @@ def test_a_private_projects_spec_body_the_leak_check_would_refuse_is_published(t
     assert shell.bodies == [body]
 
 
-def test_a_changed_domain_doc_pointing_outside_the_home_is_refused_before_any_gh_call(tmp_path):
+def test_a_changed_domain_doc_pointing_outside_the_project_is_refused_before_any_gh_call(tmp_path):
     checkout = tmp_path / "proto"
     (checkout / "docs" / "adr").mkdir(parents=True)
     (checkout / "docs" / "adr" / "0009-thing.md").write_text(
@@ -331,7 +331,7 @@ def test_a_mapped_contexts_code_and_domain_map_stay_out_of_the_domain_docs_branc
     assert shell.ran("git", "add") == [["git", "add", "--", "ctx/GLOSSARY.md"]]
 
 
-def test_a_mapped_contexts_changed_adr_pointing_outside_the_home_is_refused_before_any_gh_call(
+def test_a_mapped_contexts_changed_adr_pointing_outside_the_project_is_refused_before_any_gh_call(
     tmp_path,
 ):
     checkout = _map_checkout(tmp_path)

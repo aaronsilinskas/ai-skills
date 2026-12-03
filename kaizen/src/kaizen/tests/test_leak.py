@@ -32,12 +32,12 @@ def _text_refused(home: Home, user: Path, texts: dict[str, str]) -> str:
     return str(refusal.value)
 
 
-def test_text_pointing_outside_the_home_is_refused_naming_the_text_line_rule_and_fix(home, user):
+def test_text_pointing_outside_the_project_is_refused_naming_the_text_line_rule_and_fix(home, user):
     texts = {"PR title": "Fix it", "PR body": f"Why.\nsee {TILDE}/dev/elsewhere and owner/site\n"}
 
     refusal = _text_refused(home, user, texts)
 
-    assert "leak check: text for GitHub points outside this home" in refusal
+    assert "leak check: text for GitHub points outside this project" in refusal
     assert f"PR body line 2: outside path {TILDE}/dev/elsewhere (fix: remove it, write it as" in (
         refusal
     )

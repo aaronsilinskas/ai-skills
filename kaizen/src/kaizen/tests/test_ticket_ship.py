@@ -779,7 +779,7 @@ def test_ship_keeps_the_generic_message_for_any_other_push_failure(kaizen, tmp_p
     assert "diverged" not in err
 
 
-def test_ship_refuses_a_pr_body_pointing_outside_the_home_before_any_gh_call(tmp_path):
+def test_ship_refuses_a_pr_body_pointing_outside_the_project_before_any_gh_call(tmp_path):
     projects, worktree, body = _setup(tmp_path)
     body.write_text(f"Why.\nsee {TILDE}/dev/elsewhere/notes\n")
     shell = _shell()
@@ -811,7 +811,7 @@ def test_ship_sends_a_private_projects_pr_body_with_an_own_reference(tmp_path):
     assert shell.bodies[0].startswith("Closes #1358\n\npart of /fixture/home/docs\n")
 
 
-def test_ship_refuses_a_pr_title_pointing_outside_the_home_before_any_gh_call(tmp_path):
+def test_ship_refuses_a_pr_title_pointing_outside_the_project_before_any_gh_call(tmp_path):
     projects, worktree, body = _setup(tmp_path)
     shell = _shell()
 

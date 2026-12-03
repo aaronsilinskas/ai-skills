@@ -296,7 +296,7 @@ def add_parser(subparsers: Subparsers) -> None:
 
 
 def check_text(tickets: list[Ticket], project: Project, home: Home) -> None:
-    """Refuses when any ticket's title or body points outside *home*, judged for *project*."""
+    """Refuses when any ticket's title or body points outside *project*."""
     texts: dict[str, str] = {}
     for ticket in tickets:
         texts[f"ticket {ticket.key} title"] = ticket.title

@@ -141,15 +141,14 @@ def check_preconditions(run: Runner) -> None:
 
 
 def check_text(title: str, body: str, project: Project, home: Home) -> None:
-    """Refuses when the spec issue's *title* or *body* points outside *home*, judged for
-    *project*."""
+    """Refuses when the spec issue's *title* or *body* points outside *project*."""
     texts = {"issue title": title, "issue body": body}
     leak_check_text(texts, home, project=project)
 
 
 def check_domain_docs(docs: list[str], project: Project, home: Home) -> None:
-    """Refuses when a changed domain doc that still exists points outside *home*, judged for
-    *project*, so a leak in one refuses before the spec issue is created."""
+    """Refuses when a changed domain doc that still exists points outside *project*,
+    so a leak in one refuses before the spec issue is created."""
     root = Path(project.path)
     texts = {doc: (root / doc).read_text() for doc in docs if (root / doc).is_file()}
     leak_check_text(texts, home, project=project)

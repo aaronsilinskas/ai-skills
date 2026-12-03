@@ -337,7 +337,7 @@ def _publishing_shell(toplevel: Path) -> Shell:
 
 
 @pytest.mark.parametrize("dry_run", [True, False], ids=["dry run", "real run"])
-def test_a_ticket_body_pointing_outside_the_home_is_refused_before_any_gh_call(
+def test_a_ticket_body_pointing_outside_the_project_is_refused_before_any_gh_call(
     kaizen, tmp_path, capsys, dry_run
 ):
     manifest = _bodies(tmp_path, "Fine.\n", f"Why.\nsee {TILDE}/dev/elsewhere/notes\n")
@@ -347,7 +347,7 @@ def test_a_ticket_body_pointing_outside_the_home_is_refused_before_any_gh_call(
     assert kaizen(argv, run=shell) == 1
 
     err = capsys.readouterr().err
-    assert err.startswith("refused: leak check: text for GitHub points outside this home")
+    assert err.startswith("refused: leak check: text for GitHub points outside this project")
     assert "ticket t1 body line 2: outside path " in err
     assert not shell.ran("gh")
 

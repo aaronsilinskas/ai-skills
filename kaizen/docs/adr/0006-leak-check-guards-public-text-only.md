@@ -3,7 +3,7 @@
 The leak check protects against one harm: a home's details reaching a public repo.
 It runs only for a public project, on commits, on `spec integrate`, on `project leak-check`, and on the issue, spec and PR text kaizen sends to GitHub; a private project is never checked.
 In a public project it refuses the home's own leak patterns, every local path outside the project, and every repo of the home's owners that is not a registered public project, whether the home registers it or not.
-Placeholders (a path holding `<...>`, or `~/` and one generic word) are not paths, and `leak.allow` still allows a named path or repo.
+Placeholders (`~/` and at most one generic word, optionally followed by a `<...>` folder and anything after it) are not paths, and `leak.allow` still allows a named path or repo.
 
 We chose this because every leak the check stopped was text bound for a public repo, while its private-project rules stopped none and cost the most: setup workarounds on a new home, which is untracked and private, findings under the wrong home's rules, and `leak.allow` entries.
 Text crossing between the user's own private repos costs little, since only the user reads both.

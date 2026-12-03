@@ -10,8 +10,8 @@ refused.
 - *own reference*: one of the home's own leak patterns.
 - *outside path*: a local absolute path, ``~/`` or the user's home directory followed by more,
   that is under neither the project's path, its worktree root nor a path the home allows. The
-  home root and other registered projects are outside too. A placeholder is not a path: one with
-  a ``<...>`` folder, or ``~/`` and at most one word of letters.
+  home root and other registered projects are outside too. A placeholder is not a path: ``~/``
+  and at most one word of letters, optionally followed by a ``<...>`` folder and anything after.
 - *private repo*: ``<owner>/<repo>``, bare or in a github.com link, whose owner is one a
   registered project's ``github`` names but whose repo is neither a registered public project nor
   allowed. Registering a private repo doesn't make its name safe to publish. Third-party owners
@@ -54,9 +54,10 @@ class Rule(Enum):
 _TILDE_START = r"""\s'"`(\[{<=:,/@"""
 _PATH_END = r"""\s'"`<>()\[\]{},;:*|\\"""
 # A ``<...>`` folder, which a path holds only right after a ``/``, and a path that is ``~/`` and
-# at most one word: placeholders, not paths.
+# at most one word: placeholders, not paths. A path with a ``<...>`` folder is a placeholder only
+# when what comes before that folder is one too, so real folder names before it are still found.
 _PLACEHOLDER_FOLDER = rf"(?<=/)<[^/{_PATH_END}]+>"
-_ONE_WORD = re.compile(r"~(?:/[A-Za-z]*)?")
+_ONE_WORD_PLACEHOLDER = re.compile(r"~(?:/[A-Za-z]*)?")
 
 
 @dataclass(frozen=True)
@@ -176,12 +177,12 @@ def leak_outcome(checked: bool, where: str = "") -> str:
 
 
 class LeakFoundError(RefusalError):
-    """The leak check's refusal: text points outside the home. A caller that reports findings
+    """The leak check's refusal: text points outside the project. A caller that reports findings
     instead of failing catches it and reads ``findings``."""
 
     def __init__(self, what: str, findings: list[str], fix: str) -> None:
         super().__init__(
-            f"leak check: {what} points outside this home:\n"
+            f"leak check: {what} points outside this project:\n"
             + "\n".join(f"  {finding}" for finding in findings),
             fix,
         )
@@ -237,7 +238,9 @@ def _trim(match: str) -> str:
 
 def _placeholder(path: str) -> bool:
     """Whether *path* shows a path's shape rather than naming one."""
-    return re.search(_PLACEHOLDER_FOLDER, path) is not None or _ONE_WORD.fullmatch(path) is not None
+    if folder := re.search(_PLACEHOLDER_FOLDER, path):
+        path = path[: folder.start()].removesuffix("/")
+    return _ONE_WORD_PLACEHOLDER.fullmatch(path) is not None
 
 
 def _absolute(path: str, user_home: Path) -> Path:

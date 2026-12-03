@@ -13,6 +13,7 @@ import pytest
 from kaizen.shared.common import RefusalError, run_subprocess
 from kaizen.shared.home import Home
 from kaizen.shared.leak import leak_check
+from kaizen.shared.registry import Project
 from kaizen.tests.leak_home import leak_home, leak_project, leak_user
 from kaizen.tests.real_git import git
 from kaizen.tests.ticket_shell import TILDE
@@ -26,6 +27,11 @@ def user(tmp_path: Path) -> Path:
 @pytest.fixture
 def home(user: Path) -> Home:
     return leak_home(user)
+
+
+@pytest.fixture
+def proto(home: Home) -> Project:
+    return leak_project(home)
 
 
 def _checkout(tmp_path: Path, text: str, name: str = "notes.md") -> Path:
@@ -114,6 +120,8 @@ def test_a_repo_of_a_home_owner_that_is_not_a_public_project_is_refused_as_priva
         "{tilde}/trees/site/fix-3-thing",
         "{tilde}/dev/proto-old/x",
         "{user}/private/plans.md",
+        "{tilde}/dev/real/<name>",
+        "{user}/<dir>/notes",
     ],
     ids=[
         "the home root",
@@ -122,6 +130,8 @@ def test_a_repo_of_a_home_owner_that_is_not_a_public_project_is_refused_as_priva
         "another project's worktree root",
         "a sibling of the project",
         "under the user's home directory",
+        "real folders before a <...> folder",
+        "the user's home directory before a <...> folder",
     ],
 )
 def test_a_path_outside_the_project_is_refused_even_when_the_home_registers_it(
@@ -139,15 +149,13 @@ def test_a_path_outside_the_project_is_refused_even_when_the_home_registers_it(
     [
         "{tilde}/<dir>/example",
         "{tilde}/dev/<project>/src/main.py",
-        "{user}/<dir>/notes",
         "{tilde}/dev",
         "{tilde}/dev/... and {tilde}/... and ~/ hold it",
         "see ~/… for the path",
     ],
     ids=[
         "a <...> folder",
-        "a <...> folder under real ones",
-        "a <...> folder under the user's home directory",
+        "a <...> folder under one word",
         "one word",
         "one word or none before an ellipsis",
         "nothing before an ellipsis",
@@ -241,16 +249,16 @@ def test_a_clean_checkout_passes(tmp_path, home, user):
     _check(tmp_path, home, user, "nothing to see\n")
 
 
-def test_given_a_revision_it_searches_that_commits_tree(tmp_path, home, user):
+def test_given_a_revision_it_searches_that_commits_tree(tmp_path, home, user, proto):
     repo = _checkout(tmp_path, f"see {TILDE}/outside/x\n")
     author = ("-c", "user.name=t", "-c", "user.email=t@t")
     git("-C", repo, *author, "commit", "-q", "-m", "c")
     (repo / "notes.md").write_text("clean now\n")
     git("-C", repo, *author, "commit", "-q", "-am", "clean")
 
-    leak_check(repo, home, run_subprocess, project=leak_project(home), user_home=user)
+    leak_check(repo, home, run_subprocess, project=proto, user_home=user)
     with pytest.raises(RefusalError, match=rf"notes\.md:1: outside path {TILDE}/outside/x"):
-        leak_check(repo, home, run_subprocess, "HEAD~1", project=leak_project(home), user_home=user)
+        leak_check(repo, home, run_subprocess, "HEAD~1", project=proto, user_home=user)
 
 
 def _staged_and_working_tree(tmp_path: Path, staged: str, working: str) -> Path:
@@ -260,26 +268,24 @@ def _staged_and_working_tree(tmp_path: Path, staged: str, working: str) -> Path:
     return repo
 
 
-def test_staged_it_searches_the_index_not_the_working_tree(tmp_path, home, user):
+def test_staged_it_searches_the_index_not_the_working_tree(tmp_path, home, user, proto):
     repo = _staged_and_working_tree(tmp_path, f"see {TILDE}/outside/x\n", "clean now\n")
 
     with pytest.raises(RefusalError) as refusal:
-        leak_check(
-            repo, home, run_subprocess, project=leak_project(home), staged=True, user_home=user
-        )
+        leak_check(repo, home, run_subprocess, project=proto, staged=True, user_home=user)
     assert str(refusal.value).startswith(
-        "leak check: committed text points outside this home:\n"
+        "leak check: committed text points outside this project:\n"
         f"  notes.md:1: outside path {TILDE}/outside/x (fix: remove it"
     )
 
 
-def test_staged_it_ignores_a_leak_only_in_the_working_tree(tmp_path, home, user):
+def test_staged_it_ignores_a_leak_only_in_the_working_tree(tmp_path, home, user, proto):
     repo = _staged_and_working_tree(tmp_path, "clean\n", f"see {TILDE}/outside/x\n")
 
-    leak_check(repo, home, run_subprocess, project=leak_project(home), staged=True, user_home=user)
+    leak_check(repo, home, run_subprocess, project=proto, staged=True, user_home=user)
 
 
-def test_staged_and_a_revision_together_are_a_programming_error(tmp_path, home, user):
+def test_staged_and_a_revision_together_are_a_programming_error(tmp_path, home, user, proto):
     repo = _checkout(tmp_path, "clean\n")
 
     with pytest.raises(ValueError, match="staged"):
@@ -288,7 +294,7 @@ def test_staged_and_a_revision_together_are_a_programming_error(tmp_path, home, 
             home,
             run_subprocess,
             "HEAD",
-            project=leak_project(home),
+            project=proto,
             staged=True,
             user_home=user,
         )

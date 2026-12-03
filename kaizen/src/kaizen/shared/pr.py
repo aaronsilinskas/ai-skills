@@ -14,7 +14,7 @@ from kaizen.shared.registry import Project
 
 
 def _check_pr_text(title: str, body: str, project: Project, home: Home) -> None:
-    """Refuses when a PR's *title* or *body* for *project* points outside *home*, before any
+    """Refuses when a PR's *title* or *body* for *project* points outside it, before any
     ``gh`` call sends them."""
     texts = {"PR title": title, "PR body as sent": body}
     leak_check_text(texts, home, project=project)
@@ -134,7 +134,7 @@ def pr_body(
     title: str, text: str, project: Project, home: Home, *, closes: Sequence[int] = ()
 ) -> PrBody:
     """The exact PR body a ship sends for *project*, refused before it is sent when it or the
-    *title* points outside *home*.
+    *title* points outside it.
 
     The body is a ``Closes`` line per issue in *closes* and a blank line, then *text* (the body
     file's). It is the one place a ship's body is built, so the text the leak check reads is the

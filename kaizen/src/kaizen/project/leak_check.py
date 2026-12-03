@@ -22,7 +22,7 @@ def leak_check_project(
 ) -> None:
     """Refuses, listing each offending line, when the tracked files of the checkout at *path*
     (default: the one the command runs in), a project's main checkout or ticket worktree, point
-    outside the home; when *staged*, its index instead, the files the next commit records. A
+    outside the project; when *staged*, its index instead, the files the next commit records. A
     private project is never checked, and it says so."""
     project, checkout = resolve_checkout(run, path, home.registry)
     checked = leak_check(checkout, home, run, project=project, staged=staged)
@@ -42,7 +42,8 @@ def add_parser(subparsers: Subparsers) -> None:
             "checkout's tracked files for text pointing outside the project (references to the "
             "home itself, local paths outside the project, and repos of the home's owners that "
             "are not registered public projects) and refuse, listing each line with its rule and "
-            "fix. A placeholder path, holding a <...> folder or ~/ and one word, is not a path. "
+            "fix. A placeholder, ~/ and at most one word, optionally followed by a <...> folder, "
+            "is not a path. "
             "It only queries, so it has no --dry-run.",
             width=79,
             break_on_hyphens=False,
