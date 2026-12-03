@@ -14,51 +14,35 @@
 # `written:` or `in step:`. The flag is copied as text, whatever characters it
 # holds.
 
+. "$(dirname "$0")/lib.sh"
+
 if [ "$#" -ne 2 ]; then
   echo "usage: issue-tracker.sh check|print|write <issue-tracker doc>" >&2
   exit 2
 fi
 mode=$1 doc=$2
-case $mode in check | print | write) ;; *)
-  echo "issue-tracker.sh: unknown mode: $mode" >&2
-  exit 2
-  ;;
-esac
-here=$(cd "$(dirname "$0")" && pwd) || exit 2
-flag=$(sh "$here/pr-flag.sh" "$doc") || exit 2
+need_mode issue-tracker.sh "$mode" check print write
+flag=$(sh "$(dirname "$0")/pr-flag.sh" "$doc") || exit 2
 tmp=$(mktemp) || exit 2
-FLAG=$flag awk '{
-  while (p = index($0, "<flag>")) {
-    out = out substr($0, 1, p - 1) ENVIRON["FLAG"]
-    $0 = substr($0, p + 6)
-  }
-  print out $0
-  out = ""
-}' "$here/../seeds/issue-tracker.md" >"$tmp"
+trap 'rm -f "$tmp"' EXIT
+fill '<flag>' "$flag" <"$seeds_dir/issue-tracker.md" >"$tmp" || exit 2
 
-rc=0
 case $mode in
 check)
   if [ ! -f "$doc" ]; then
     echo missing
-    rc=1
+    exit 1
   elif cmp -s "$tmp" "$doc"; then
     echo "in step"
   else
     echo differs
-    rc=1
+    exit 1
   fi
   ;;
 print)
   cat "$tmp"
   ;;
 write)
-  if [ -f "$doc" ] && cmp -s "$tmp" "$doc"; then
-    echo "in step: $doc"
-  else
-    mkdir -p "$(dirname "$doc")" && cat "$tmp" >"$doc" && echo "written: $doc" || rc=2
-  fi
+  write_draft "$tmp" "$doc"
   ;;
 esac
-rm -f "$tmp"
-exit "$rc"

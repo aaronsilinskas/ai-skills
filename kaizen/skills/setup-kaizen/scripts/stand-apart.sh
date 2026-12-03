@@ -10,8 +10,10 @@
 # refusal, never the other root's path, and nothing when neither refuses. It
 # exits non-zero on a refusal.
 
-root=$(git rev-parse --show-toplevel) || exit 2
-root=$(cd "$root" && pwd -P) || exit 2
+. "$(dirname "$0")/lib.sh"
+
+root=$(home_root) || exit 2
+root=$(real_dir "$root") || exit 2
 rc=0
 
 d=$(dirname "$root")
@@ -27,12 +29,7 @@ while :; do
 done
 
 if [ -n "${KAIZEN_HOME:-}" ]; then
-  case $KAIZEN_HOME in
-    \~) named=$HOME ;;
-    \~/*) named=$HOME/${KAIZEN_HOME#\~/} ;;
-    *) named=$KAIZEN_HOME ;;
-  esac
-  named=$(cd "$named" 2>/dev/null && pwd -P)
+  named=$(real_dir "$KAIZEN_HOME")
   if [ "$named" != "$root" ]; then
     echo "refused: KAIZEN_HOME names a root other than this repo"
     echo "fix: unset KAIZEN_HOME at its source, then run setup-kaizen again: remove its export from your shell profile, or, when this session started in another home whose settings set it, start a fresh session in this repo"

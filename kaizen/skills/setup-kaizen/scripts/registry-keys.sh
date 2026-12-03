@@ -44,6 +44,8 @@
 # lines given, each `check: <value>` or `code_paths: <value>`, and leave out
 # a line whose key the page already sets, so a rerun never rewrites one.
 
+. "$(dirname "$0")/lib.sh"
+
 usage() {
   echo "usage: registry-keys.sh check|print|write <page> [check: <command>] [code_paths: <paths>]" >&2
   exit 2
@@ -51,30 +53,17 @@ usage() {
 [ "$#" -ge 2 ] || usage
 mode=$1 page=$2
 shift 2
-case $mode in
-check) [ "$#" -eq 0 ] || usage ;;
-print | write) ;;
-*)
-  echo "registry-keys.sh: unknown mode: $mode" >&2
-  exit 2
-  ;;
-esac
+need_mode registry-keys.sh "$mode" check print write
+[ "$mode" != check ] || [ "$#" -eq 0 ] || usage
 if [ ! -f "$page" ]; then
   echo "registry-keys.sh: no such page: $page" >&2
   exit 2
 fi
 
-# The frontmatter's lines, or exit 1 when the page has no frontmatter block.
-frontmatter() {
-  awk 'NR == 1 && $0 != "---" { exit 1 }
-    NR > 1 && $0 == "---" { done = 1; exit }
-    NR > 1 { print }
-    END { exit !done }' "$page"
-}
 # Whether the frontmatter sets key $1, as kaizen reads a key: the text before
 # the line's first colon, trimmed.
 has() {
-  frontmatter | awk -v key="$1" '
+  frontmatter "$page" | awk -v key="$1" '
     /^[ \t]*(#|$)/ { next }
     { k = $0; sub(/:.*/, "", k); gsub(/^[ \t]+|[ \t]+$/, "", k); if (k == key) found = 1 }
     END { exit !found }'
@@ -91,7 +80,7 @@ valid() {
   esac
 }
 
-if ! frontmatter >/dev/null; then
+if ! frontmatter "$page" >/dev/null; then
   echo "finding: $page has no frontmatter block; run /setup-home"
   exit 2
 fi
@@ -127,18 +116,13 @@ tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
 
 if [ -n "$discover" ]; then
-  checkout_path=$(frontmatter | sed -n 's/^[ 	]*path[ 	]*:[ 	]*//p' | sed -n 1p | sed 's/[ 	]*$//')
-  case $checkout_path in \"*\" | \'*\') checkout_path=$(printf '%s' "$checkout_path" | sed 's/^.//; s/.$//') ;; esac
+  checkout_path=$(page_path "$page")
   if [ -z "$checkout_path" ]; then
     echo "finding: $page has no path; run /setup-home"
     exit 2
   fi
-  case $checkout_path in
-  \~) dir=$HOME ;;
-  \~/*) dir=$HOME/${checkout_path#\~/} ;;
-  *) dir=$checkout_path ;;
-  esac
-  real=$(cd "$dir" 2>/dev/null && pwd -P)
+  dir=$(expand_tilde "$checkout_path")
+  real=$(real_dir "$dir")
   top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
   [ -n "$top" ] && top=$(cd "$top" && pwd -P)
   if [ -z "$real" ] || [ "$real" != "$top" ]; then
@@ -178,7 +162,7 @@ workflow_runs() {
       return s
     }
     function flush(  k, l, cmd) {
-      if (instep && swd == "" && dwd == "")
+      if (instep && step_wd == "" && default_wd == "")
         for (k = 1; k <= n; k++) {
           l = trim(R[k])
           if (l == "" || l ~ /^#/) continue
@@ -187,7 +171,7 @@ workflow_runs() {
           cmd = ""
         }
       if (cmd != "") print cmd
-      instep = 0; n = 0; swd = ""
+      instep = 0; n = 0; step_wd = ""
     }
     { sub(/\r$/, "") }
     inblock && /^[ \t]*$/ { R[++n] = ""; next }
@@ -197,23 +181,23 @@ workflow_runs() {
     {
       i = ind($0); line = substr($0, i + 1)
       if (instep && i <= itemind) flush()
-      if (dwd != "" && i < dscope) dwd = ""
+      if (default_wd != "" && i < default_ind) default_wd = ""
       if (indefaults && i <= defind) indefaults = 0
       if (line ~ /^- /) {
-        instep = 1; itemind = i; n = 0; swd = ""
+        instep = 1; itemind = i; n = 0; step_wd = ""
         sub(/^- +/, "", line); i = itemind + 2
       }
       if (line ~ /^defaults:[ \t]*$/) { indefaults = 1; defind = i; next }
       if (indefaults) {
         if (line ~ /^working-directory:/) {
           v = unquote(trim(substr(line, 19)))
-          if (v != "." && v != "./") { dwd = v; dscope = defind }
+          if (v != "." && v != "./") { default_wd = v; default_ind = defind }
         }
         next
       }
       if (line ~ /^working-directory:/) {
         v = unquote(trim(substr(line, 19)))
-        if (v != "." && v != "./") swd = v
+        if (v != "." && v != "./") step_wd = v
       } else if (line ~ /^run:/ && instep) {
         v = trim(substr(line, 5))
         if (v ~ /^[|>][-+0-9]*$/) { inblock = 1; blockind = i }
@@ -341,8 +325,6 @@ add=
 ADD=$add awk 'NR > 1 && !done && /^---$/ { if (ENVIRON["ADD"] != "") print ENVIRON["ADD"]; done = 1 } { print }' "$page" >"$tmp/page" || exit 2
 if [ "$mode" = print ]; then
   cat "$tmp/page"
-elif cmp -s "$tmp/page" "$page"; then
-  echo "in step: $page"
 else
-  cat "$tmp/page" >"$page" && echo "written: $page" || exit 2
+  write_draft "$tmp/page" "$page"
 fi

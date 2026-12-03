@@ -17,12 +17,14 @@
 # linked worktree, where the install belongs to the main checkout. It exits 1
 # when an entry is missing or the git hook is not installed.
 
+. "$(dirname "$0")/lib.sh"
+
 if [ "$#" -gt 1 ]; then
   echo "usage: hook-entries.sh [<pre-commit config>]" >&2
   exit 2
 fi
 config=${1:-.pre-commit-config.yaml}
-seed=$(cd "$(dirname "$0")/../seeds" && pwd)/hook-entries.yaml || exit 2
+seed=$seeds_dir/hook-entries.yaml
 held=$config
 if [ ! -f "$config" ]; then
   echo "absent: $config"
