@@ -84,3 +84,27 @@ parse_page() {
       print "readable\t" p "\t" f["github"] "\t" f["public"]
     }' "$1"
 }
+
+# Prints the owner/repo of the GitHub repo that the checkout $1's origin
+# names, or nothing when it has no origin or names another host. SSH
+# (git@github.com:, ssh://git@github.com[:port]/) and HTTPS forms match, with
+# or without .git and a trailing /. The URL is parsed in this pipeline and
+# never printed, since an HTTPS remote can carry a token.
+origin_repo() {
+  git -C "${1:-.}" remote get-url origin 2>/dev/null |
+    sed -nE 's#/$##; s#\.git$##; s#^(git@github\.com:|ssh://git@github\.com(:[0-9]+)?/|https://([^@/]+@)?github\.com/)([^/]+/[^/]+)$#\4#p'
+}
+
+# Prints "<nameWithOwner> <VISIBILITY>" for the repo $1, or fails with gh's
+# message on stderr. For tests, SETUP_HOME_REPOS names a file read in place of
+# gh repo view, one line per repo: "<owner/repo asked> <nameWithOwner>
+# <VISIBILITY>"; a repo with no line fails as gh does.
+repo_view() {
+  if [ -n "${SETUP_HOME_REPOS-}" ]; then
+    awk -v r="$1" '
+      tolower($1) == tolower(r) { print $2, $3; found = 1; exit }
+      END { if (!found) { print "GraphQL: Could not resolve to a Repository with the name '\''" r "'\''." > "/dev/stderr"; exit 1 } }' "$SETUP_HOME_REPOS"
+  else
+    gh repo view "$1" --json nameWithOwner,visibility -q '.nameWithOwner + " " + .visibility'
+  fi
+}

@@ -23,8 +23,9 @@
 #   (no flag)      runs those commands, gh label create without --force, then
 #                  one more gh label list to verify them; prints "created:",
 #                  "updated:", "failed:" (with gh's message) or
-#                  "not verified:" per label, or "ok" when there was nothing
-#                  to run; exits 1 when any failed or is not verified
+#                  "not verified:" per label, or "already held: the workflow
+#                  labels" when there was nothing to run; exits 1 when any
+#                  failed or is not verified
 #   --create-only  as no flag, without the edits
 #
 # Doc: the draft is seeds/workflow-labels.md with each renamed role's
@@ -257,7 +258,7 @@ if mode == "create-only":
     differs = []
 runs = [("create", l) for l, _ in missing] + [("edit", l) for l, _ in differs]
 if not runs:
-    print("ok")
+    print("already held: the workflow labels")
     sys.exit(0)
 
 done, bad = [], False

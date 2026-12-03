@@ -65,24 +65,11 @@ fail() {
   exit 1
 }
 
-# Prints "<nameWithOwner> <VISIBILITY>" for the repo $1, or fails with gh's
-# message on stderr.
-repo_view() {
-  if [ -n "${SETUP_HOME_REPOS-}" ]; then
-    awk -v r="$1" '
-      tolower($1) == tolower(r) { print $2, $3; found = 1; exit }
-      END { if (!found) { print "GraphQL: Could not resolve to a Repository with the name '\''" r "'\''." > "/dev/stderr"; exit 1 } }' "$SETUP_HOME_REPOS"
-  else
-    gh repo view "$1" --json nameWithOwner,visibility -q '.nameWithOwner + " " + .visibility'
-  fi
-}
-
 # Sets f_top, f_path, f_github, f_public and f_name for the folder $1.
 read_facts() {
   f_dir=$(expand_tilde "${1:-.}")
   f_top=$(git -C "$f_dir" rev-parse --show-toplevel 2>/dev/null) || fail "not a git checkout: ${1:-.}"
-  f_repo=$(git -C "$f_top" remote get-url origin 2>/dev/null |
-    sed -nE 's#/$##; s#\.git$##; s#^(git@github\.com:|ssh://git@github\.com(:[0-9]+)?/|https://([^@/]+@)?github\.com/)([^/]+/[^/]+)$#\4#p')
+  f_repo=$(origin_repo "$f_top")
   [ -n "$f_repo" ] || fail "origin is not a GitHub repo: $f_top"
   f_answer=$(repo_view "$f_repo" 2>&1) || fail "gh repo view $f_repo: $f_answer"
   f_github=${f_answer%% *}
@@ -266,7 +253,7 @@ EOF
       [ -f projects/README.md ] || created=1
       mkdir -p projects && cp "$r_tmp/projects/README.md" projects/README.md || exit 1
       [ -z "$created" ] || echo "created projects/README.md"
-      grep -v '^already linked: ' "$r_tmp/log"
+      grep -v '^already held: ' "$r_tmp/log"
     fi
     rm -rf "$r_tmp"
     ;;

@@ -134,7 +134,8 @@ Done when every presented section is confirmed, as drafted or as the user edited
 Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them.
 Every write goes through the command or script its section names, never a tool of your own choosing such as `jq` or an editor, so each run writes the same bytes; only an edit the user made to a draft is applied by hand.
 
-Just before each write, test the file again by its content, not only its presence, so a write the home already holds is skipped: run its section's read again, which prints `ok` for held settings entries or workflow labels, `linked` for a held README link, and `in step` for a held registry page or README, `.gitignore` line, workflow-labels doc, `## Home` section or CLAUDE.md import.
+Each write script tests the file again by its content just before it writes, so don't run the section's read again first.
+When the home already holds the write, the script writes nothing and prints `already held:` and what it holds: record that write as skipped, already held.
 
 A file the read found absent that now exists with other content, such as a half-finished earlier write, is neither skipped nor overwritten: leave it, and list it under **Left for you**.
 
@@ -160,18 +161,7 @@ The repo's own main checkout is no other home, so a linked worktree inside it, s
 This prints a refusal, never the other home's path, or `ok`:
 
 ```sh
-main=$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)
-d=$(dirname "$(pwd -P)")
-found=
-while [ "$d" != / ] && [ -z "$found" ]; do
-  if [ "$d" != "$main" ] && [ -d "$d/projects" ]; then
-    for f in AGENTS.md CLAUDE.md; do
-      [ -f "$d/$f" ] && grep -q '^## Home[[:space:]]*$' "$d/$f" && found=1
-    done
-  fi
-  d=$(dirname "$d")
-done
-if [ -n "$found" ]; then echo "refused: this repo sits inside another home"; else echo ok; fi
+sh "<this skill's folder>/scripts/nested.sh"
 ```
 
 On a refusal, tell the user this repo sits inside another home, naming neither that home nor its path, and that the fix is to make the home in a repo outside every home.
@@ -216,50 +206,25 @@ A set is a whole: check only its marker skill, and offer only the whole set's in
 First read the markers from the seed list; this prints one per line:
 
 ```sh
-sed -nE 's/^\| [^|]+ \| `([^`]+)` \|.*/\1/p' "<this skill's folder>/seeds/prerequisite-skills.md"
+sh "<this skill's folder>/scripts/prereqs.sh" --markers
 ```
 
 Then look each one up in the skills this session lists, the list of available skills in your context: each marker found there is a present set.
-Then run this, with `seeds` set to the absolute path of this skill's `seeds/` folder and `listed` to the markers you found in that list, space-separated, such as `listed="setup-matt-pocock-skills to-idea"`; `listed` is empty only when the session lists none of them.
-It looks for the other markers in the skills folders, and prints one line per missing prerequisite, in the order the report lists them, the skill sets first in the seed list's order, or `ok` when nothing is missing:
+Then run the check, passing the markers you found in that list as its arguments, or none when the session lists none of them, such as:
 
 ```sh
-seeds=<this skill's seeds/ folder>
-listed="<markers the session lists>"
-{
-sed -nE 's/^\| ([^|]+) \| `([^`]+)` \|.*/\2 \1/p' "$seeds/prerequisite-skills.md" | while read -r m set; do
-  case " $listed " in *" $m "*) continue ;; esac
-  for d in .claude/skills .agents/skills "$HOME/.claude/skills" "$HOME/.agents/skills"; do
-    [ -d "$d/$m" ] && continue 2
-  done
-  echo "missing skill set: $set (no $m)"
-done
-block=
-for f in AGENTS.md CLAUDE.md; do
-  [ -f "$f" ] && grep -q '^## Agent skills' "$f" && block=1
-done
-mp=
-[ -n "$block" ] || mp="the ## Agent skills block"
-for f in issue-tracker domain; do
-  [ -f "docs/agents/$f.md" ] || mp="${mp:+$mp, }docs/agents/$f.md"
-done
-[ -z "$mp" ] || echo "missing, from /setup-matt-pocock-skills: $mp"
-python3 -c 'import json' >/dev/null 2>&1 || echo "missing: python3"
-auth=1
-gh auth status >/dev/null 2>&1 || { auth=; echo "missing: gh signed in"; }
-url=$(git remote get-url origin 2>/dev/null)
-repo=$(printf '%s\n' "$url" | sed -nE 's#^(https://([^/@]+@)?|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\3#p' | sed 's#\.git$##')
-if [ -z "$url" ]; then
-  echo "missing: an origin remote"
-elif [ -z "$repo" ]; then
-  echo "missing: a GitHub origin"
-elif [ -n "$auth" ]; then
-  gh repo view "$repo" >/dev/null 2>&1 || echo "missing: gh can't reach the origin repo"
-fi
-} | awk '{ print } END { if (NR == 0) print "ok" }'
+sh "<this skill's folder>/scripts/prereqs.sh" setup-matt-pocock-skills to-idea
 ```
 
-The script parses the remote URL and never prints it, since an HTTPS remote can carry a token; never print it yourself.
+It looks for the other markers in the skills folders, and prints one line per missing prerequisite, in the order the report lists them, the skill sets first in the seed list's order, or `ok` when nothing is missing:
+
+- `missing skill set: <set> (no <marker>)`;
+- `missing, from /setup-matt-pocock-skills:` and the block and files it lacks;
+- `missing: python3`;
+- `missing: gh signed in`;
+- `missing: an origin remote`, `missing: a GitHub origin`, or `missing: gh can't reach the origin repo`.
+
+The script parses the remote URL, in SSH, `ssh://` with a port, or HTTPS form, with or without `.git` and a trailing `/`, and never prints it, since an HTTPS remote can carry a token; never print it yourself.
 With `gh` signed out it skips `gh repo view`, so the one fix, `gh auth login`, gets one row.
 
 ### Report what is missing
@@ -274,13 +239,13 @@ When anything is missing, list every missing prerequisite in one message, one ro
 
 Matt Pocock's skills' row, first when his set is missing, shows the project-scope install from the seed list, `npx skills@latest add mattpocock/skills --skill '*'`, in a code block, with the link to his install docs.
 Its `--skill '*'` takes every skill in the set, with no picker, so the marker skill comes with them.
-Read his README's **Installation** section at run time; this prints that section alone:
+Read his README's **Installation** section at run time; this prints that section alone, or `not read:` and the reason:
 
 ```sh
-gh api repos/mattpocock/skills/readme -H 'Accept: application/vnd.github.raw' | awk '/^## Installation/ { p = 1; print; next } p && /^## / { exit } p'
+sh "<this skill's folder>/scripts/install-docs.sh"
 ```
 
-When it gives a different project-scope command, show that one in its place, and when it can't be read, show the seed's command and link.
+When it gives a different project-scope command, show that one in its place, and when it prints `not read:`, show the seed's command and link.
 A command that differs from the seed's only by flags is the same command, so show the seed's: a flag the README marks optional, such as `-a <agent>` with "omit -a to choose", or the seed's `--skill '*'`, which only skips the picker the README's command opens.
 A plugin install lands at user scope, in every repo the user opens, so when his README recommends one, name it after the command only as the user-scope alternative.
 
@@ -386,7 +351,7 @@ sh "<this skill's folder>/scripts/settings.sh" shape
 A read prints a line per entry that is missing or extra, or the one line `ok` when its part is in step.
 Each part below names its read and its edit.
 An edit run with `--print` before its command writes the edited file to stdout and leaves the file alone, so the proposal's diff is that output against the file, such as `sh "<this skill's folder>/scripts/settings.sh" --print add-deny <entry> | diff -u .claude/settings.json -`; with the file absent, the output is the new file's content.
-An edit keeps the file's own indent, and prints one line per value: what it added or removed, or that the file already held it.
+An edit keeps the file's own indent, and prints one line per value: what it added or removed, or `already held:` and the value.
 It writes the whole file back as JSON, one entry per line, so a hand-formatted file, such as one with a list on one line, comes out reformatted; the `--print` diff shows that too, so the user sees it before confirming.
 
 #### Folder access
@@ -522,16 +487,14 @@ sh "<this skill's folder>/scripts/labels.sh" --create-only
 
 It reads the labels again, runs one `gh label create` per label in the missing set and, without `--create-only`, one `gh label edit` per label in the differing set, then verifies them with exactly one more `gh label list`, since off a terminal `gh label create` and `gh label edit` print nothing on success.
 `gh label create` runs without `--force`, which would overwrite an existing label, so a label changes only through a confirmed edit.
-It prints `created: <name>` or `updated: <name>` for each label the list shows as the seed has it, `failed: <command>: <gh's message>` for a command that failed, and `not verified: <name>: <what the list shows>` for a label the list shows wrong; it carries on past a failure, and a held part prints `ok`.
+It prints `created: <name>` or `updated: <name>` for each label the list shows as the seed has it, `failed: <command>: <gh's message>` for a command that failed, and `not verified: <name>: <what the list shows>` for a label the list shows wrong; it carries on past a failure, and a held part prints `already held: the workflow labels`.
 Record each `failed:` and `not verified:` line as a failed command for the end report.
 
-**Write the doc.** After confirmation, run `--doc --check` again, then write the draft, which prints `wrote: docs/agents/workflow-labels.md`, or `already held: docs/agents/workflow-labels.md` when the file already equals it:
+**Write the doc.** After confirmation, write the draft, which prints `wrote: docs/agents/workflow-labels.md`, or `already held: docs/agents/workflow-labels.md` when the file already equals it:
 
 ```sh
 sh "<this skill's folder>/scripts/labels.sh" --doc
 ```
-
-A doc the read found absent that the check now finds `differs` is left as step 6 says.
 
 A rerun after these writes reads `ok` for the labels and `in step` for the doc, so it proposes nothing for this section.
 
@@ -548,16 +511,7 @@ Two parts, each with its own summary row, proposed and confirmed on its own: the
 First the layout, which prints one line per file: `absent`, or `present`, then whether it holds a `## Home` line, and whether `CLAUDE.md` only imports `AGENTS.md`:
 
 ```sh
-for f in AGENTS.md CLAUDE.md; do
-  if [ ! -f "$f" ]; then echo "$f: absent"; continue; fi
-  s="$f: present"
-  grep -q '^## Home[[:space:]]*$' "$f" && s="$s, holds ## Home"
-  if [ "$f" = CLAUDE.md ] && grep -q '^[[:space:]]*@AGENTS\.md[[:space:]]*$' "$f" &&
-    ! grep -qv -e '^[[:space:]]*$' -e '^[[:space:]]*@AGENTS\.md[[:space:]]*$' "$f"; then
-    s="$s, only imports AGENTS.md"
-  fi
-  echo "$s"
-done
+sh "<this skill's folder>/scripts/rules-layout.sh"
 ```
 
 From it, pick the section's file as **`## Home` section** says, then run both parts' checks, `home-rules.sh --check <file>` and `claude-import.sh --check`; when both files hold their own content, run `home-rules.sh --check` on each, which settles the file or shows each one's state in the question.
@@ -638,7 +592,7 @@ It runs the **Process** steps, scoped to those three parts, and writes them as *
 
 1. Run the **Prerequisites** check, as in a full run.
 2. With no path after `add`, ask the user for the project's folder.
-3. A home with no registry yet, where `[ -f projects/README.md ] && echo present || echo absent` prints `absent` or the **New home** check prints `new home`, can't take a project: tell the user to run `/setup-home` first, and stop.
+3. A home with no registry yet, where `sh "<this skill's folder>/scripts/registry.sh" readme --check` prints `absent` or the **New home** check prints `new home`, can't take a project: tell the user to run `/setup-home` first, and stop.
 
 **Refusals.** Each of these ends the run with the reason, and writes nothing:
 
@@ -647,19 +601,19 @@ It runs the **Process** steps, scoped to those three parts, and writes them as *
 - a path inside the home;
 - a checkout whose `origin` is not a GitHub repo `gh` reaches.
 
-This prints the first three as `refused:` and the reason, or `ok`; run it from the root, passing the path as given, quoted so the shell keeps a leading `~`:
+This prints the first that applies as `refused:` and the reason, or `ok`; run it from the root, passing the path as given, quoted so the shell keeps a leading `~`:
 
 ```sh
 sh "<this skill's folder>/scripts/add-check.sh" "<the path>"
 ```
 
-Then read the project's facts, passing the path as given, quoted so the shell keeps a leading `~`:
+On `ok`, read the project's facts, passing the path the same way:
 
 ```sh
 sh "<this skill's folder>/scripts/registry.sh" facts "<the path>"
 ```
 
-An exit 1, an `origin` that isn't GitHub's or a `gh repo view` that fails, is the fourth refusal, with the reason it printed.
+An exit 1 there, such as `gh` failing since the check, is a refusal too, with the reason it printed.
 
 **Explore** only the three parts, not the other sections, and skip reading the issue tracker: no part here depends on it.
 
@@ -709,13 +663,18 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   Say what happened and how the run worked around it, and ask the user to report it as an issue on `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
 - **Commit through a PR**: whenever any of the home's **setup files** is uncommitted or untracked, so on a run that wrote nothing too, such as a rerun after a full run that was never committed.
-  The setup files are the ones this skill writes and the output of `/setup-matt-pocock-skills`, its `## Agent skills` block and its `docs/agents/` files; this command lists the pending ones:
+  The setup files are the ones this skill writes and the output of `/setup-matt-pocock-skills`, its `## Agent skills` block and its `docs/agents/` files.
+  This one read gives the commit block and **Skill installs** what they need, one typed line each:
 
   ```sh
-  git status --porcelain --untracked-files=all -- projects .claude/settings.json .gitignore AGENTS.md CLAUDE.md docs/agents
+  sh "<this skill's folder>/scripts/pending.sh"
   ```
 
-  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR, naming every file that command lists in place of a placeholder.
+  - `pending: <file>` for each pending setup file, or `pending: none`, which leaves this part out;
+  - `branch: keep the git switch` or `branch: leave out the git switch`, and the current branch: on a branch other than the repo's default one, leave out the `git switch`;
+  - `untracked install: <path>` for each untracked `.agents/`, `.claude/skills/` or `skills-lock.json`, a folder on one line, which **Skill installs** reads.
+
+  Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR, naming every `pending:` file in place of a placeholder.
   When it lists files of `/setup-matt-pocock-skills`, such as an untracked `docs/agents/issue-tracker.md`, the block stages them too: say so, and say why, which is that they belong to the home, since every session started in it reads them.
   In **Add-project mode** the block stages every pending setup file too, not only the project's page, the README and the settings file: say so, and say why, which is that the home's setup is committed as one change, and a setup file left out stays pending and comes back in the next run's commit block.
   For example, after a first run that wrote the registry and the labels doc, in a home where that skill's docs are untracked too:
@@ -728,20 +687,8 @@ Otherwise the report holds the parts below, in this order; leave out a part with
   gh pr create --fill
   ```
 
-  On a branch other than the default one, leave out the `git switch`; this prints which, from the current branch and the repo's default one:
-
-  ```sh
-  branch=$(git branch --show-current)
-  default=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)
-  if [ -n "$branch" ] && [ "$branch" != "$default" ]; then echo "leave out the git switch: on $branch"; else echo "keep the git switch: on ${branch:-a detached HEAD}"; fi
-  ```
   In **Add-project mode**, the branch and message name the project, such as `git switch -c register-<page name>` and `git commit -m "Register <page name>"`.
-- **Skill installs**: whenever the report gives **Commit through a PR**, and when any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked, say what each choice means and leave it to the user.
-  This lists each untracked one, a folder on one line rather than file by file:
-
-  ```sh
-  git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json
-  ```
+- **Skill installs**: only on a run that wrote the home, and only when `pending.sh` printed an `untracked install:` line; say what each choice means and leave it to the user:
 
   - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;
   - leaving them out keeps the skills installed per machine, so each clone installs its own and they don't show in the home's history; adding them to `.gitignore` keeps `git status` clean.

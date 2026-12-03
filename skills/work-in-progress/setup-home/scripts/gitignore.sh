@@ -8,7 +8,7 @@
 #   (no option)  appends the line .claude/worktrees/, after a newline when
 #                the file lacks a final one, or creates .gitignore holding
 #                it; prints "added .claude/worktrees/ to .gitignore",
-#                "created .gitignore" or "already ignored"
+#                "created .gitignore" or "already held: .gitignore"
 #   --check      prints "in step" or "missing", and changes nothing
 #   --print      writes .gitignore as the write would leave it to stdout,
 #                and changes nothing, so
@@ -32,7 +32,7 @@ if [ -f "$file" ] && awk '
   case $mode in
     check) echo "in step" ;;
     print) cat "$file" ;;
-    write) echo "already ignored" ;;
+    write) echo "already held: $file" ;;
   esac
   exit 0
 fi
