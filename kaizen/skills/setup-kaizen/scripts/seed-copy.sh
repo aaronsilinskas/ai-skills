@@ -13,17 +13,15 @@
 # copies the seed only when the file is still absent, creating its folder,
 # and prints `written:` or `present, left as is:`. print prints the seed.
 
+. "$(dirname "$0")/lib.sh"
+
 if [ "$#" -ne 3 ]; then
   echo "usage: seed-copy.sh check|print|write <seed> <file>" >&2
   exit 2
 fi
 mode=$1 name=$2 file=$3
-case $mode in check | print | write) ;; *)
-  echo "seed-copy.sh: unknown mode: $mode" >&2
-  exit 2
-  ;;
-esac
-seed=$(cd "$(dirname "$0")/../seeds" && pwd)/$name || exit 2
+need_mode seed-copy.sh "$mode" check print write
+seed=$seeds_dir/$name
 case $name in */* | '') seed= ;; esac
 if [ ! -f "$seed" ]; then
   echo "seed-copy.sh: no such seed: $name" >&2
@@ -46,7 +44,7 @@ write)
   if [ -e "$file" ]; then
     echo "present, left as is: $file"
   else
-    mkdir -p "$(dirname "$file")" && cat "$seed" >"$file" && echo "written: $file" || exit 2
+    write_draft "$seed" "$file"
   fi
   ;;
 esac

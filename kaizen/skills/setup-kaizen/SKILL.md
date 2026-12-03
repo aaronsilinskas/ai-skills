@@ -21,7 +21,8 @@ This skill writes none of them; when the home lacks what `setup-home` writes, te
 
 The seed files this skill writes from are in [seeds/](seeds/).
 Its scripts are in [scripts/](scripts/): run each by path from this skill's base directory, the folder that holds this `SKILL.md`, as `sh <base directory>/scripts/<script>.sh`, with its inputs as arguments, so it runs the same from zsh or bash.
-Some commands exit non-zero by design, to report state rather than a failure: `hook-entries.sh` when an entry is missing or the git hook is not installed, `registry-keys.sh check` and the other scripts' `check` when the file needs a write, `diff -u` when it shows a diff, and the **Home marker**'s `public: true` check when the page is not public.
+They share `scripts/lib.sh`, which each sources from its own folder; never run it on its own.
+Some commands exit non-zero by design, to report state rather than a failure: `prerequisites.sh` when anything is missing, `hook-entries.sh` when an entry is missing or the git hook is not installed, `pointers.sh find` when neither file holds the block, `registry-keys.sh check` and the other scripts' `check` when the file needs a write, and `diff -u` when it shows a diff.
 So a tool call that ends in one of them reports an error even when it worked: read its output for the result.
 
 ## Process
@@ -154,6 +155,7 @@ An install by this skill would make that choice for the home, so it reports each
 | --- | --- | --- |
 | `kaizen` | `command -v kaizen` finds it | `uv tool install kaizen-kit` |
 | A home `/setup-home` made | `projects/` holds the home's own page, one whose frontmatter `path:` names the root, written from `~` or absolute, and `AGENTS.md` or `CLAUDE.md` holds a `## Home` section | Install `setup-home` with the general install of `aaronsilinskas/ai-skills`, `npx skills add aaronsilinskas/ai-skills`, then run `/setup-home`; it checks Matt Pocock's skills and the engineering skills itself |
+| A GitHub Issues tracker | `docs/agents/issue-tracker.md` has the shape of `/setup-matt-pocock-skills`' GitHub template, or of this skill's own seed that replaces it: its first line is `# Issue tracker: GitHub`, and it names `gh issue create` or `kaizen issue publish` | None this skill offers: it sets up only GitHub Issues homes, so on any other tracker the run stops with that reason. When the doc is absent, the user runs `/setup-matt-pocock-skills` |
 | A GitHub `origin` | `git remote get-url origin` names a `github.com` repo, and `gh repo view <owner>/<repo>` reaches it | Add or fix the `origin` remote; when `gh` can't reach it, `gh auth login` with an account that can read the repo |
 | Each skill set on the seed list | Its marker skill is present: the session already lists it among its skills, however it was installed, a plugin's skill (`<plugin>:<skill>`) included; otherwise it is a folder, or a link to one, in the repo's `.claude/skills/` or `.agents/skills/`, or the user's `~/.claude/skills/` or `~/.agents/skills/` | The whole set's install from the seed list |
 
@@ -161,13 +163,20 @@ The seed list is [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md): o
 It holds one set, `kaizen-workflows`, since `setup-home` checks the sets any home needs; the user grows it by adding rows, and the check reads the markers from it.
 A set is a whole: check only its marker skill, and offer only the whole set's install, never one of its skills on its own.
 
-Run the check from the root; it reads the seed list from this skill's `seeds/` folder, and prints one line per missing prerequisite, and one line for all that `/setup-home` has yet to write:
+Run the check from the root; it reads the seed list from this skill's `seeds/` folder, and prints one line per missing prerequisite, one line for all that `/setup-home` has yet to write, and a `stop:` line when the tracker is not GitHub Issues.
+It exits 1 when it printed any of them:
 
 ```sh
 sh <base directory>/scripts/prerequisites.sh
 ```
 
-When `origin` names a GitHub repo, it also prints `github: <owner>/<repo>`: that is the home's **GitHub repo**, which the later sections fill in, so take it from this line rather than reading the remote again.
+It also prints two lines the later sections read, so take each from here rather than reading it again:
+
+- `github: <owner>/<repo>`, when `origin` names a GitHub repo: that is the home's **GitHub repo**, which the later sections fill in.
+- `home page: projects/<page>.md, public: <true|false>`, for the home's own page: the page whose `path` names the root, quoted or not, with or without a trailing `/`.
+
+A `stop:` line names a tracker other than GitHub Issues.
+This skill writes the issue-tracker doc, the `### Issue tracker` pointer and the summary's tracker line for GitHub Issues only, so on any other tracker, tell the user that one-line reason, run no other section and write nothing, and end the run there.
 
 A `missing skill set:` line names a set whose marker skill the folder check didn't find; drop each one whose marker the session already lists, as `<skill>` or `<plugin>:<skill>`.
 
@@ -183,7 +192,7 @@ Done when nothing is missing, or the user has the full list of what is missing a
 
 ### Home marker and settings
 
-Two parts, each proposed and confirmed on its own: the `KAIZEN_HOME` entry and, on a new home, the home marker.
+Two parts, each proposed and confirmed on its own: the `KAIZEN_HOME` entry and the home marker: a new one on a new home, or its stale keys removed on an audit.
 A part the home already holds is in step and proposes nothing, so a rerun after this section's writes proposes nothing for it.
 
 The **home path** is the root as a home writes it into its own files: `~/<path from your user directory>` when the root is under `$HOME`, so it holds no user name, and absolute otherwise.
@@ -213,7 +222,7 @@ Propose only what is missing or wrong, from the state `check` prints:
 - `in step`: nothing to change.
 
 `diff` prints the proposal: the diff of the file, or its whole content when the file is absent.
-On confirmation, `write` changes only that entry and keeps every other key and entry, in order; an absent file is created with two-space JSON indent and a trailing newline.
+On confirmation, `write` changes only that entry's text: it replaces the value, or adds the entry last in `env`, or `env` last in the file, in the spacing of the members beside it, and keeps every other byte, so `setup-home`'s compact arrays stay as they are; an absent file is created with two-space JSON indent and a trailing newline.
 It prints `written:`, or `in step:` when the file already holds the entry.
 A file that is not a JSON object, or whose `env` is not an object, is a finding: every command prints its `finding:` line and exits 2, and writes nothing.
 Say which, propose no edit, and list it in the end report as left for the user.
@@ -231,23 +240,24 @@ sh <base directory>/scripts/marker.sh print <owner>/<repo>
 sh <base directory>/scripts/marker.sh write <owner>/<repo>
 ```
 
-`check` prints `missing`, or `in step` when `kaizen.toml` exists, whatever it holds: a marker is the home's once written.
+`check` prints `missing` while `kaizen.toml` is absent.
 `print` prints the filled file: show it in full.
-`write` writes it only while `kaizen.toml` is still absent, and prints `written:`, or `in step:` when the marker exists.
-On an audit the marker exists: this part proposes nothing.
+`write` writes it only while `kaizen.toml` is still absent, and prints `written:`.
+
+A marker that exists is the home's, whatever it holds, but for its **stale keys**, the ones kaizen no longer reads: `registry`, `pr_footer`, `auto_merge_comment_only` and `workflow_labels`, the last a key or its `[[workflow_labels]]` tables.
+`synced_version` is no stale key: kaizen still reads it, and refuses an install older than it.
+On an existing marker, `check` prints a `stale: <key>` line per stale key, the part's state **differs**, or `in step` when there is none.
+Propose removing them, with the diff `sh <base directory>/scripts/marker.sh print <owner>/<repo> | diff -u kaizen.toml -` shows, since `print` then prints the marker without them.
+On confirmation, `write` removes them, every other line kept, and prints `written:`, or `in step:` when none is left.
+An existing marker with no stale key proposes nothing.
 
 The marker's `own` list holds the home's repo and path, which a public home's leak check then refuses wherever the home's files hold them, the marker and the home's page included.
-When the home's page says `public: true`, say so beside the marker, and let the user decide whether to make the repo private before the **Leak check** section runs.
-This prints the home's page when it does, its `path` the home path or the root, and nothing when it doesn't:
-
-```sh
-grep -l -x -e 'path: <home path>' -e "path: $(git rev-parse --show-toplevel)" projects/*.md | xargs grep -l -x 'public: true'
-```
+When the **Prerequisites** check's `home page:` line ends `public: true`, say so beside the marker, and let the user decide whether to make the repo private before the **Leak check** section runs.
 
 Write the marker after this section's other write, so a run stopped partway leaves no marker and a rerun still takes the new-home path.
 The **Leak check** section's run after the writes parses the marker first, so it checks the marker too: its refusal naming `kaizen.toml` is a finding of this part.
 
-Done when the marker exists and the **Leak check** run shows no refusal naming `kaizen.toml`, or the user declined the marker.
+Done when the marker exists with no stale key and the **Leak check** run shows no refusal naming `kaizen.toml`, or the user declined the marker or the stale keys' removal.
 
 ### Hook entries
 
@@ -357,7 +367,13 @@ Two pointers, both in whichever of `AGENTS.md` or `CLAUDE.md` at the root holds 
 - the `### kaizen workflows` subsection, from [seeds/agent-skills-pointers.md](seeds/agent-skills-pointers.md);
 - the `### Issue tracker` subsection `/setup-matt-pocock-skills` wrote, whose line sends issues through the `gh` CLI; [seeds/issue-tracker-pointer.md](seeds/issue-tracker-pointer.md) points it at `kaizen issue` and the issue conventions instead, with `<owner>/<repo>` replaced by the home's GitHub repo.
 
-Find the file with `grep -n '^## Agent skills' AGENTS.md CLAUDE.md`.
+Find the file with this skill's `pointers.sh`, from the home's root:
+
+```sh
+sh <base directory>/scripts/pointers.sh find
+```
+
+It prints `block: <file>` for each file that holds the block, a `CLAUDE.md` linked to `AGENTS.md` counting once as `AGENTS.md`, or `block: none` when neither does.
 When both files hold the block, ask the user which file to write.
 Never create the other file.
 
