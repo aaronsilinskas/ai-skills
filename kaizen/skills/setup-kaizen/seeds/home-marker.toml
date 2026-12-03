@@ -5,8 +5,8 @@
 # Text the leak check keeps out of this home's public projects: the home's own GitHub repo and
 # its local path. The path may be widened to a parent folder that holds only this home's work.
 own = ["<owner>/<repo>", "<home path>"]
-# Text the leak check lets this home's public projects mention although it would refuse it:
-# local paths outside the project, written from ~ or /, such as a tool's settings folder, and
-# owner/repo names of this home's own repos, such as archived ones. Default empty; add an entry
-# here when the leak check finds one that is safe to publish.
+# Text the leak check lets this home's public projects mention: local paths outside the
+# project, written from ~ or /, such as a tool's settings folder, and owner/repo names of the
+# home's owners that are not registered public projects, such as archived repos. Default empty;
+# add an entry here when the leak check finds one that is safe to publish.
 allow = []
