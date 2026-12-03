@@ -18,3 +18,5 @@ An unregistered repo under one of the home's own owners, or a local path outside
 Some legitimate text names a path or repo that can't be registered, such as a tool's settings folder or an archived repo, so the home marker may list such paths and repos as allowed, naming only this home's facts.
 The fix for a finding is therefore to register it, allow it in the home marker, or remove it.
 Third-party owners are never flagged.
+
+_Narrowed on 2026-12-03 by [ADR 0006](0006-leak-check-guards-public-text-only.md): the leak check now runs only for public projects, and refuses a registered private repo in public text too._
