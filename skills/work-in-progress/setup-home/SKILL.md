@@ -36,6 +36,7 @@ It runs no `kaizen` command and writes nothing only kaizen needs, so it works th
 The seed files this skill writes from are in [seeds/](seeds/), and the scripts it runs are in [scripts/](scripts/).
 Both sit in **this skill's folder**, the base directory the harness names when it loads the skill (Claude Code's `Base directory for this skill:` line).
 Run a script by its absolute path with `sh`, passing its inputs as arguments, such as `sh "<this skill's folder>/scripts/new-home.sh"`; it works the same from bash or zsh.
+`scripts/lib.sh` is the scripts' shared code, which they source themselves: never run it.
 
 ## Process
 
@@ -50,12 +51,12 @@ Done when you know the mode.
 
 Run the **Prerequisites** check first; when it stops the run, report what it found and end there.
 
-Then class the issue tracker, `docs/agents/issue-tracker.md`: **GitHub Issues** when it is the `/setup-matt-pocock-skills` GitHub template, the one that sends issue operations to `gh issue`, and **other** otherwise.
+Then class the issue tracker, `docs/agents/issue-tracker.md`: **GitHub Issues** when it has the shape of the `/setup-matt-pocock-skills` GitHub template, whose first line is the heading `# Issue tracker: GitHub`, and **other** otherwise, a doc for another tracker that mentions `gh issue` included.
 This command is the whole read, so don't open the file.
 It prints the class, and `other` when the file is absent, though the **Prerequisites** check stops such a run first:
 
 ```sh
-if [ -f docs/agents/issue-tracker.md ] && grep -q 'gh issue' docs/agents/issue-tracker.md; then echo "GitHub Issues"; else echo other; fi
+sh "<this skill's folder>/scripts/tracker.sh"
 ```
 
 Only **Workflow labels** depends on the class.
@@ -165,7 +166,7 @@ found=
 while [ "$d" != / ] && [ -z "$found" ]; do
   if [ "$d" != "$main" ] && [ -d "$d/projects" ]; then
     for f in AGENTS.md CLAUDE.md; do
-      [ -f "$d/$f" ] && grep -q '^## Home *$' "$d/$f" && found=1
+      [ -f "$d/$f" ] && grep -q '^## Home[[:space:]]*$' "$d/$f" && found=1
     done
   fi
   d=$(dirname "$d")
@@ -179,7 +180,7 @@ Then stop: run no check or section, and write nothing.
 ### New home
 
 The **home path** is the root as a home writes it into its own files: `~/<path from your user directory>` when the root is under `$HOME`, so it holds no user name, and absolute otherwise.
-A **new home** is one whose `projects/` holds no page naming the root: no page, `README.md` aside, whose frontmatter `path:` is the home path or the root's absolute path.
+A **new home** is one whose `projects/` holds no page naming the root: no readable page, `README.md` aside, whose `path` names the root, the test **Project registry**'s `registry.sh pages` makes for "the home's page", so the two never disagree.
 Any other home is an existing one.
 Both run the same sections, and each section proposes only what the home lacks.
 
@@ -559,7 +560,7 @@ for f in AGENTS.md CLAUDE.md; do
 done
 ```
 
-From it, pick the section's file as **`## Home` section** says, then run both parts' checks, `home-rules.sh --check <file>` and `claude-import.sh --check`.
+From it, pick the section's file as **`## Home` section** says, then run both parts' checks, `home-rules.sh --check <file>` and `claude-import.sh --check`; when the file is the user's to choose, run `home-rules.sh --check` on each file, so the question shows each one's state.
 When both print `in step`, the read is done: skip the whole-file reads below, since neither part proposes anything.
 Otherwise, or when the file is the user's to choose, read each present file whole from disk with `cat`, and the seed; the diff you show comes from what this read printed.
 To see trailing spaces or line endings, `sed -n l <file>` shows them on macOS and Linux alike.
@@ -570,8 +571,7 @@ To see trailing spaces or line endings, `sed -n l <file>` shows them on macOS an
 
 - Only `AGENTS.md`, or only `CLAUDE.md`: that file.
 - Both, and `CLAUDE.md` only imports `AGENTS.md` (every line that isn't blank is `@AGENTS.md`): `AGENTS.md`.
-- Both, each with its own content, and exactly one holds a `## Home` line: that one, so a rerun asks nothing.
-- Both, each with its own content, otherwise: ask the user which file, leading with the one holding the `## Agent skills` block; the summary row says the file is the user's to choose.
+- Both, each with its own content: ask the user which file, on every run, leading with the one holding a `## Home` line when exactly one does, and otherwise the one holding the `## Agent skills` block; the summary row says the file is the user's to choose.
 
 **The section** runs from its `## Home` line to the line before the next `## ` heading, or to the file's end.
 Compare it with the seed after dropping its trailing blank lines, which belong to the gap before the next heading.
@@ -646,26 +646,10 @@ It runs the **Process** steps, scoped to those three parts, and writes them as *
 - a path inside the home;
 - a checkout whose `origin` is not a GitHub repo `gh` reaches.
 
-This prints the first three; run it from the root, with `dir` set to the path as given, quoted so the shell keeps a leading `~`:
+This prints the first three as `refused:` and the reason, or `ok`; run it from the root, passing the path as given, quoted so the shell keeps a leading `~`:
 
 ```sh
-dir="<the path>"
-case "$dir" in "~") dir=$HOME ;; "~/"*) dir="$HOME/${dir#"~/"}" ;; esac
-home_git=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
-main=$(dirname "$home_git")
-root=$(pwd -P)
-if ! real=$(cd "$dir" 2>/dev/null && pwd -P) || ! top=$(git -C "$real" rev-parse --show-toplevel 2>/dev/null); then
-  echo "refused: not a git checkout"
-elif [ "$real" != "$(cd "$top" && pwd -P)" ]; then
-  echo "refused: not its checkout's root"
-elif [ "$(cd "$real" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" = "$home_git" ]; then
-  echo "refused: the home's own repo"
-else
-  case "$real/" in
-    "$root"/* | "$main"/*) echo "refused: inside the home" ;;
-    *) echo "ok" ;;
-  esac
-fi
+sh "<this skill's folder>/scripts/add-check.sh" "<the path>"
 ```
 
 Then read the project's facts, passing the path as given, quoted so the shell keeps a leading `~`:

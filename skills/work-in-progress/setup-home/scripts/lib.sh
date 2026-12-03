@@ -1,0 +1,86 @@
+# Shared by this skill's scripts, which source it from their own folder:
+#   . "$(dirname "$0")/lib.sh"
+# It holds the one copy of the home path, ~ expansion and the registry page
+# parser, so every script reads a page and a path the same way.
+
+# Prints $1 with a leading ~ expanded to $HOME.
+expand_tilde() {
+  case "$1" in
+    "~") printf '%s\n' "$HOME" ;;
+    "~/"*) printf '%s\n' "$HOME/${1#"~/"}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+# Prints $1 as a folder to compare: ~ expanded and trailing / dropped, so
+# "~/x/", "~/x" and "$HOME/x" print the same.
+folder() {
+  _lib_f=$(expand_tilde "$1")
+  while [ "$_lib_f" != / ] && [ "${_lib_f%/}" != "$_lib_f" ]; do
+    _lib_f=${_lib_f%/}
+  done
+  printf '%s\n' "$_lib_f"
+}
+
+# Prints the absolute folder $1 as a home writes it into its own files: from
+# ~ when it is under $HOME, so it holds no user name, and absolute otherwise.
+home_path() {
+  case "$1/" in
+    "$HOME"/*) printf '%s\n' "~${1#"$HOME"}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+# Whether the page path $1 names the folder $2: equal as folders, or the
+# same folder on disk.
+names_folder() {
+  _lib_a=$(folder "$1")
+  _lib_b=$(folder "$2")
+  [ "$_lib_a" = "$_lib_b" ] && return 0
+  [ -d "$_lib_a" ] && [ -d "$_lib_b" ] &&
+    [ "$(cd "$_lib_a" && pwd -P)" = "$(cd "$_lib_b" && pwd -P)" ]
+}
+
+# Prints each page's name, projects/*.md but README.md, in name order, from
+# the current directory, the home's root.
+page_names() {
+  [ -d projects ] || return 0
+  find projects -maxdepth 1 -type f -name '*.md' ! -name README.md |
+    sed -e 's#^projects/##' -e 's#\.md$##' | LC_ALL=C sort
+}
+
+# Classes the page file $1: "readable<TAB>path<TAB>github<TAB>public", or
+# "unreadable<TAB><what is wrong>". The format is kaizen's registry parser's:
+# a first line ---, key: value lines, a closing --- required. A value's
+# matching quotes are stripped, and path's trailing / dropped.
+parse_page() {
+  awk '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function bad(why) { print "unreadable\t" why; done = 1; exit }
+    NR == 1 { if ($0 != "---") bad("its first line is not ---"); next }
+    $0 == "---" { closed = 1; exit }
+    {
+      t = trim($0)
+      if (t == "" || substr(t, 1, 1) == "#") next
+      i = index($0, ":")
+      if (i == 0) bad("its frontmatter line \"" $0 "\" is not key: value")
+      v = trim(substr($0, i + 1))
+      q = substr(v, 1, 1)
+      if (length(v) >= 2 && (q == "\"" || q == "'\''") && substr(v, length(v)) == q) v = substr(v, 2, length(v) - 2)
+      f[trim(substr($0, 1, i - 1))] = v
+    }
+    END {
+      if (done) exit
+      if (NR == 0) bad("it is empty")
+      if (!closed) bad("its frontmatter has no closing ---")
+      if (!("path" in f)) bad("it sets no path")
+      if (!("github" in f)) bad("it sets no github")
+      if (!("public" in f)) bad("it sets no public")
+      p = f["path"]
+      while (length(p) > 1 && substr(p, length(p)) == "/") p = substr(p, 1, length(p) - 1)
+      if (p !~ /^(\/|~$|~\/)/) bad("its path is not absolute or from ~")
+      if (f["github"] !~ /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/) bad("its github is not owner/repo")
+      if (f["public"] != "true" && f["public"] != "false") bad("its public is not true or false")
+      print "readable\t" p "\t" f["github"] "\t" f["public"]
+    }' "$1"
+}
