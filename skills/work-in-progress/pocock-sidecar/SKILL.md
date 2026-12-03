@@ -1,6 +1,6 @@
 ---
 name: pocock-sidecar
-description: "Notes that refine Matt Pocock's chief-of-staff, research and code-review skills. Use before running any of them, or before briefing a sub-agent to research, audit or review. Work in progress."
+description: "Notes that refine Matt Pocock's chief-of-staff, research and code-review skills. Use before running any of them. Work in progress."
 ---
 
 # pocock sidecar
@@ -16,6 +16,6 @@ Everything a note leaves out, follow the skill as written.
 
 Read the notes file for the skill in hand, in full, before its first step:
 
-- Running `chief-of-staff`, or briefing any sub-agent: [chief-of-staff.md](chief-of-staff.md).
-- Running `research`, or an audit whose findings will become issues: [research.md](research.md).
+- Running `chief-of-staff`: [chief-of-staff.md](chief-of-staff.md).
+- Running `research`: [research.md](research.md).
 - Running `code-review`: [code-review.md](code-review.md).

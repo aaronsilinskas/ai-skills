@@ -161,27 +161,9 @@ else:
 
 Never put the implementation under `else:`. Type checkers treat that branch as unreachable and don't check it, so the real code would go unchecked.
 
-Prefer explicit, simple data structures (`list`, `dict`, plain classes with `__slots__`) over convenience wrappers.
+**Annotate hardware handles with their stub type:**
 
-## Type Hint Exceptions
-
-Embedded targets often hit the concrete constraints behind the exceptions in `code-quality`'s Type Coverage section, for example:
-
-- Board/runtime-provided objects that have incomplete or incorrect stubs
-- CircuitPython-specific APIs where stub types conflict with known runtime behavior
-- Dynamic callback/plugin-style call sites where strict callable signatures are not representable without harming portability
-
-**Stub defects:** when a library's stubs (such as `circuitpython-stubs`) are wrong about a call the firmware accepts, file an issue upstream first, giving the binding's source file and line, the wrong and corrected signatures, and evidence that the firmware accepts the call. Then suppress the error at the call site with a scoped ignore (`# type: ignore[code]`, or `# pyright: ignore[rule]`) and a reason comment that links that issue:
-
-```python
-# Stub defect: the stubs mark WaveFile's buffer required, but the firmware
-# treats it as optional. https://github.com/adafruit/circuitpython/issues/<n>
-wave = audiocore.WaveFile(f)  # type: ignore[call-arg]
-```
-
-The link makes the ignore honest and lets it go once the fixed stubs ship: the version bump that brings them reports the ignore as unused, so it is removed. Never patch or shadow the stub with a local copy, which hides the defect from upstream and drifts from every later stub release. An ignore for a stub defect with no linked upstream issue fails review.
-
-**Hardware handles:** annotate a handle (a pin, bus, `pulseio.PulseIn`, `rp2pio.StateMachine`, a driver object) with its stub type, never `object`, so the checker sees what is called on it. Import the type under `if TYPE_CHECKING:`, so the device pays nothing at runtime:
+Annotate a handle (a pin, bus, `pulseio.PulseIn`, `rp2pio.StateMachine`, a driver object) with its stub type, never `object`, so the checker sees what is called on it. Import the type under `if TYPE_CHECKING:`, so the device pays nothing at runtime:
 
 ```python
 TYPE_CHECKING = False
@@ -194,6 +176,26 @@ class PulseReader:
 ```
 
 Quote the annotation when the module has no `from __future__ import annotations`. A port that only passes a handle through, without using it, types it with a checker-only `Any` alias declared under `if TYPE_CHECKING:`, which each adapter narrows to the real type.
+
+Prefer explicit, simple data structures (`list`, `dict`, plain classes with `__slots__`) over convenience wrappers.
+
+## Type Hint Exceptions
+
+Embedded targets often hit the concrete constraints behind the exceptions in `code-quality`'s Type Coverage section, for example:
+
+- Board/runtime-provided objects that have incomplete or incorrect stubs
+- CircuitPython-specific APIs where stub types conflict with known runtime behavior
+- Dynamic callback/plugin-style call sites where strict callable signatures are not representable without harming portability
+
+**Stub defects:** when a library's stubs (such as `circuitpython-stubs`) are wrong about a call the firmware accepts, or incomplete, lacking a pin, board attribute or other name the firmware provides, file an issue upstream first, giving the binding's source file and line, the wrong or missing signature or name with its correction, and evidence that the firmware accepts the call or provides the name. Then suppress the error at the call site with a scoped ignore (`# type: ignore[code]`, or `# pyright: ignore[rule]`) and a reason comment that links that issue:
+
+```python
+# Stub defect: the stubs mark WaveFile's buffer required, but the firmware
+# treats it as optional. https://github.com/adafruit/circuitpython/issues/<n>
+wave = audiocore.WaveFile(f)  # type: ignore[call-arg]
+```
+
+The link makes the ignore honest and lets it go once the fixed stubs ship: the version bump that brings them reports the ignore as unused, so it is removed. Never patch or shadow the stub with a local copy, which hides the defect from upstream and drifts from every later stub release. An ignore for a stub defect with no linked upstream issue fails review.
 
 ## Class-Level Constants
 
