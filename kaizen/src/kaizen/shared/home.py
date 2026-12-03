@@ -11,7 +11,7 @@ A home declares itself with ``kaizen.toml`` at its root::
 Its project registry is always the ``projects`` folder beside it. The home sets ``KAIZEN_HOME``
 to its root in its ``.claude/settings.json`` ``env``, so ``kaizen`` run from a registered
 project's root outside the home's tree still finds it. This module is the only
-place that knows the marker's name, its format and ``KAIZEN_HOME``.
+place that knows the marker's name and its format, and the only reader of ``KAIZEN_HOME``.
 """
 
 import json
@@ -22,11 +22,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kaizen.shared.common import RefusalError, Say
-from kaizen.shared.registry import GITHUB_REPO
+from kaizen.shared.registry import ENV_VAR, GITHUB_REPO
 from kaizen.shared.version import Version
 
 MARKER = "kaizen.toml"
-ENV_VAR = "KAIZEN_HOME"
 REGISTRY = "projects"
 """The registry folder, relative to the home root."""
 SETTINGS = ".claude/settings.json"
@@ -56,11 +55,11 @@ class Home:
     leak_own: tuple[str, ...]
     """Literal strings the leak check keeps out of this home's public projects."""
     leak_allow_paths: tuple[str, ...] = ()
-    """Local paths (``~/…`` or absolute) outside the home's registry that the leak check lets its
-    projects mention, such as a tool's settings folder."""
+    """Local paths (``~/…`` or absolute) outside a project that the leak check lets it mention,
+    such as a tool's settings folder."""
     leak_allow_repos: tuple[str, ...] = ()
-    """``owner/repo`` names outside the home's registry that the leak check lets its projects
-    mention."""
+    """``owner/repo`` names of the home's owners, other than its public projects, that the leak
+    check lets its projects mention."""
     synced_version: Version | None = None
     """The release that last synced the home's synced files; ``None`` when the marker
     records none."""
@@ -150,10 +149,10 @@ def fresh_marker(github: str, path: str, synced_version: Version) -> str:
 # Text the leak check keeps out of this home's public projects: the home's own GitHub repo and
 # its local path. The path may be widened to a parent folder that holds only this home's work.
 own = [{json.dumps(github)}, {json.dumps(path)}]
-# Text the leak check lets this home's projects mention although no registry page covers it:
-# local paths outside the home, written from ~ or /, such as a tool's settings folder, and
-# owner/repo names of archived repos. Default empty; add an entry here when the leak check finds
-# one.
+# Text the leak check lets this home's public projects mention: local paths outside the
+# project, written from ~ or /, such as a tool's settings folder, and owner/repo names of the
+# home's owners that are not registered public projects, such as archived repos. Default empty;
+# add an entry here when the leak check finds one that is safe to publish.
 allow = []
 """
 

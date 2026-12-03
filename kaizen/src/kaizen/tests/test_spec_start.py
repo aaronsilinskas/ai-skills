@@ -107,13 +107,19 @@ def test_the_leak_check_searches_the_commit_being_pushed(tmp_path):
     assert grep[-1] == "origin/main"
 
 
-def test_start_refuses_a_private_project_whose_default_branch_points_outside_the_home(tmp_path):
+def test_start_skips_the_leak_check_for_a_private_project_and_says_so(tmp_path):
     shell = _shell(tmp_path, leaks="origin/main:docs/setup.md:3:see owner/secret\n")
+    lines: list[str] = []
 
-    with pytest.raises(RefusalError, match=r"docs/setup\.md:3: unregistered repo owner/secret"):
-        _start(tmp_path, shell, public=False)
+    projects = proto_projects(tmp_path, public=False)
+    start(25, shell, home=home_for(projects), say=lines.append)
 
-    assert not shell.ran("push")
+    assert not shell.ran("grep")
+    assert (
+        "leak check skipped in origin/main: the project is private, so it has nothing to check"
+        in lines
+    )
+    assert shell.ran("push")
 
 
 def test_start_prints_one_line_per_completed_step(tmp_path):
@@ -151,7 +157,7 @@ def test_a_dry_run_issues_only_queries_and_prints_the_plan(tmp_path):
 def test_start_refuses_to_run_outside_a_registered_projects_main_checkout(tmp_path):
     shell = _shell(tmp_path, toplevel="/somewhere/else\n")
 
-    with pytest.raises(RefusalError, match=r"/somewhere/else is not a registered project"):
+    with pytest.raises(RefusalError, match=r"/somewhere/else is not the main checkout"):
         _start(tmp_path, shell)
 
     assert not shell.ran("issue", "view")

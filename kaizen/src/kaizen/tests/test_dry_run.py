@@ -20,9 +20,12 @@ from kaizen.tests.ticket_shell import (
     SPEC_START,
     Reply,
     Shell,
+    body_file,
     cli_home,
     failed,
     issue_json,
+    spec_file,
+    ticket_manifest,
 )
 
 _GIT_QUERIES = {
@@ -96,26 +99,6 @@ class DryRun:
     outside_a_home: bool = False
 
 
-def _body(tmp_path: Path) -> str:
-    body = tmp_path / "body.md"
-    body.write_text("Body.\n")
-    return str(body)
-
-
-def _spec(tmp_path: Path) -> str:
-    spec = tmp_path / "spec.md"
-    spec.write_text("# One CLI for relay\n\nBody.\n")
-    return str(spec)
-
-
-def _manifest(tmp_path: Path) -> str:
-    (tmp_path / "a.md").write_text("Body.\n")
-    manifest = tmp_path / "tickets.json"
-    tickets = [{"key": "a", "title": "Add kaizen", "body_file": "a.md"}]
-    manifest.write_text(json.dumps({"parent": 300, "tickets": tickets}))
-    return str(manifest)
-
-
 DRY_RUNS = {
     "home init": DryRun(
         lambda t: [],
@@ -133,7 +116,7 @@ DRY_RUNS = {
         {("gh", "api"): _issue_api},
     ),
     "issue publish": DryRun(
-        lambda t: ["--title", "T", "--body-file", _body(t)], "would create in acme/relay: T"
+        lambda t: ["--title", "T", "--body-file", body_file(t)], "would create in acme/relay: T"
     ),
     "project add": DryRun(
         lambda t: ["tool", "/fixture/tool", "--check", "none"],
@@ -149,7 +132,7 @@ DRY_RUNS = {
         lambda t: ["relay"], "12 to create, 0 already present", {("label", "list"): "[]"}
     ),
     "spec publish": DryRun(
-        lambda t: [_spec(t)],
+        lambda t: [spec_file(t)],
         "domain docs for the PR: GLOSSARY.md",
         {("--abbrev-ref", "HEAD"): "main\n", ("status", "--porcelain"): " M GLOSSARY.md\n"},
     ),
@@ -162,7 +145,7 @@ DRY_RUNS = {
         {("--abbrev-ref", "HEAD"): "spec-25-fix-5-x\n"},
     ),
     "spec ship": DryRun(
-        lambda t: ["25", "--title", "T", "--body-file", _body(t)],
+        lambda t: ["25", "--title", "T", "--body-file", body_file(t)],
         "would open a ready PR from spec-25 into main: T",
         {("ls-remote", "--heads"): "abc123\trefs/heads/spec-25\n"},
     ),
@@ -171,10 +154,10 @@ DRY_RUNS = {
         "would fast-forward main from 1111111 to 2222222",
         {("pr", "list"): _MERGED, **MAIN_CHECKOUT_BEHIND},
     ),
-    "ticket publish": DryRun(lambda t: [_manifest(t)], "- a: Add kaizen (blocked by none)"),
+    "ticket publish": DryRun(lambda t: [ticket_manifest(t)], "- a: Add kaizen (blocked by none)"),
     "ticket start": DryRun(lambda t: ["relay", "5", "--slug", "x"], "would add worktree"),
     "ticket ship": DryRun(
-        lambda t: [WORKTREE, "--title", "T", "--body-file", _body(t)],
+        lambda t: [WORKTREE, "--title", "T", "--body-file", body_file(t)],
         "would open a PR into main: T",
         _ON_TICKET,
     ),

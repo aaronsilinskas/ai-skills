@@ -20,10 +20,13 @@ from kaizen.tests.ticket_shell import (
     RELAY,
     SITE,
     SPEC_START,
+    TILDE,
     Shell,
     cli_home,
     failed,
     issue_json,
+    spec_file,
+    ticket_manifest,
 )
 
 
@@ -50,35 +53,21 @@ def _shell() -> Shell:
     )
 
 
-def _spec(tmp_path: Path) -> str:
-    spec = tmp_path / "spec.md"
-    spec.write_text("# One CLI for relay\n\nBody.\n")
-    return str(spec)
-
-
-def _manifest(tmp_path: Path) -> str:
-    (tmp_path / "a.md").write_text("Body.\n")
-    manifest = tmp_path / "tickets.json"
-    tickets = [{"key": "a", "title": "Add kaizen", "body_file": "a.md"}]
-    manifest.write_text(json.dumps({"parent": 300, "tickets": tickets}))
-    return str(manifest)
-
-
 @pytest.mark.parametrize(
     ("argv", "code", "output"),
     [
-        (lambda t: ["spec", "publish", _spec(t), "--dry-run"], 0, "spec: One CLI for relay"),
+        (lambda t: ["spec", "publish", spec_file(t), "--dry-run"], 0, "spec: One CLI for relay"),
         (
             lambda t: ["spec", "integrate", str(t), "--dry-run"],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
         (
             lambda t: ["spec", "ship", "25", "--title", "T", "--body-file", str(t / "none")],
             1,
             "could not read the body file",
         ),
-        (lambda t: ["ticket", "publish", _manifest(t), "--dry-run"], 0, "parent #300"),
+        (lambda t: ["ticket", "publish", ticket_manifest(t), "--dry-run"], 0, "parent #300"),
         (
             lambda t: ["ticket", "start", "relay", "5", "--slug", "kaizen-dispatch", "--dry-run"],
             0,
@@ -97,12 +86,12 @@ def _manifest(tmp_path: Path) -> str:
         (
             lambda t: ["ticket", "finish", str(t)],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
         (
             lambda t: ["ticket", "abandon", str(t), "--dry-run"],
             1,
-            "is not a registered project's ticket worktree",
+            "is not a ticket worktree of one of this home's projects",
         ),
     ],
     ids=[
@@ -140,12 +129,12 @@ def _missing(tmp_path: Path) -> str:
     ("spec", "answers", "reason"),
     [
         (
-            _spec,
+            spec_file,
             {("rev-parse",): failed("git rev-parse", "fatal: not a git repository")},
             "not a git repository",
         ),
-        (_spec, {("rev-parse",): "feature\n"}, "not main"),
-        (_spec, {("rev-parse",): "main\n", ("diff", "--cached"): "a.py\n"}, "unstage"),
+        (spec_file, {("rev-parse",): "feature\n"}, "not main"),
+        (spec_file, {("rev-parse",): "main\n", ("diff", "--cached"): "a.py\n"}, "unstage"),
         (_untitled_spec, {}, "the spec has no title"),
         (_missing, {}, "could not read the spec"),
     ],
@@ -177,8 +166,8 @@ def _bad_manifest(tmp_path: Path) -> str:
     [
         (_bad_manifest, "", "needs an integer 'parent'"),
         (_missing, "", "could not read the manifest"),
-        (_manifest, "CLOSED", "is closed, not merged"),
-        (_manifest, failed("gh pr list", "HTTP 502"), "HTTP 502"),
+        (ticket_manifest, "CLOSED", "is closed, not merged"),
+        (ticket_manifest, failed("gh pr list", "HTTP 502"), "HTTP 502"),
     ],
     ids=["malformed manifest", "missing manifest", "closed domain-docs PR", "failed PR lookup"],
 )
@@ -273,7 +262,9 @@ def test_a_spec_start_failing_mid_run_shows_the_steps_already_done(kaizen, capsy
     assert kaizen(["spec", "start", "25"], run=shell) == 1
 
     captured = capsys.readouterr()
-    assert captured.out.splitlines()[-1] == "leak check found nothing in origin/main"
+    assert captured.out.splitlines()[-1] == (
+        "leak check skipped in origin/main: the project is private, so it has nothing to check"
+    )
     assert captured.err.startswith("error: git push failed")
 
 
@@ -333,11 +324,27 @@ def test_kaizen_routes_spec_finish_to_its_command(kaizen, capsys):
 
 
 def test_kaizen_routes_project_leak_check_to_its_command(kaizen, capsys):
-    shell = Shell({("rev-parse", "--show-toplevel"): f"{RELAY}\n"})
+    shell = Shell({("rev-parse", "--show-toplevel"): f"{SITE}\n", ("grep",): failed("grep")})
 
     assert kaizen(["project", "leak-check"], run=shell) == 0
 
-    assert f"leak check found nothing in relay at {RELAY}" in capsys.readouterr().out
+    assert f"leak check found nothing in site at {SITE}" in capsys.readouterr().out
+
+
+def test_kaizen_project_leak_check_on_a_private_project_has_nothing_to_check_and_exits_0(
+    kaizen, capsys
+):
+    shell = Shell(
+        {("rev-parse", "--show-toplevel"): f"{RELAY}\n", ("grep",): f"a.md:1:{TILDE}/x/y\n"}
+    )
+
+    assert kaizen(["project", "leak-check"], run=shell) == 0
+
+    assert capsys.readouterr().out == (
+        f"leak check skipped in relay at {RELAY}: the project is private, so it has nothing to"
+        " check\n"
+    )
+    assert not shell.ran("grep")
 
 
 def test_kaizen_project_leak_check_exits_1_with_refused_and_the_matching_lines(kaizen, capsys):
@@ -358,7 +365,7 @@ def test_kaizen_project_labels_exits_1_when_a_label_creation_fails(kaizen):
 
 
 def test_kaizen_project_leak_check_staged_searches_the_index(kaizen):
-    shell = Shell({("rev-parse", "--show-toplevel"): f"{RELAY}\n", ("grep",): failed("grep")})
+    shell = Shell({("rev-parse", "--show-toplevel"): f"{SITE}\n", ("grep",): failed("grep")})
 
     assert kaizen(["project", "leak-check", "--staged"], run=shell) == 0
 
@@ -433,7 +440,7 @@ def test_piped_kaizen_output_ends_with_the_error_after_every_progress_line(tmp_p
 
     assert result.returncode == 1
     assert result.stdout.splitlines()[-4:] == [
-        "leak check found nothing in origin/main",
+        "leak check skipped in origin/main: the project is private, so it has nothing to check",
         "error: git push failed:",
         "remote: rejected",
         "kaizen: exit 1 (failed: the steps printed above are done; finish the rest by hand)",
@@ -487,7 +494,9 @@ def test_kaizen_home_finds_the_home_from_a_project_root_outside_its_tree(tmp_pat
     code = main(["project", "leak-check"], run=shell, cwd=project, env={"KAIZEN_HOME": str(home)})
 
     assert code == 0
-    assert f"leak check found nothing in relay at {RELAY}" in capsys.readouterr().out
+    assert f"leak check skipped in relay at {RELAY}: the project is private" in (
+        capsys.readouterr().out
+    )
 
 
 def test_kaizen_home_and_the_nearest_marker_disagreeing_is_refused(tmp_path, capsys):

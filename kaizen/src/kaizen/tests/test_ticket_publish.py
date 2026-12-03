@@ -12,7 +12,7 @@ import pytest
 
 from kaizen.shared.cli import main
 from kaizen.shared.common import RefusalError
-from kaizen.tests.ticket_shell import RELAY, SITE, TILDE, Shell, quiet
+from kaizen.tests.ticket_shell import RELAY, SITE, TILDE, Shell, quiet, ticket_manifest
 from kaizen.ticket.publish import (
     DomainDocsError,
     ManifestError,
@@ -21,16 +21,6 @@ from kaizen.ticket.publish import (
     read_back,
     wait_for_domain_docs,
 )
-
-
-def _manifest(tmp_path: Path, tickets: list[dict], parent: int = 100) -> Path:
-    for ticket in tickets:
-        (tmp_path / ticket.get("body_file", "missing.md")).write_text("body")
-    path = tmp_path / "tickets.json"
-    path.write_text(
-        json.dumps({"parent": parent, "labels": ["ready-for-agent"], "tickets": tickets})
-    )
-    return path
 
 
 class _Gh:
@@ -67,7 +57,7 @@ class _Gh:
 
 
 def test_each_ticket_is_created_under_the_parent_with_its_own_title_in_manifest_order(tmp_path):
-    path = _manifest(
+    path = ticket_manifest(
         tmp_path,
         [
             {"key": "a", "title": "First", "body_file": "a.md"},
@@ -76,25 +66,25 @@ def test_each_ticket_is_created_under_the_parent_with_its_own_title_in_manifest_
     )
     gh = _Gh()
 
-    numbers = publish("o/r", *load_manifest(path), gh)
+    numbers = publish("o/r", *load_manifest(Path(path)), gh)
 
     creates = [c for c in gh.calls if c[1:3] == ["issue", "create"]]
     assert [c[c.index("--title") + 1] for c in creates] == ["First", "Second"]
-    assert [c[c.index("--parent") + 1] for c in creates] == ["100", "100"]
+    assert [c[c.index("--parent") + 1] for c in creates] == ["300", "300"]
     assert numbers == {"a": 200, "b": 201}
 
 
 def test_the_parent_is_set_by_the_create_itself_not_by_a_later_sub_issue_write(tmp_path):
-    path = _manifest(tmp_path, [{"key": "a", "title": "First", "body_file": "a.md"}])
+    path = ticket_manifest(tmp_path, [{"key": "a", "title": "First", "body_file": "a.md"}])
     gh = _Gh()
 
-    publish("o/r", *load_manifest(path), gh)
+    publish("o/r", *load_manifest(Path(path)), gh)
 
     assert gh.writes() == []
 
 
 def test_each_issue_and_edge_prints_one_line_as_it_is_made(tmp_path):
-    path = _manifest(
+    path = ticket_manifest(
         tmp_path,
         [
             {"key": "a", "title": "First", "body_file": "a.md"},
@@ -103,11 +93,11 @@ def test_each_issue_and_edge_prints_one_line_as_it_is_made(tmp_path):
     )
     said: list[str] = []
 
-    publish("o/r", *load_manifest(path), _Gh(), say=said.append)
+    publish("o/r", *load_manifest(Path(path)), _Gh(), say=said.append)
 
     assert said == [
-        "created #200 First, a sub-issue of #100",
-        "created #201 Second, a sub-issue of #100",
+        "created #200 First, a sub-issue of #300",
+        "created #201 Second, a sub-issue of #300",
         "#201 is blocked by #200",
         "#201 is blocked by #42",
     ]
@@ -128,7 +118,7 @@ def test_the_read_back_table_marks_an_issue_with_no_blockers_with_a_plain_dash()
 
 
 def test_blockers_resolve_keys_to_created_numbers_and_pass_existing_numbers_through(tmp_path):
-    path = _manifest(
+    path = ticket_manifest(
         tmp_path,
         [
             {"key": "a", "title": "First", "body_file": "a.md"},
@@ -137,7 +127,7 @@ def test_blockers_resolve_keys_to_created_numbers_and_pass_existing_numbers_thro
     )
     gh = _Gh()
 
-    publish("o/r", *load_manifest(path), gh)
+    publish("o/r", *load_manifest(Path(path)), gh)
 
     assert gh.writes()[-2:] == [
         ["repos/o/r/issues/201/dependencies/blocked_by", "-F", "issue_id=1200"],
@@ -148,7 +138,7 @@ def test_blockers_resolve_keys_to_created_numbers_and_pass_existing_numbers_thro
 def test_a_rejected_edge_stops_the_publish_and_prints_how_to_finish_it_without_rerunning(
     tmp_path,
 ):
-    path = _manifest(
+    path = ticket_manifest(
         tmp_path,
         [
             {"key": "a", "title": "First", "body_file": "a.md"},
@@ -159,33 +149,33 @@ def test_a_rejected_edge_stops_the_publish_and_prints_how_to_finish_it_without_r
     said: list[str] = []
 
     with pytest.raises(subprocess.CalledProcessError):
-        publish("o/r", *load_manifest(path), _Gh(reject="issue_id=1200"), say=said.append)
+        publish("o/r", *load_manifest(Path(path)), _Gh(reject="issue_id=1200"), say=said.append)
 
-    recovery = "\n".join(said[said.index("created #201 Second, a sub-issue of #100") + 1 :])
+    recovery = "\n".join(said[said.index("created #201 Second, a sub-issue of #300") + 1 :])
     assert "created so far: #200, #201" in recovery
     assert "do not rerun `kaizen ticket publish`" in recovery
     assert "kaizen issue link 201 --blocked-by 200 --blocked-by 42" in recovery
     assert "not created: c Third (blocked by 201)" in recovery
-    assert "`gh issue create --parent 100`" in recovery
-    assert "--parent 100 --blocked-by" not in recovery
+    assert "`gh issue create --parent 300`" in recovery
+    assert "--parent 300 --blocked-by" not in recovery
 
 
-@pytest.mark.parametrize("missing", [100, 42], ids=["parent", "existing blocker"])
+@pytest.mark.parametrize("missing", [300, 42], ids=["parent", "existing blocker"])
 def test_a_missing_parent_or_existing_blocker_refuses_before_anything_is_created(tmp_path, missing):
-    path = _manifest(
+    path = ticket_manifest(
         tmp_path, [{"key": "a", "title": "First", "body_file": "a.md", "blocked_by": [42]}]
     )
     gh = _Gh(missing=(missing,))
 
     with pytest.raises(RefusalError, match=f"o/r#{missing} does not exist") as refusal:
-        publish("o/r", *load_manifest(path), gh)
+        publish("o/r", *load_manifest(Path(path)), gh)
 
     assert "fix: check the reference" in str(refusal.value)
     assert not [c for c in gh.calls if c[1:3] == ["issue", "create"]]
 
 
 def test_a_blocker_that_is_not_an_earlier_ticket_is_rejected_before_anything_is_created(tmp_path):
-    path = _manifest(
+    path = ticket_manifest(
         tmp_path,
         [
             {"key": "b", "title": "Second", "body_file": "b.md", "blocked_by": ["a"]},
@@ -194,18 +184,18 @@ def test_a_blocker_that_is_not_an_earlier_ticket_is_rejected_before_anything_is_
     )
 
     with pytest.raises(ManifestError, match="'a'"):
-        load_manifest(path)
+        load_manifest(Path(path))
 
 
 def test_a_blank_title_is_rejected(tmp_path):
-    path = _manifest(tmp_path, [{"key": "a", "title": " ", "body_file": "a.md"}])
+    path = ticket_manifest(tmp_path, [{"key": "a", "title": " ", "body_file": "a.md"}])
 
     with pytest.raises(ManifestError):
-        load_manifest(path)
+        load_manifest(Path(path))
 
 
 def test_a_duplicate_key_is_rejected(tmp_path):
-    path = _manifest(
+    path = ticket_manifest(
         tmp_path,
         [
             {"key": "a", "title": "First", "body_file": "a.md"},
@@ -214,7 +204,7 @@ def test_a_duplicate_key_is_rejected(tmp_path):
     )
 
     with pytest.raises(ManifestError):
-        load_manifest(path)
+        load_manifest(Path(path))
 
 
 class _PrStates:
@@ -337,17 +327,17 @@ def _publishing_shell(toplevel: Path) -> Shell:
 
 
 @pytest.mark.parametrize("dry_run", [True, False], ids=["dry run", "real run"])
-def test_a_ticket_body_pointing_outside_the_home_is_refused_before_any_gh_call(
+def test_a_ticket_body_pointing_outside_the_project_is_refused_before_any_gh_call(
     kaizen, tmp_path, capsys, dry_run
 ):
     manifest = _bodies(tmp_path, "Fine.\n", f"Why.\nsee {TILDE}/dev/elsewhere/notes\n")
-    shell = _publishing_shell(RELAY)
+    shell = _publishing_shell(SITE)
 
     argv = ["ticket", "publish", manifest] + (["--dry-run"] if dry_run else [])
     assert kaizen(argv, run=shell) == 1
 
     err = capsys.readouterr().err
-    assert err.startswith("refused: leak check: text for GitHub points outside this home")
+    assert err.startswith("refused: leak check: text for GitHub points outside this project")
     assert "ticket t1 body line 2: outside path " in err
     assert not shell.ran("gh")
 
@@ -364,13 +354,11 @@ def test_a_public_projects_ticket_body_with_an_own_reference_is_refused(kaizen, 
     assert not shell.ran("gh")
 
 
-def test_a_private_projects_ticket_body_with_an_own_reference_is_published(kaizen, tmp_path):
+def test_a_private_projects_ticket_body_the_leak_check_would_refuse_is_published(kaizen, tmp_path):
     shell = _publishing_shell(RELAY)
+    body = f"part of /fixture/home/docs, see {TILDE}/dev/elsewhere and acme/secret\n"
 
-    assert (
-        kaizen(["ticket", "publish", _bodies(tmp_path, "part of /fixture/home/docs\n")], run=shell)
-        == 0
-    )
+    assert kaizen(["ticket", "publish", _bodies(tmp_path, body)], run=shell) == 0
 
     assert len(shell.ran("issue", "create")) == 1
 

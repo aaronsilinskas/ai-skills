@@ -31,7 +31,7 @@ def publish(
     body = read_body(body_file, "issue body")
     project, _ = resolve_checkout(run, None, home.registry)
     texts = {"issue title": title, "issue body": body}
-    leak_check_text(texts, home, public=project.public)
+    leak_check_text(texts, home, project=project)
     labels = list(dict.fromkeys(labels))
     if labels:
         _check_labels(project.github, labels, run)

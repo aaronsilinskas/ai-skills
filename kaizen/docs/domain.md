@@ -38,15 +38,18 @@ Paths below are relative to `kaizen/src/kaizen/`.
   The dispatcher matches on the record's type, so no command's own flags reach it.
 - `shared/common.py`: what every command shares: the `Runner` seam tests replace, `RefusalError` (raised before anything mutating runs) and `StepFailedError` (a step failed after earlier steps changed things).
 - `shared/home.py`: home discovery (`find_home`, returning a `Home`) and the files that make a new home.
-  It defines the home marker's name and the environment variable that names a home, and is the one place kaizen reads TOML.
+  It defines the home marker's name, reads the environment variable that names a home, and is the one place kaizen reads TOML.
   It also reads and writes the home's Claude Code settings, keeping every other key and entry, as `home sync`'s managed settings and `project add`'s directory entry both need.
 - `shared/registry.py`: the **project registry**: `Project`, read from one page per project in the home's `projects/` folder, and the resolvers that say which registered project a path or remote belongs to.
   It also holds the starter README and page a new home gets, beside the parser so they change together.
+  It defines `ENV_VAR`, the name `KAIZEN_HOME`, because `unregistered_checkout_refusal`, which every resolver raises for a checkout the home doesn't register, tells the user to set it to the checkout's own home without naming that home (ADR 0002).
   `KEYS` is the one table of the keys a page may set, read by the README's **Keys** section, `project add`'s prompts and its `--help`.
 - `shared/ticket_worktree.py`: the **ticket worktree**: `TicketWorktree`, worked out from a worktree's path and branch, and the git operations a command runs on it.
 - `shared/branch.py`: the branch names (an **integration branch**, its tickets' branches, a lone ticket's branch, a **docs change**'s branch, and the `spec-<N>-domain-docs` branch of a **domain-docs PR**) and the merge subject that **integrates** a ticket.
   It also fast-forwards the **main checkout** after a finish and fetches one branch from `origin` into a checkout.
 - `shared/leak.py`: the **leak check**, for every command that pushes, opens a PR or publishes an issue (ADR 0002).
+  It runs for public projects only (ADR 0006): callers pass the project, and only this module decides to skip a private one, so every entry point, the commit hook included, skips it alike.
+  `home init` runs no leak check, since a new home's page starts private.
   `leak_check` searches a checkout's tracked files, a commit's tree or the index; `leak_check_text` searches text about to be sent to GitHub.
   `LeakFoundError` is its refusal.
 - `shared/version.py`: the **synced version** check, and the PyPI lookup `home sync` makes.

@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # end-report.sh: reads what setup-kaizen's end report lists from git. Run it
-# from anywhere in the home's repo, after the leak check:
+# from anywhere in the home's repo, after the writes:
 #
 #   sh "${CLAUDE_SKILL_DIR}/scripts/end-report.sh"
 #
@@ -12,21 +12,18 @@
 # It prints typed lines, each kind in this order, and nothing for a kind with
 # no entry:
 #
-#   pending: <file> (intent-to-add)   a file marked intent-to-add (git add -N)
+#   pending: <file> (intent-to-add)   a file marked intent-to-add (git add -N),
+#                                     such as by an earlier version of this skill
 #   pending: <file> (modified)        a tracked setup file, modified and uncommitted
 #   pending: <file> (untracked)       an untracked setup file, such as one an
 #                                     earlier run or /setup-home wrote
 #   switch: keep, on <branch>         the commit needs a new branch: HEAD is on
 #                                     the default branch, or detached
 #   switch: leave out, on <branch>    HEAD is on another branch already
-#   not searched: <file>              each untracked file the leak check skips,
-#                                     file by file, the skill installs aside
 #   skill install: <path>             an untracked .agents/, .claude/skills/ or
 #                                     skills-lock.json
 #
-# An untracked setup file, one intent-to-add.sh left unmarked, prints both as
-# pending and as not searched. The
-# switch line prints only when a pending line does. The default branch comes
+# The switch line prints only when a pending line does. The default branch comes
 # from gh, or from origin's HEAD when gh can't say; with neither, the line
 # reads `switch: keep, default branch unknown`.
 
@@ -65,7 +62,5 @@ if [ -n "$added$modified$untracked" ]; then
   fi
 fi
 
-git ls-files --others --exclude-standard -- . ':!.agents' ':!.claude/skills' ':!skills-lock.json' |
-  sed 's/^/not searched: /'
 git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json |
   sed 's/^/skill install: /'

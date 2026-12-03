@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from kaizen.shared.cli import main
-from kaizen.tests.ticket_shell import RELAY, Reply, Shell, failed
+from kaizen.tests.ticket_shell import RELAY, SITE, Reply, Shell, failed
 
 EM_DASH = "\u2014"
 EN_DASH = "\u2013"
@@ -280,7 +280,7 @@ def test_the_branches_named_replace_the_default_branch(kaizen):
 def test_the_leak_check_hook_runs_the_staged_leak_check(kaizen):
     shell = Shell(
         {
-            ("rev-parse", "--show-toplevel"): f"{RELAY}\n",
+            ("rev-parse", "--show-toplevel"): f"{SITE}\n",
             ("grep", "--cached"): "docs/a.md:3:see owner/secret\n",
         }
     )
@@ -289,6 +289,19 @@ def test_the_leak_check_hook_runs_the_staged_leak_check(kaizen):
 
     (grep,) = shell.ran("grep")
     assert "--cached" in grep
+
+
+def test_the_leak_check_hook_does_nothing_in_a_private_project(kaizen):
+    shell = Shell(
+        {
+            ("rev-parse", "--show-toplevel"): f"{RELAY}\n",
+            ("grep", "--cached"): "docs/a.md:3:see owner/secret\n",
+        }
+    )
+
+    assert kaizen(["hook", "leak-check", "docs/a.md"], shell) == 0
+
+    assert not shell.ran("grep")
 
 
 def test_the_leak_check_hook_passes_a_clean_index(kaizen):

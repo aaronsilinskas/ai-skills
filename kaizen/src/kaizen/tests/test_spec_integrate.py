@@ -87,7 +87,7 @@ def test_integrate_refuses_a_path_that_is_no_ticket_worktree(tmp_path):
     projects = _setup(tmp_path)
     shell = _shell()
 
-    with pytest.raises(RefusalError, match="not a registered project's ticket worktree"):
+    with pytest.raises(RefusalError, match="not a ticket worktree of one of this home's projects"):
         integrate(tmp_path, shell, home=home_for(projects), say=quiet)
 
     _assert_nothing_changed(shell)
@@ -104,15 +104,16 @@ def test_a_leak_on_a_public_project_is_refused_with_nothing_pushed_and_no_scratc
     assert len(shell.ran("worktree", "remove", "--force")) == 1
 
 
-def test_a_private_project_pointing_outside_the_home_is_refused_with_nothing_pushed(tmp_path):
+def test_a_private_project_skips_the_leak_check_says_so_and_pushes(tmp_path):
     projects = _setup(tmp_path)
     shell = _shell(grep="README.md:3:see owner/secret\n")
+    lines: list[str] = []
 
-    with pytest.raises(RefusalError, match=r"README\.md:3: unregistered repo owner/secret"):
-        integrate(_worktree(tmp_path), shell, home=home_for(projects), say=quiet)
+    integrate(_worktree(tmp_path), shell, home=home_for(projects), say=lines.append)
 
-    assert not shell.ran("push")
-    assert len(shell.ran("worktree", "remove", "--force")) == 1
+    assert not shell.ran("grep")
+    assert "leak check skipped: the project is private, so it has nothing to check" in lines
+    assert shell.ran("push")
 
 
 def test_a_project_that_declares_no_check_skips_it_and_says_so(tmp_path):
@@ -181,7 +182,7 @@ def test_a_mid_run_error_follows_the_steps_already_done(kaizen, capsys):
     out = captured.out.splitlines()
     assert out[-4].startswith(f"merged {BRANCH} into origin/spec-25")
     assert out[-3] == "check passed: bash scripts/check.sh"
-    assert out[-2] == "leak check found nothing"
+    assert out[-2] == "leak check skipped: the project is private, so it has nothing to check"
     assert out[-1].startswith("removed scratch worktree ")
     assert captured.err.startswith("error: git push failed")
     assert not shell.ran("branch", "-D")

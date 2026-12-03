@@ -296,12 +296,12 @@ def add_parser(subparsers: Subparsers) -> None:
 
 
 def check_text(tickets: list[Ticket], project: Project, home: Home) -> None:
-    """Refuses when any ticket's title or body points outside *home*, judged for *project*."""
+    """Refuses when any ticket's title or body points outside *project*."""
     texts: dict[str, str] = {}
     for ticket in tickets:
         texts[f"ticket {ticket.key} title"] = ticket.title
         texts[f"ticket {ticket.key} body"] = _read_body(ticket)
-    leak_check_text(texts, home, public=project.public)
+    leak_check_text(texts, home, project=project)
 
 
 def _command(args: argparse.Namespace, run: Runner, home: Home) -> None:

@@ -19,4 +19,5 @@ Some legitimate text names a path or repo that can't be registered, such as a to
 The fix for a finding is therefore to register it, allow it in the home marker, or remove it.
 Third-party owners are never flagged.
 
-_Narrowed on 2026-12-03 by [ADR 0006](0006-leak-check-guards-public-text-only.md): the leak check now runs only for public projects, and refuses a registered private repo in public text too._
+_Narrowed on 2026-12-03 by [ADR 0006](0006-leak-check-guards-public-text-only.md): the leak check now runs only for public projects, and refuses a registered private repo and a registered project's path in public text too._
+_Registering no longer fixes a finding, so its fix is to remove it, write a path as a placeholder, or allow it in the home marker._

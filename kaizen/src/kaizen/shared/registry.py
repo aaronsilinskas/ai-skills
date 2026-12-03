@@ -47,6 +47,9 @@ WORKTREES = ".claude/worktrees"
 
 GITHUB_REPO = re.compile(r"[\w.-]+/[\w.-]+")
 """A GitHub repo named as ``owner/repo``."""
+ENV_VAR = "KAIZEN_HOME"
+"""The environment variable that names a home's root (see ``kaizen.shared.home``), defined here
+so a refusal of an unregistered checkout can say how to run kaizen under its own home."""
 # A GitHub remote URL in SSH (``git@github.com:o/r``, ``ssh://git@github.com/o/r``) or HTTPS
 # form, with or without ``.git``.
 _GITHUB_REMOTE = re.compile(
@@ -125,8 +128,9 @@ def resolve_current(run: Runner, projects_dir: Path) -> Project:
     projects = all_projects(projects_dir)
     if project := _main_checkout_owner(root, projects):
         return project
-    raise RefusalError(
-        f"{root} is not a registered project's main checkout",
+    raise unregistered_checkout_refusal(
+        root,
+        "the main checkout",
         "run from the root of one of: " + ", ".join(str(p.path) for p in projects),
     )
 
@@ -142,9 +146,21 @@ def resolve_checkout(run: Runner, path: Path | None, projects_dir: Path) -> tupl
         return project, root
     places = ", ".join(f"{p.path} (or a worktree under {p.worktree_root})" for p in projects)
     action = "run from" if path is None else "run from, or pass,"
-    raise RefusalError(
-        f"{root} is not a registered project's main checkout or a worktree under its worktree root",
+    raise unregistered_checkout_refusal(
+        root,
+        "the main checkout, or a worktree under the worktree root,",
         f"{action} the root of one of: {places}",
+    )
+
+
+def unregistered_checkout_refusal(checkout: Path, what: str, fix: str) -> RefusalError:
+    """The refusal of *checkout*, which is not *what* of any project this home registers: *fix*
+    names this home's own places, and the refusal adds how to run kaizen under the checkout's
+    own home without naming that home (ADR 0002)."""
+    return RefusalError(
+        f"{checkout} is not {what} of one of this home's projects",
+        f"if it belongs to another home, run kaizen there, with {ENV_VAR} set to that home's"
+        f" root; otherwise {fix}",
     )
 
 
@@ -402,8 +418,10 @@ KEYS = (
         "required",
         "`true` or `false`, whether the repo is public.",
         "The leak check, which `kaizen ticket ship`, the `kaizen spec` commands, the publish"
-        " commands and `kaizen project leak-check` run, keeps the home's own repo and path"
-        " (`leak.own` in `kaizen.toml`) out of a public project.",
+        " commands, `kaizen project leak-check` and the commit hook run, checks a public project"
+        " only, keeping the home's own repo and path (`leak.own` in `kaizen.toml`), local paths"
+        " outside the project and the private repos of the home's owners out of it; a private"
+        " project is never checked.",
     ),
     Key(
         "check",

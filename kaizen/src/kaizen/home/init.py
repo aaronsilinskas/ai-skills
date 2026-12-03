@@ -12,7 +12,6 @@ from kaizen.shared.common import (
     RefusalError,
     Runner,
     Say,
-    StepFailedError,
     Subparsers,
     run_or_refuse,
 )
@@ -22,7 +21,6 @@ from kaizen.shared.home import (
     REGISTRY,
     SETTINGS,
     SettingsError,
-    find_home,
     fresh_home,
     fresh_marker,
     home_path,
@@ -33,12 +31,10 @@ from kaizen.shared.home import (
     same_root,
     settings_text,
 )
-from kaizen.shared.leak import LeakFoundError, leak_check
 from kaizen.shared.pre_commit import CONFIG, FRESH_CONFIG, runs_every_hook
 from kaizen.shared.registry import (
     WORKTREES,
     github_remote,
-    resolve,
     starter_page,
     starter_readme,
 )
@@ -303,9 +299,9 @@ def init_home(
     say: Say = print,
 ) -> None:
     """Makes the git repo holding *cwd* a home: checks every precondition, writes each step of
-    ``_steps`` in order, reports the leak check's findings as to-dos and prints what is left for
-    the user. With *dry_run*, prints the checks and every file in full instead. The marker
-    records the running version as the synced version."""
+    ``_steps`` in order and prints what is left for the user. With *dry_run*, prints the checks
+    and every file in full instead. The marker records the running version as the synced
+    version."""
     user_home = Path(env.get("HOME") or Path.home()).resolve()
     root = Path(
         run_or_refuse(
@@ -329,13 +325,11 @@ def init_home(
             say(f"checked: {check}")
         for step in steps:
             say(step.preview())
-        say("would run the leak check over the home's committed files and print its findings")
         say("dry run: nothing written")
         return
     for step in steps:
         say(step.apply())
     say(f"{root} is now a home")
-    _report_leaks(new, run, say)
     say("still to do, by you:")
     if hook_to_do := HookConfig(new.root).to_do():
         say(f"  - [ ] {hook_to_do}")
@@ -380,31 +374,6 @@ def _origin_repo(root: Path, run: Runner) -> tuple[str, str]:
     )
 
 
-def _report_leaks(new: NewHome, run: Runner, say: Say) -> None:
-    """Runs the shared leak check once over the new home and prints each finding as a to-do; a
-    finding never fails ``init``, but any other refusal fails it as an error, since the files are
-    written."""
-    heading = "leak check: searched committed files only"
-    try:
-        # No env: the marker just written at the root is the home, whatever KAIZEN_HOME says.
-        home = find_home(new.root, {})
-        public = resolve(new.name, home.registry).public
-        leak_check(new.root, home, run, public=public, user_home=new.user_home)
-    except LeakFoundError as exc:
-        say(f"{heading}; to do, one line per finding with its fix:")
-        for finding in exc.findings:
-            say(f"  - [ ] {finding}")
-        return
-    except RefusalError as exc:
-        # Not a refusal: init's files are written by now, which an error says and a refusal
-        # would deny.
-        raise StepFailedError(
-            "home init: the leak check",
-            f"{exc}\nonce that is fixed, run `kaizen project leak-check` from the home's root",
-        ) from exc
-    say(f"{heading}; it found nothing")
-
-
 def _checklist(root: str, name: str) -> list[str]:
     """What only the user can do once ``init`` is done, for the home at *root* whose page is
     *name*."""
@@ -414,8 +383,6 @@ def _checklist(root: str, name: str) -> list[str]:
         f" it writes the project's page in {REGISTRY}/, lists it in {REGISTRY}/README.md and"
         f" adds its directory to permissions.additionalDirectories in {SETTINGS}",
         f"settle the to-do fields on {REGISTRY}/{name}.md: public, check, code_paths",
-        "run `kaizen project leak-check` again after the first commit, since it searches committed"
-        " files only",
         f"run `pre-commit install` in {root}, so the hooks in {CONFIG} run on every commit",
         "commit the result through a PR",
         "put this line in the home's AGENTS.md: \"kaizen must be on the PATH; if it is not, ask the"
@@ -488,16 +455,14 @@ def add_parser(subparsers: Subparsers) -> None:
             "synced_version set to the running kaizen's version, and a [leak] table whose own "
             "holds the home's owner/repo and path, and whose allow starts empty\n\n"
             "It prints one line per step done. It makes no network call and needs no gh.\n\n"
-            "Then it runs the leak check once over the new home and prints each finding as a "
-            "to-do: its file, line, rule and match, and its fixes (register the project in the "
-            f"registry, allow it in leak.allow in {MARKER}, or remove the text). The check "
-            "searches committed files only, and findings never fail the command.\n\n"
+            "It runs no leak check: the home's page starts private, and the check runs for "
+            "public projects only.\n\n"
             "Last it prints a checklist of what only you can do:\n"
             + "".join(f"  - {item}\n" for item in _checklist("the home's root", "<repo>"))
             + "\n"
             "With --dry-run it runs the same checks, prints them, every file it would write in "
-            f"full, the merged {SETTINGS} and the {GITIGNORE} change, skips the leak check, and "
-            "writes nothing."
+            f"full, the merged {SETTINGS} and the {GITIGNORE} change, and writes "
+            "nothing."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

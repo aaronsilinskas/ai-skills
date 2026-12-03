@@ -170,12 +170,12 @@ def test_a_spec_without_a_leading_title_is_rejected(text):
         split_spec(text)
 
 
-def test_a_spec_body_pointing_outside_the_home_is_refused_before_any_gh_call(tmp_path):
+def test_a_spec_body_pointing_outside_the_project_is_refused_before_any_gh_call(tmp_path):
     spec = _spec(tmp_path, f"# Retire things\n\nWhy.\nsee {TILDE}/dev/elsewhere/notes\n")
     shell = _Shell()
 
     with pytest.raises(RefusalError, match=r"text for GitHub(.|\n)*issue body line 2: "):
-        publish(spec, None, None, shell, quiet, home=_home(tmp_path))
+        publish(spec, None, None, shell, quiet, home=_home(tmp_path, public=True))
 
     assert not shell.ran("gh")
     assert spec.exists()
@@ -191,38 +191,61 @@ def test_a_spec_body_with_an_own_reference_is_refused_for_a_public_project(tmp_p
     assert not shell.ran("gh")
 
 
-def test_a_private_projects_spec_body_with_an_own_reference_is_published(tmp_path):
+def test_a_private_projects_spec_body_the_leak_check_would_refuse_is_published(tmp_path):
     shell = _Shell()
-    spec = _spec(tmp_path, "# Retire things\n\npart of /fixture/home/docs\n")
+    body = f"part of /fixture/home/docs, see {TILDE}/dev/elsewhere and owner/secret\n"
+    spec = _spec(tmp_path, f"# Retire things\n\n{body}")
 
     publish(spec, None, None, shell, quiet, home=_home(tmp_path))
 
-    assert shell.bodies == ["part of /fixture/home/docs\n"]
+    assert shell.bodies == [body]
 
 
-def test_a_changed_domain_doc_pointing_outside_the_home_is_refused_before_any_gh_call(tmp_path):
+def test_a_changed_domain_doc_pointing_outside_the_project_is_refused_before_any_gh_call(tmp_path):
     checkout = tmp_path / "proto"
     (checkout / "docs" / "adr").mkdir(parents=True)
-    (checkout / "docs" / "adr" / "0009-thing.md").write_text(f"# Thing\nsee {TILDE}/elsewhere\n")
+    (checkout / "docs" / "adr" / "0009-thing.md").write_text(
+        f"# Thing\nsee {TILDE}/dev/elsewhere\n"
+    )
     shell = _Shell(status="?? docs/adr/0009-thing.md\n", toplevel=str(checkout))
     spec = _spec(tmp_path)
 
     with pytest.raises(RefusalError, match=r"docs/adr/0009-thing\.md line 2: outside path"):
-        publish(spec, None, None, shell, quiet, home=_home(tmp_path, toplevel=str(checkout)))
+        publish(
+            spec,
+            None,
+            None,
+            shell,
+            quiet,
+            home=_home(tmp_path, public=True, toplevel=str(checkout)),
+        )
 
     assert not shell.ran("gh")
     assert spec.exists()
 
 
 def test_the_domain_doc_commit_is_leak_checked_before_it_is_pushed(tmp_path):
-    shell = _Shell(status=" M GLOSSARY.md\n", grep=f"HEAD:GLOSSARY.md:4:see {TILDE}/elsewhere\n")
+    shell = _Shell(
+        status=" M GLOSSARY.md\n", grep=f"HEAD:GLOSSARY.md:4:see {TILDE}/dev/elsewhere\n"
+    )
 
     with pytest.raises(RefusalError, match=r"committed text(.|\n)*GLOSSARY\.md:4: outside path"):
-        publish(_spec(tmp_path), None, None, shell, quiet, home=_home(tmp_path))
+        publish(_spec(tmp_path), None, None, shell, quiet, home=_home(tmp_path, public=True))
 
     (grep,) = shell.ran("git", "-C", TOPLEVEL, "grep")
     assert grep[-1] == "HEAD"
     assert not shell.ran("git", "push")
+
+
+def test_a_private_projects_domain_doc_commit_is_pushed_without_a_leak_check(tmp_path):
+    shell = _Shell(
+        status=" M GLOSSARY.md\n", grep=f"HEAD:GLOSSARY.md:4:see {TILDE}/dev/elsewhere\n"
+    )
+
+    publish(_spec(tmp_path), None, None, shell, quiet, home=_home(tmp_path))
+
+    assert not shell.ran("git", "-C", TOPLEVEL, "grep")
+    assert shell.ran("git", "push")
 
 
 def _docs_checkout(tmp_path: Path, doc: str, text: str) -> Path:
@@ -308,18 +331,23 @@ def test_a_mapped_contexts_code_and_domain_map_stay_out_of_the_domain_docs_branc
     assert shell.ran("git", "add") == [["git", "add", "--", "ctx/GLOSSARY.md"]]
 
 
-def test_a_mapped_contexts_changed_adr_pointing_outside_the_home_is_refused_before_any_gh_call(
+def test_a_mapped_contexts_changed_adr_pointing_outside_the_project_is_refused_before_any_gh_call(
     tmp_path,
 ):
     checkout = _map_checkout(tmp_path)
     adr = checkout / "ctx" / "docs" / "adr" / "0002-thing.md"
     adr.parent.mkdir(parents=True)
-    adr.write_text(f"# Thing\nsee {TILDE}/elsewhere\n")
+    adr.write_text(f"# Thing\nsee {TILDE}/dev/elsewhere\n")
     shell = _PathspecShell(["ctx/docs/adr/0002-thing.md"], str(checkout))
 
     with pytest.raises(RefusalError, match=r"ctx/docs/adr/0002-thing\.md line 2: outside path"):
         publish(
-            _spec(tmp_path), None, None, shell, quiet, home=_home(tmp_path, toplevel=str(checkout))
+            _spec(tmp_path),
+            None,
+            None,
+            shell,
+            quiet,
+            home=_home(tmp_path, public=True, toplevel=str(checkout)),
         )
 
     assert not shell.ran("gh")
