@@ -26,8 +26,8 @@ def leak_check_project(
     private project is never checked, and it says so."""
     project, checkout = resolve_checkout(run, path, home.registry)
     checked = leak_check(checkout, home, run, project=project, staged=staged)
-    where = " staged in " if staged else " in "
-    say(leak_outcome(checked, f"{where}{project.name} at {checkout}"))
+    where = "staged in" if staged else "in"
+    say(leak_outcome(checked, f"{where} {project.name} at {checkout}"))
 
 
 def add_parser(subparsers: Subparsers) -> None:

@@ -50,7 +50,7 @@ def start(
     say(f"fetched origin in {checkout} (default branch {default})")
     # The branch's commit is origin's, not the main checkout's, which may hold other work.
     checked = leak_check(project.path, home, run, base, project=project)
-    say(leak_outcome(checked, f" in {base}"))
+    say(leak_outcome(checked, f"in {base}"))
     # Pushing the remote-tracking ref makes no local branch, so the main checkout is untouched.
     run(["git", "-C", checkout, "push", "origin", f"refs/remotes/{base}:refs/heads/{branch}"])
     say(f"pushed {branch} to origin from {base}")

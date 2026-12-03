@@ -170,7 +170,8 @@ def leak_check_text(
 
 def leak_outcome(checked: bool, where: str = "") -> str:
     """The line a command prints after ``leak_check`` returned *checked*, naming *where* it
-    searched (such as ``" in origin/main"``)."""
+    searched (such as ``"in origin/main"``)."""
+    where = f" {where}" if where else ""
     if checked:
         return f"leak check found nothing{where}"
     return f"leak check skipped{where}: the project is private, so it has nothing to check"
