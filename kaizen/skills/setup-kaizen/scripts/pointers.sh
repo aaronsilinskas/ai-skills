@@ -9,6 +9,7 @@
 #   sh <skill base directory>/scripts/pointers.sh check AGENTS.md <owner>/<repo>
 #   sh <skill base directory>/scripts/pointers.sh print AGENTS.md <owner>/<repo>
 #   sh <skill base directory>/scripts/pointers.sh write AGENTS.md <owner>/<repo>
+#   sh <skill base directory>/scripts/pointers.sh write AGENTS.md <owner>/<repo> <edited draft>
 #
 # find prints `block: <file>` for each of AGENTS.md and CLAUDE.md that holds
 # the block, a CLAUDE.md that links to AGENTS.md counting once as AGENTS.md,
@@ -27,12 +28,14 @@
 # the issue tracker; it exits 1 when the file needs a write. print prints the
 # whole file as the write would leave it, so `print ... | diff -u <file> -`
 # shows the draft. write writes that draft in place, through any link, and
-# prints `written:` or `in step:`. Every other line of the file is kept.
+# prints `written:` or `in step:`. Every other line of the file is kept. Given
+# an edited draft, a file holding print's output as the user edited it, write
+# writes that file's content instead.
 
 . "$(dirname "$0")/lib.sh"
 
 usage() {
-  echo "usage: pointers.sh find | pointers.sh check|print|write <AGENTS.md or CLAUDE.md> <owner>/<repo>" >&2
+  echo "usage: pointers.sh find | pointers.sh check|print|write <AGENTS.md or CLAUDE.md> <owner>/<repo> | pointers.sh write <file> <owner>/<repo> <edited draft>" >&2
   exit 2
 }
 
@@ -56,12 +59,20 @@ if [ "$1" = find ]; then
   exit 1
 fi
 
-[ "$#" -eq 3 ] || usage
-mode=$1 file=$2 repo=$3
+[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$1" = write ]; } || usage
+mode=$1 file=$2 repo=$3 edited=${4:-}
 need_mode pointers.sh "$mode" check print write
 if [ ! -f "$file" ]; then
   echo "pointers.sh: no such file: $file" >&2
   exit 2
+fi
+if [ -n "$edited" ]; then
+  if [ ! -f "$edited" ]; then
+    echo "pointers.sh: no such file: $edited" >&2
+    exit 2
+  fi
+  write_draft "$edited" "$file"
+  exit
 fi
 if [ -f docs/agents/workflow-labels.md ]; then
   wf_seed=$(cat "$seeds_dir/agent-skills-pointers.md")

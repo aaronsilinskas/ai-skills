@@ -22,14 +22,13 @@ This skill writes none of them; when the home lacks what `setup-home` writes, te
 The seed files this skill writes from are in [seeds/](seeds/).
 Its scripts are in [scripts/](scripts/): run each by path from this skill's base directory, the folder that holds this `SKILL.md`, as `sh <base directory>/scripts/<script>.sh`, with its inputs as arguments, so it runs the same from zsh or bash.
 They share `scripts/lib.sh`, which each sources from its own folder; never run it on its own.
-Some commands exit non-zero by design, to report state rather than a failure: `prerequisites.sh` when anything is missing, `hook-entries.sh` when an entry is missing or the git hook is not installed, `pointers.sh find` when neither file holds the block, `registry-keys.sh check` and the other scripts' `check` when the file needs a write, and `diff -u` when it shows a diff.
+Some commands exit non-zero by design, to report state rather than a failure: `prerequisites.sh` when anything is missing, `hook-entries.sh check` when an entry is missing or the git hook is not installed, `pointers.sh find` when neither file holds the block, `registry-keys.sh check` and the other scripts' `check` when the file needs a write, and `diff -u` when it shows a diff.
 So a tool call that ends in one of them reports an error even when it worked: read its output for the result.
 
 ## Process
 
 ### 1. Choose the path
 
-Find the repo's root with `git rev-parse --show-toplevel`.
 A repo with no `kaizen.toml` at its root is a **new home**; one with a `kaizen.toml` there is an existing home, and the run is an **audit**.
 Both paths run the same sections, and each section proposes only what the home lacks.
 
@@ -44,7 +43,8 @@ Run the check from the root:
 sh <base directory>/scripts/stand-apart.sh
 ```
 
-It prints nothing when neither check refuses, and for each refusal a `refused:` line and a `fix:` line, never the other root's path.
+When neither check refuses, it prints the path: `path: new home` or `path: audit`.
+For each refusal it prints a `refused:` line and a `fix:` line, never the other root's path, and no path line.
 On a refusal, tell the user which check refused and its fix, then stop, writing nothing.
 Homes never reference each other, so the refusal names neither the other home nor its path.
 A stray `KAIZEN_HOME` comes from one of two sources, and the fix names both: another home's settings, when this session started there, or an export in the user's shell profile, which a fresh session inherits again.
@@ -55,10 +55,8 @@ Done when neither check refused, and you know whether the run is a new home or a
 
 Run the **Prerequisites** check first; when it stops the run, report what it found and end there.
 
-Then explore one section at a time, in the order **Sections** lists them, running that section's **Read** in calls of its own: the files, seeds and commands it names, and nothing another section reads.
-A section's seeds are read when that section runs, so each output stays short enough to read whole.
-Test a file's presence (`[ -f <file> ]`) before reading it, so an absent file is a state you record rather than a failed command.
-Read with commands that work alike on macOS and Linux: `grep -n` to find a line, then `sed -n '<first>,<last>p' <file>` to print the lines around it, or the whole file when it is short; `sed -n l <file>` shows a line's tabs and trailing spaces.
+Then explore one section at a time, in the order **Sections** lists them: run each section's `check`, in order, each in a call of its own, then its `print` for the draft.
+Each script tests a file's presence itself, so an absent file is a state it prints rather than a failed command, and each output stays short enough to read whole.
 
 Done when you know each section's current state and what it would propose.
 
@@ -196,7 +194,7 @@ Two parts, each proposed and confirmed on its own: the `KAIZEN_HOME` entry and t
 A part the home already holds is in step and proposes nothing, so a rerun after this section's writes proposes nothing for it.
 
 The **home path** is the root as a home writes it into its own files: `~/<path from your user directory>` when the root is under `$HOME`, so it holds no user name, and absolute otherwise.
-Compute it from `git rev-parse --show-toplevel` and `$HOME`.
+The scripts that write it work it out themselves, from the repo's root and `$HOME`.
 The home's **GitHub repo** is the `owner/repo` on the `github:` line the **Prerequisites** check printed.
 The script prints it without the remote's URL, which can carry a token in its HTTPS form, so never print that URL yourself.
 
@@ -265,39 +263,30 @@ The home's `.pre-commit-config.yaml` runs every kaizen **hook entry**, and its g
 [seeds/hook-entries.yaml](seeds/hook-entries.yaml) holds every hook entry, in one `repo: local` item.
 For what each hook does, point the user to `kaizen hook --help` and `kaizen hook <command> --help`; the home gets no hook doc.
 
-**Read.**
+**Read.** This skill's `hook-entries.sh` checks, prints and writes the config, from the home's root:
 
-- `.pre-commit-config.yaml` at the root, or its absence, which seed entries it lacks, and whether the git hook is installed, from this skill's script, run from the root:
+```sh
+sh <base directory>/scripts/hook-entries.sh check
+sh <base directory>/scripts/hook-entries.sh print | diff -u .pre-commit-config.yaml -
+sh <base directory>/scripts/hook-entries.sh write
+```
 
-  ```sh
-  sh <base directory>/scripts/hook-entries.sh
-  ```
-
-  It prints `absent: .pre-commit-config.yaml` when there is no config, then a `missing: <id> (kaizen hook <command>)` line for each seed entry the config lacks, or `ok` when it lacks none.
-  An entry is present when the config holds its `entry: kaizen hook <command>` line, whatever its `id`, `name` or place.
-  Its last line is `git hook: installed` or `git hook: not installed`; in a linked worktree the second ends `, from the main checkout <dir>`, naming where the install belongs.
-- Whether `pre-commit` runs: `pre-commit --version` prints its version.
-  `command -v pre-commit` is not enough, since a version manager's shim, such as pyenv's, is found on the PATH even when no installed version holds `pre-commit`.
+`check` prints `absent: .pre-commit-config.yaml` when there is no config, then a `missing: <id> (kaizen hook <command>)` line for each seed entry the config lacks, or `ok` when it lacks none.
+An entry is present when the config holds its `entry: kaizen hook <command>` line, whatever its `id`, `name` or place.
+Then `pre-commit: runs` or `pre-commit: does not run`, from `pre-commit --version`, since a version manager's shim, such as pyenv's, sits on the PATH even when no installed version holds `pre-commit`.
+Its last line is `git hook: installed` or `git hook: not installed`; in a linked worktree the second ends `, from the main checkout <dir>`, naming where the install belongs.
 
 **Propose.**
 
-- No config: write the whole seed as `.pre-commit-config.yaml`, and show it.
-  This skill's `seed-copy.sh` copies a seed whole to a file that is still absent; it checks, prints or writes, from the home's root, with the seed's name in `seeds/` and the file as arguments:
-
-  ```sh
-  sh <base directory>/scripts/seed-copy.sh check hook-entries.yaml .pre-commit-config.yaml
-  sh <base directory>/scripts/seed-copy.sh print hook-entries.yaml .pre-commit-config.yaml
-  sh <base directory>/scripts/seed-copy.sh write hook-entries.yaml .pre-commit-config.yaml
-  ```
-
-  `check` prints `missing`, or `present` when the file exists.
-  `print` prints the seed, the draft to show.
-  `write` copies the seed only while the file is still absent, and prints `written:`, or `present, left as is:` when it exists.
-- A config lacking entries: append one new `repo: local` item holding only the missing seed entries as the last item of `repos:`, at the indent the config's other items use, and show the diff.
+- No config: the whole seed as `.pre-commit-config.yaml`; with no config to diff against, show the `print` output alone, which is the whole file.
+- A config lacking entries: one new `repo: local` item holding only the missing seed entries, appended as the last item of `repos:` at the indent the config's other items use; show the diff the second command prints.
   The user's own items and hooks, and every kaizen entry already there, stay exactly as they are, even one whose fields differ from the seed.
+  A `finding:` line, for a `repos:` that is no block list, proposes no write: list it in the end report as left for the user.
 - The git hook not installed: run `pre-commit install` from the home's root, after the config write.
-  When `pre-commit --version` fails, propose no command: tell the user to install `pre-commit` (for example `uv tool install pre-commit`), then run `pre-commit install` in the home's root.
+  When `check` prints `pre-commit: does not run`, propose no command: tell the user to install `pre-commit` (for example `uv tool install pre-commit`), then run `pre-commit install` in the home's root.
   A refusal from `pre-commit install`, such as one over `core.hooksPath`, is reported as the tool printed it, for the user to settle.
+
+**Write.** After confirmation, run `write`: it writes the draft and prints `written:`, or `in step:` when the config already holds every entry, every other byte of the config kept.
 
 Run `pre-commit install` only in the home's main checkout, where `hook-entries.sh`'s `git hook:` line names no other checkout.
 Every worktree shares one git hook, so an install from a linked worktree breaks every commit once that worktree is gone.
@@ -347,7 +336,12 @@ sh <base directory>/scripts/issue-tracker.sh write docs/agents/issue-tracker.md
   The rewrite touches most of the file, and the user confirms only the lines they have read, so a long diff is still shown in full, never cut short with `...`.
   A rerun of `/setup-matt-pocock-skills` brings back its own version, and the next run proposes the draft again.
 
-**Write.** After confirmation, run the `write` command; a draft the user edited is written as they edited it instead.
+**Write.** After confirmation, run the `write` command.
+When the user edited the draft, save it as they edited it to a file outside the home, such as one in your scratch folder, and pass that file to `write` as a second argument; the script writes its content in place of its own draft:
+
+```sh
+sh <base directory>/scripts/issue-tracker.sh write docs/agents/issue-tracker.md <edited draft>
+```
 
 Leave `triage-labels.md` and `domain.md` as they are: neither restates a rule `kaizen-workflows` gives.
 
@@ -358,7 +352,17 @@ Leave `triage-labels.md` and `domain.md` as they are: neither restates a rule `k
 - The file exists: in step.
   Its rules are the home's, so this part never rewrites them.
 - The file is absent: propose [seeds/home-overlay.md](seeds/home-overlay.md), and show it in full.
-  `seed-copy.sh`, from **Hook entries**, checks, prints and writes it, with `home-overlay.md docs/agents/home-overlay.md` as its seed and file; on confirmation, run its `write`, which copies the seed only while the file is still absent.
+  This skill's `seed-copy.sh` copies a seed whole to a file that is still absent; it checks, prints or writes, from the home's root:
+
+  ```sh
+  sh <base directory>/scripts/seed-copy.sh check home-overlay.md docs/agents/home-overlay.md
+  sh <base directory>/scripts/seed-copy.sh print home-overlay.md docs/agents/home-overlay.md
+  sh <base directory>/scripts/seed-copy.sh write home-overlay.md docs/agents/home-overlay.md
+  ```
+
+  `check` prints `missing`, or `present` when the file exists, which is in step.
+  `print` prints the seed, the draft to show.
+  On confirmation, run `write`, which copies the seed only while the file is still absent, and prints `written:`, or `present, left as is:` when it exists.
 
 #### `## Agent skills` pointers
 
@@ -399,7 +403,11 @@ The `### kaizen workflows` seed has a line naming `docs/agents/workflow-labels.m
 Every other line of the file stays as it is.
 
 **Write.** After confirmation, run the `write` command: it writes through a link, such as a `CLAUDE.md` linked to `AGENTS.md`, and prints `written:`, or `in step:` when the file already holds both pointers.
-A draft the user edited is written as they edited it instead.
+When the user edited the draft, save the whole file as `print` printed it, with their edits, to a file outside the home, such as one in your scratch folder, and pass that file to `write` as a third argument; the script writes its content in place of its own draft:
+
+```sh
+sh <base directory>/scripts/pointers.sh write AGENTS.md <owner>/<repo> <edited draft>
+```
 
 Done when `issue-tracker.md` equals its draft, `home-overlay.md` exists, and the `## Agent skills` block holds the `### kaizen workflows` draft and, when it has an `### Issue tracker` subsection, the filled issue-tracker pointer, or the user declined what is missing.
 
@@ -538,9 +546,28 @@ A `leak.allow` entry names only this home's facts:
 - an `owner/repo` this home's own work uses.
 
 Homes never reference each other, so when the user can't say a match is this home's, recommend **Remove** and never allow it.
-Show each proposed write as a diff.
+Show each proposed write as a diff, from the fix's script, run from the home's root.
 
-**Write.** After confirmation, make each **Allow** and **Remove** edit, then run `kaizen project leak-check` again and put any finding left to the user the same way.
+- **Allow**: `marker.sh allow` appends the match to `leak.allow`, written from `~` when it is a path under `$HOME`, in the array's own layout, every other line kept.
+  It refuses a path that is the home's root or a folder above it, printing a `refused:` line and writing nothing: recommend a narrower path, or **Remove**.
+
+  ```sh
+  sh <base directory>/scripts/marker.sh allow print <match> | diff -u kaizen.toml -
+  sh <base directory>/scripts/marker.sh allow write <match>
+  ```
+
+- **Remove**: `leak-remove.sh` rewrites the finding's line with each occurrence of the match replaced by the replacement you chose, such as `~/<dir>`, every other line kept.
+
+  ```sh
+  sh <base directory>/scripts/leak-remove.sh print <file> <line> <match> <replacement> | diff -u <file> -
+  sh <base directory>/scripts/leak-remove.sh write <file> <line> <match> <replacement>
+  ```
+
+  When the fix rewrites more of the line than the match, such as a skill's name in place of a link, pass the part of the line to drop as the match.
+
+Each `write` prints `written:`, or `in step:` when the file already holds the fix.
+
+**Write.** After confirmation, run each **Allow** and **Remove** `write`, then run `kaizen project leak-check` again and put any finding left to the user the same way.
 A finding the user will register is listed in the end report with its `/setup-home add <path>` run.
 
 Done when the leak check finds nothing, or each finding left has a fix the user declined or will run, and is listed in the end report.
@@ -548,6 +575,14 @@ Done when the leak check finds nothing, or each finding left has a fix the user 
 ### End report
 
 Close every run with one report, also when the **Prerequisites** check stopped it (then it is that check's list of fixes).
+
+The **Commit through a PR**, **Not leak-checked** and **Skill installs** bullets read their lists with one script, from the home's root, after the leak check:
+
+```sh
+sh <base directory>/scripts/end-report.sh
+```
+
+It prints typed lines, and nothing for a kind with no entry: `pending: <file> (intent-to-add)` and `pending: <file> (modified)`, then `switch: keep, on <branch>` or `switch: leave out, on <branch>` when any file is pending, then `not searched: <path>` and `skill install: <path>`.
 
 - **Written**: each file created or changed, and each command run, such as `pre-commit install`, under its section.
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, from **Home marker and settings** to **Leak check**, one line for all of them; the **Prerequisites** check is a gate, not a section, so it has no entry.
@@ -557,21 +592,15 @@ Close every run with one report, also when the **Prerequisites** check stopped i
   So whenever the run met one, the report holds this heading.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on this skill's repo, `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
-- **Commit through a PR**: whenever any setup file is pending, so on a run that wrote nothing too, such as a rerun after a run whose writes were never committed.
-  The pending setup files are of two kinds, and these two commands list them, this run's and earlier runs', each file on its own line:
-
-  ```sh
-  git diff --name-only --diff-filter=A
-  git diff --name-only --diff-filter=M -- kaizen.toml .claude/settings.json .pre-commit-config.yaml AGENTS.md CLAUDE.md docs/agents projects
-  ```
-
-  - The first lists every file marked intent-to-add.
+- **Commit through a PR**: whenever a `pending:` line printed, so on a run that wrote nothing too, such as a rerun after a run whose writes were never committed.
+  The pending setup files are this run's and earlier runs', of two kinds:
+  - `(intent-to-add)`: a file marked intent-to-add.
     Name those files that way, the name `git add -N` gives them, here and in every message about them: the index holds their paths but none of their content, so they are unstaged, and `git status` lists them as new files under the changes not staged for commit.
-  - The second lists the tracked files a section edits that are modified and uncommitted, such as `.claude/settings.json`, `AGENTS.md`, `docs/agents/issue-tracker.md` and the registry pages.
+  - `(modified)`: a tracked file a section edits that is modified and uncommitted, such as `.claude/settings.json`, `AGENTS.md`, `docs/agents/issue-tracker.md` and the registry pages.
     A file outside those paths that a leak fix edited this run is pending too: add it from **Written**.
 
   Suggest committing them on a branch and merging through a PR, so the change is reviewed, and the `kaizen-leak-check` hook entry checks the new files at that commit.
-  Give one code block the user can copy that runs from the new branch to the open PR, naming every file both commands list in place of a placeholder, so the commit carries the whole setup.
+  Give one code block the user can copy that runs from the new branch to the open PR, naming every pending file in place of a placeholder, so the commit carries the whole setup.
   For example, after a first run that created three files and edited the settings, `AGENTS.md`, the issue-tracker doc and one page:
 
   ```sh
@@ -582,32 +611,13 @@ Close every run with one report, also when the **Prerequisites** check stopped i
   gh pr create --fill
   ```
 
-  On a branch other than the default one, leave out the `git switch`; this prints which, from the current branch and the repo's default one:
-
-  ```sh
-  branch=$(git branch --show-current)
-  default=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)
-  if [ -n "$branch" ] && [ "$branch" != "$default" ]; then echo "leave out the git switch: on $branch"; else echo "keep the git switch: on ${branch:-a detached HEAD}"; fi
-  ```
-
+  Keep the `git switch` when the `switch:` line says `keep`, on the default branch, a detached HEAD or a default branch it could not find; leave it out when it says `leave out`, on another branch already.
   To leave a file marked intent-to-add out of the commit instead, `git reset -- <file>` unmarks it, leaving it untracked.
-- **Not leak-checked**: when the leak check ran, the files it did not search, apart from the skill installs, which the **Skill installs** bullet names.
-  It searches tracked files and the ones marked intent-to-add, so a pass covers only those, never the whole home.
-  List the untracked files it skipped, as this prints them after the check, a folder that is wholly untracked on one line, such as the docs `/setup-matt-pocock-skills` wrote and the user hasn't committed:
-
-  ```sh
-  git ls-files --others --exclude-standard --directory -- . ':!.agents' ':!.claude/skills' ':!skills-lock.json'
-  ```
-
+- **Not leak-checked**: when the leak check ran, each `not searched:` path, the files it did not search, apart from the skill installs, which the **Skill installs** bullet names.
+  It searches tracked files and the ones marked intent-to-add, so a pass covers only those, never the whole home; a folder that is wholly untracked prints on one line, such as the docs `/setup-matt-pocock-skills` wrote and the user hasn't committed.
   Say they were not searched, and that committing them, or marking them with `git add -N -- <files>` and rerunning this skill, brings them into the check.
-  Nothing listed: leave the bullet out.
-- **Skill installs**: on every run the **Prerequisites** check didn't stop, one that wrote nothing included, while any of `.agents/`, `.claude/skills/` or `skills-lock.json` is untracked, so a user who left the choice open hears it again.
-  This lists each untracked one, a folder on one line rather than file by file:
-
-  ```sh
-  git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json
-  ```
-
+  No `not searched:` line: leave the bullet out.
+- **Skill installs**: on every run the **Prerequisites** check didn't stop, one that wrote nothing included, while a `skill install:` line prints for any of `.agents/`, `.claude/skills/` or `skills-lock.json`, untracked, so a user who left the choice open hears it again.
   Name each one it lists once, here, and when the leak check ran, say it was not searched either.
   Say what each choice means, and leave it to the user:
   - committing them vendors the skills into the home, so every clone gets the same copies, each update arrives as a diff reviewed in a PR, and the leak check searches them;

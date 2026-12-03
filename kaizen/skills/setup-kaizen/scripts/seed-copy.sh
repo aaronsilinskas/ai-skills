@@ -1,10 +1,10 @@
 #!/bin/sh
 #
 # seed-copy.sh: checks, prints or writes a file this skill copies whole from
-# one of its seeds, only when the file is absent: the hook entries' config and
-# the home overlay. Run it from the home's root, naming the seed and the file:
+# one of its seeds, only when the file is absent, such as the home overlay.
+# Run it from the home's root, naming the seed and the file:
 #
-#   sh <skill base directory>/scripts/seed-copy.sh check hook-entries.yaml .pre-commit-config.yaml
+#   sh <skill base directory>/scripts/seed-copy.sh check home-overlay.md docs/agents/home-overlay.md
 #   sh <skill base directory>/scripts/seed-copy.sh print home-overlay.md docs/agents/home-overlay.md
 #   sh <skill base directory>/scripts/seed-copy.sh write home-overlay.md docs/agents/home-overlay.md
 #
