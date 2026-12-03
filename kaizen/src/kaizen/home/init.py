@@ -33,7 +33,7 @@ from kaizen.shared.home import (
     same_root,
     settings_text,
 )
-from kaizen.shared.leak import LeakFoundError, leak_check
+from kaizen.shared.leak import SKIPPED_PRIVATE, LeakFoundError, leak_check
 from kaizen.shared.pre_commit import CONFIG, FRESH_CONFIG, runs_every_hook
 from kaizen.shared.registry import (
     WORKTREES,
@@ -329,7 +329,10 @@ def init_home(
             say(f"checked: {check}")
         for step in steps:
             say(step.preview())
-        say("would run the leak check over the home's committed files and print its findings")
+        say(
+            "would run the leak check over the home's committed files if its page is public,"
+            " and print its findings"
+        )
         say("dry run: nothing written")
         return
     for step in steps:
@@ -383,13 +386,15 @@ def _origin_repo(root: Path, run: Runner) -> tuple[str, str]:
 def _report_leaks(new: NewHome, run: Runner, say: Say) -> None:
     """Runs the shared leak check once over the new home and prints each finding as a to-do; a
     finding never fails ``init``, but any other refusal fails it as an error, since the files are
-    written."""
+    written. A private home, as a new home's page starts, is never checked, and it says so."""
     heading = "leak check: searched committed files only"
     try:
         # No env: the marker just written at the root is the home, whatever KAIZEN_HOME says.
         home = find_home(new.root, {})
         public = resolve(new.name, home.registry).public
-        leak_check(new.root, home, run, public=public, user_home=new.user_home)
+        if not leak_check(new.root, home, run, public=public, user_home=new.user_home):
+            say(SKIPPED_PRIVATE)
+            return
     except LeakFoundError as exc:
         say(f"{heading}; to do, one line per finding with its fix:")
         for finding in exc.findings:
@@ -414,8 +419,8 @@ def _checklist(root: str, name: str) -> list[str]:
         f" it writes the project's page in {REGISTRY}/, lists it in {REGISTRY}/README.md and"
         f" adds its directory to permissions.additionalDirectories in {SETTINGS}",
         f"settle the to-do fields on {REGISTRY}/{name}.md: public, check, code_paths",
-        "run `kaizen project leak-check` again after the first commit, since it searches committed"
-        " files only",
+        "if the home is public, run `kaizen project leak-check` again after the first commit,"
+        " since it searches committed files only",
         f"run `pre-commit install` in {root}, so the hooks in {CONFIG} run on every commit",
         "commit the result through a PR",
         "put this line in the home's AGENTS.md: \"kaizen must be on the PATH; if it is not, ask the"
@@ -488,10 +493,11 @@ def add_parser(subparsers: Subparsers) -> None:
             "synced_version set to the running kaizen's version, and a [leak] table whose own "
             "holds the home's owner/repo and path, and whose allow starts empty\n\n"
             "It prints one line per step done. It makes no network call and needs no gh.\n\n"
-            "Then it runs the leak check once over the new home and prints each finding as a "
-            "to-do: its file, line, rule and match, and its fixes (register the project in the "
-            f"registry, allow it in leak.allow in {MARKER}, or remove the text). The check "
-            "searches committed files only, and findings never fail the command.\n\n"
+            "Then it runs the leak check once over the new home, if its page says it is public, "
+            "and prints each finding as a to-do: its file, line, rule and match, and its fixes "
+            f"(register the project in the registry, allow it in leak.allow in {MARKER}, or "
+            "remove the text). The check searches committed files only, and findings never fail "
+            "the command. A private home, as its page starts, is not checked.\n\n"
             "Last it prints a checklist of what only you can do:\n"
             + "".join(f"  - {item}\n" for item in _checklist("the home's root", "<repo>"))
             + "\n"

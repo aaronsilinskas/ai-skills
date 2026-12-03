@@ -1,10 +1,12 @@
 """The **leak check**: run on a project's checkout before any push or PR publishes it.
 
 It refuses committed text that points outside the current home (see
-``docs/adr/0002-homes-never-reference-each-other.md``). Each rule is an allowlist built from the
-home's own facts: a search finds candidates, and whatever the home doesn't cover is refused.
+``docs/adr/0002-homes-never-reference-each-other.md``). It guards public text only
+(``docs/adr/0006-leak-check-guards-public-text-only.md``): a private project gets no rules, so
+every caller skips it without a branch of its own. Each rule is an allowlist built from the home's
+own facts: a search finds candidates, and whatever the home doesn't cover is refused.
 
-- *own reference* (public projects only): one of the home's own leak patterns.
+- *own reference*: one of the home's own leak patterns.
 - *outside path*: a local absolute path, ``~/`` or the user's home directory followed by more,
   that is neither under nor an ancestor of the home root, a registered project's path or worktree
   root, or a path the home allows. An ancestor such as ``~/<dir>`` names nothing the home doesn't
@@ -27,6 +29,9 @@ from kaizen.shared.home import MARKER, Home
 from kaizen.shared.registry import all_projects
 
 _FIX_BY_ALLOWING = f"add it to leak.allow in the home's {MARKER}"
+
+SKIPPED_PRIVATE = "leak check skipped: the project is private, so it has nothing to check"
+"""What a caller that reports says when the check returned ``False``."""
 
 
 class Rule(Enum):
@@ -66,11 +71,11 @@ class _Rules:
     allowed_repos: frozenset[str]
 
     @classmethod
-    def for_home(cls, home: Home, public: bool, user_home: Path) -> "_Rules":
+    def for_home(cls, home: Home, user_home: Path) -> "_Rules":
         projects = all_projects(home.registry)
         paths = [home.root, *(p.path for p in projects), *(p.worktree_root for p in projects)]
         return cls(
-            own=home.leak_own if public else (),
+            own=home.leak_own,
             owners=tuple(sorted({p.github.split("/")[0].lower() for p in projects})),
             user_home=user_home,
             allowed_paths=tuple(
@@ -117,9 +122,10 @@ def leak_check(
     public: bool,
     staged: bool = False,
     user_home: Path | None = None,
-) -> None:
-    """Refuses, listing each offending file, line, rule and fix, when *checkout*'s files point
-    outside *home*. A *public* project also runs the own-reference rule.
+) -> bool:
+    """Refuses, listing each offending file, line, rule and fix, when a *public* project's
+    *checkout* has files pointing outside *home*. Returns whether it checked: a private project
+    is never checked, so it returns ``False`` without searching.
 
     It searches the tracked files of *checkout*'s working tree; given *revision*, that commit's
     tree, for a push of a commit that is not checked out; or, when *staged*, the index, for a
@@ -128,9 +134,12 @@ def leak_check(
     """
     if staged and revision:
         raise ValueError("leak_check: pass a revision or staged, not both")
-    rules = _Rules.for_home(home, public, user_home or Path.home())
+    if not public:
+        return False
+    rules = _Rules.for_home(home, user_home or Path.home())
     lines = _candidates(checkout, run, revision, staged, rules.literals)
     _refuse(_findings(rules, lines), "committed text", "fix each line as it says, then commit")
+    return True
 
 
 def leak_check_text(
@@ -139,21 +148,23 @@ def leak_check_text(
     *,
     public: bool,
     user_home: Path | None = None,
-) -> None:
+) -> bool:
     """Refuses, listing each offending text, line, rule and fix, when text ``kaizen`` is about to
-    send to GitHub points outside *home*: the same rules as ``leak_check``, run before any ``gh``
-    call.
+    send to a *public* project's GitHub repo points outside *home*: the same rules as
+    ``leak_check``, run before any ``gh`` call. Returns whether it checked, as ``leak_check`` does.
 
-    *texts* maps what each text is (such as ``"PR body"``) to the text. A *public* project also
-    runs the own-reference rule.
+    *texts* maps what each text is (such as ``"PR body"``) to the text.
     """
-    rules = _Rules.for_home(home, public, user_home or Path.home())
+    if not public:
+        return False
+    rules = _Rules.for_home(home, user_home or Path.home())
     lines = [
         (f"{label} line {number}", line)
         for label, text in texts.items()
         for number, line in enumerate(text.splitlines(), 1)
     ]
     _refuse(_findings(rules, lines), "text for GitHub", "fix each line as it says, then rerun")
+    return True
 
 
 class LeakFoundError(RefusalError):

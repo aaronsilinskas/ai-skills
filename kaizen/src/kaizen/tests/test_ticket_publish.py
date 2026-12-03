@@ -341,7 +341,7 @@ def test_a_ticket_body_pointing_outside_the_home_is_refused_before_any_gh_call(
     kaizen, tmp_path, capsys, dry_run
 ):
     manifest = _bodies(tmp_path, "Fine.\n", f"Why.\nsee {TILDE}/dev/elsewhere/notes\n")
-    shell = _publishing_shell(RELAY)
+    shell = _publishing_shell(SITE)
 
     argv = ["ticket", "publish", manifest] + (["--dry-run"] if dry_run else [])
     assert kaizen(argv, run=shell) == 1
@@ -364,13 +364,11 @@ def test_a_public_projects_ticket_body_with_an_own_reference_is_refused(kaizen, 
     assert not shell.ran("gh")
 
 
-def test_a_private_projects_ticket_body_with_an_own_reference_is_published(kaizen, tmp_path):
+def test_a_private_projects_ticket_body_the_leak_check_would_refuse_is_published(kaizen, tmp_path):
     shell = _publishing_shell(RELAY)
+    body = f"part of /fixture/home/docs, see {TILDE}/dev/elsewhere and acme/secret\n"
 
-    assert (
-        kaizen(["ticket", "publish", _bodies(tmp_path, "part of /fixture/home/docs\n")], run=shell)
-        == 0
-    )
+    assert kaizen(["ticket", "publish", _bodies(tmp_path, body)], run=shell) == 0
 
     assert len(shell.ran("issue", "create")) == 1
 

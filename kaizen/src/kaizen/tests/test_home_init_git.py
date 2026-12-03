@@ -1,4 +1,4 @@
-"""Tests for ``kaizen home init``'s leak report against real git, in a fresh repo in ``tmp_path``.
+"""Tests for ``kaizen home init``'s leak check against real git, in a fresh repo in ``tmp_path``.
 
 ``origin`` is only a URL: init reads it and never fetches, so nothing touches GitHub.
 """
@@ -24,7 +24,9 @@ def _init(tmp_path: Path, root: Path) -> int:
     return main(["home", "init"], cwd=root, env={"HOME": str(tmp_path / "user")})
 
 
-def test_a_committed_outside_path_is_reported_as_a_to_do(tmp_path, capsys):
+def test_a_new_private_home_with_a_committed_outside_path_passes_without_a_leak_check(
+    tmp_path, capsys
+):
     root = _fresh_repo(tmp_path)
     (root / "notes.md").write_text(f"# Notes\n\nsee {TILDE}/elsewhere/plans\n")
     git("-C", root, "add", "notes.md")
@@ -33,18 +35,5 @@ def test_a_committed_outside_path_is_reported_as_a_to_do(tmp_path, capsys):
     assert _init(tmp_path, root) == 0
 
     out = capsys.readouterr().out.splitlines()
-    header = "leak check: searched committed files only; to do, one line per finding with its fix:"
-    assert header in out
-    assert any(
-        line.startswith(f"  - [ ] notes.md:3: outside path {TILDE}/elsewhere/plans") for line in out
-    )
-
-
-def test_untracked_files_are_not_searched(tmp_path, capsys):
-    root = _fresh_repo(tmp_path)
-    (root / "notes.md").write_text(f"see {TILDE}/elsewhere/plans\n")
-
-    assert _init(tmp_path, root) == 0
-
-    out = capsys.readouterr().out.splitlines()
-    assert "leak check: searched committed files only; it found nothing" in out
+    assert "leak check skipped: the project is private, so it has nothing to check" in out
+    assert not any("notes.md" in line for line in out)

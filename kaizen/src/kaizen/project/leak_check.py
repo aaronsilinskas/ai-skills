@@ -8,7 +8,7 @@ from pathlib import Path
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import Runner, Say, Subparsers
 from kaizen.shared.home import Home
-from kaizen.shared.leak import leak_check
+from kaizen.shared.leak import SKIPPED_PRIVATE, leak_check
 from kaizen.shared.registry import resolve_checkout
 
 
@@ -22,9 +22,12 @@ def leak_check_project(
 ) -> None:
     """Refuses, listing each offending line, when the tracked files of the checkout at *path*
     (default: the one the command runs in), a project's main checkout or ticket worktree, point
-    outside the home; when *staged*, its index instead, the files the next commit records."""
+    outside the home; when *staged*, its index instead, the files the next commit records. A
+    private project is never checked, and it says so."""
     project, checkout = resolve_checkout(run, path, home.registry)
-    leak_check(checkout, home, run, public=project.public, staged=staged)
+    if not leak_check(checkout, home, run, public=project.public, staged=staged):
+        say(f"{SKIPPED_PRIVATE}: {project.name} at {checkout}")
+        return
     where = "staged in " if staged else "in "
     say(f"leak check found nothing {where}{project.name} at {checkout}")
 
@@ -36,10 +39,12 @@ def add_parser(subparsers: Subparsers) -> None:
         description=textwrap.fill(
             "Run before any push or PR that `kaizen ticket ship` and the `kaizen spec` commands "
             "don't make (they run the check themselves): from the project's root or a ticket "
-            "worktree, or pointed at one. Search that checkout's tracked files for text pointing "
-            "outside the home (local paths and repos of the home's owners it doesn't register, "
-            "and, in a public project, references to the home itself) and refuse, listing each "
-            "line with its rule and fix. It only queries, so it has no --dry-run.",
+            "worktree, or pointed at one. The check runs for public projects only: in a private "
+            "project it says it has nothing to check and exits 0. In a public one, search that "
+            "checkout's tracked files for text pointing outside the home (references to the home "
+            "itself, and local paths and repos of the home's owners it doesn't register) and "
+            "refuse, listing each line with its rule and fix. It only queries, so it has no "
+            "--dry-run.",
             width=79,
             break_on_hyphens=False,
         ),

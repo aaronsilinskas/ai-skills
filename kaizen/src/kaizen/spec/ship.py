@@ -13,7 +13,7 @@ from kaizen.shared.branch import (
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import RefusalError, Runner, Say, Subparsers
 from kaizen.shared.home import Home
-from kaizen.shared.leak import leak_check
+from kaizen.shared.leak import SKIPPED_PRIVATE, leak_check
 from kaizen.shared.pr import create_pr, open_pr, pr_body, read_body, update_pr
 from kaizen.shared.registry import resolve_current
 from kaizen.spec.common import SubIssue, spec_sub_issues
@@ -61,8 +61,8 @@ def ship(
         run(["git", "-C", checkout, "fetch", "origin"])
         say(f"fetched origin in {checkout}")
     closes = _integrated_tickets(project.github, spec, checkout, tip, run, say)
-    leak_check(project.path, home, run, tip, public=project.public)
-    say(f"leak check found nothing in {tip}")
+    checked = leak_check(project.path, home, run, tip, public=project.public)
+    say(f"leak check found nothing in {tip}" if checked else SKIPPED_PRIVATE)
     body = pr_body(title, text, project, home, closes=[spec, *closes])
     reusable = open_pr(project.github, branch, run)
 

@@ -176,15 +176,17 @@ def test_the_leak_check_searches_the_integration_branchs_tip(tmp_path):
     assert grep[-1] == "origin/spec-25"
 
 
-def test_ship_refuses_a_private_project_whose_integration_branch_points_outside_the_home(
-    tmp_path,
-):
+def test_ship_skips_the_leak_check_for_a_private_project_and_says_so(tmp_path):
+    projects, body = _setup(tmp_path, public=False)
+    body.write_text("part of /fixture/home/docs, see ~/dev/elsewhere and owner/secret\n")
     shell = _shell(tmp_path, leaks="origin/spec-25:docs/a.md:3:see owner/secret\n")
+    lines: list[str] = []
 
-    with pytest.raises(RefusalError, match=r"docs/a\.md:3: unregistered repo owner/secret"):
-        _ship(tmp_path, shell, public=False)
+    ship(25, "Port owner/secret's fix", body, shell, home=home_for(projects), say=lines.append)
 
-    assert not shell.ran("pr", "create")
+    assert not shell.ran("grep")
+    assert "leak check skipped: the project is private, so it has nothing to check" in lines
+    assert shell.ran("pr", "create")
 
 
 def test_ship_refuses_an_unreadable_body_file_before_running_anything(tmp_path):
@@ -297,7 +299,10 @@ def test_a_failed_pr_create_leaves_the_completed_steps_printed_above_the_error(
 
     assert code == 1
     captured = capsys.readouterr()
-    assert captured.out.splitlines()[-1] == "leak check found nothing in origin/spec-25"
+    assert (
+        captured.out.splitlines()[-1]
+        == "leak check skipped: the project is private, so it has nothing to check"
+    )
     assert captured.err.startswith("error: gh pr create failed")
 
 

@@ -13,7 +13,7 @@ import pytest
 from kaizen.shared.common import RefusalError, run_subprocess
 from kaizen.shared.home import Home
 from kaizen.shared.leak import leak_check
-from kaizen.tests.leak_home import VISIBILITY, leak_home, leak_user
+from kaizen.tests.leak_home import leak_home, leak_user
 from kaizen.tests.real_git import git
 from kaizen.tests.ticket_shell import TILDE
 
@@ -47,11 +47,12 @@ def _refused(tmp_path, home, user, text, public) -> str:
     return str(refusal.value)
 
 
-@VISIBILITY
 def test_a_tilde_path_outside_the_home_and_its_projects_is_refused_naming_file_line_rule_fix(
-    tmp_path, home, user, public
+    tmp_path, home, user
 ):
-    refusal = _refused(tmp_path, home, user, f"intro\nsee {TILDE}/dev/elsewhere/notes\n", public)
+    refusal = _refused(
+        tmp_path, home, user, f"intro\nsee {TILDE}/dev/elsewhere/notes\n", public=True
+    )
 
     assert f"notes.md:2: outside path {TILDE}/dev/elsewhere/notes" in refusal
     assert "register the project that holds it, add it to leak.allow in the home's kaizen.toml" in (
@@ -59,11 +60,8 @@ def test_a_tilde_path_outside_the_home_and_its_projects_is_refused_naming_file_l
     )
 
 
-@VISIBILITY
-def test_a_path_under_the_users_home_directory_outside_the_home_is_refused(
-    tmp_path, home, user, public
-):
-    refusal = _refused(tmp_path, home, user, f"see {user}/private/plans.md\n", public)
+def test_a_path_under_the_users_home_directory_outside_the_home_is_refused(tmp_path, home, user):
+    refusal = _refused(tmp_path, home, user, f"see {user}/private/plans.md\n", public=True)
 
     assert f"notes.md:1: outside path {user}/private/plans.md" in refusal
 
@@ -88,31 +86,28 @@ def test_a_path_under_the_users_home_directory_outside_the_home_is_refused(
 def test_an_outside_path_is_found_whatever_comes_before_it(tmp_path, home, user, text, path):
     text, path = (t.format(user=user, tilde=TILDE) for t in (text, path))
 
-    refusal = _refused(tmp_path, home, user, text + "\n", public=False)
+    refusal = _refused(tmp_path, home, user, text + "\n", public=True)
 
     assert f"notes.md:1: outside path {path} (fix:" in refusal
 
 
-@VISIBILITY
 def test_a_repo_under_a_home_owner_that_is_not_registered_is_refused_with_register_it(
-    tmp_path, home, user, public
+    tmp_path, home, user
 ):
-    refusal = _refused(tmp_path, home, user, "see https://github.com/owner/secret/pull/3\n", public)
+    refusal = _refused(
+        tmp_path, home, user, "see https://github.com/owner/secret/pull/3\n", public=True
+    )
 
     assert "notes.md:1: unregistered repo owner/secret" in refusal
     assert "register it in the home's registry, add it to leak.allow" in refusal
 
 
-@VISIBILITY
-def test_a_bare_owner_repo_reference_to_an_unregistered_repo_is_refused(
-    tmp_path, home, user, public
-):
-    refusal = _refused(tmp_path, home, user, "fixed in Owner/Secret#12.\n", public)
+def test_a_bare_owner_repo_reference_to_an_unregistered_repo_is_refused(tmp_path, home, user):
+    refusal = _refused(tmp_path, home, user, "fixed in Owner/Secret#12.\n", public=True)
 
     assert "unregistered repo Owner/Secret" in refusal
 
 
-@VISIBILITY
 @pytest.mark.parametrize(
     "text",
     [
@@ -140,12 +135,11 @@ def test_a_bare_owner_repo_reference_to_an_unregistered_repo_is_refused(
         "ellipsis",
     ],
 )
-def test_text_inside_the_home_passes(tmp_path, home, user, public, text):
-    _check(tmp_path, home, user, text.format(user=user, tilde=TILDE) + "\n", public)
+def test_text_inside_the_home_passes(tmp_path, home, user, text):
+    _check(tmp_path, home, user, text.format(user=user, tilde=TILDE) + "\n", public=True)
 
 
-@VISIBILITY
-def test_paths_and_repos_the_home_allows_pass(tmp_path, home, user, public):
+def test_paths_and_repos_the_home_allows_pass(tmp_path, home, user):
     home = replace(
         home,
         leak_allow_paths=(f"{TILDE}/.tool", f"{user}/Library/Tool"),
@@ -153,13 +147,13 @@ def test_paths_and_repos_the_home_allows_pass(tmp_path, home, user, public):
     )
     text = f"{TILDE}/.tool/settings.json, {user}/Library/Tool/x and github.com/owner/archived\n"
 
-    _check(tmp_path, home, user, text, public)
+    _check(tmp_path, home, user, text, public=True)
 
 
 def test_an_allowed_path_covers_only_what_is_under_it(tmp_path, home, user):
     home = replace(home, leak_allow_paths=(f"{TILDE}/.tool",))
 
-    refusal = _refused(tmp_path, home, user, f"{TILDE}/.toolbox/x\n", public=False)
+    refusal = _refused(tmp_path, home, user, f"{TILDE}/.toolbox/x\n", public=True)
 
     assert f"outside path {TILDE}/.toolbox/x" in refusal
 
@@ -171,16 +165,18 @@ def test_an_own_reference_is_refused_in_a_public_project(tmp_path, home, user):
     assert "name skills instead of linking the home's files" in refusal
 
 
-def test_an_own_reference_passes_in_a_private_project(tmp_path, home, user):
-    home = Home(home.root, home.registry, leak_own=("home-secret",))
+def test_a_private_project_passes_files_every_rule_refuses_and_says_it_checked_nothing(
+    tmp_path, home, user
+):
+    repo = _checkout(tmp_path, f"part of owner/home, see {TILDE}/dev/elsewhere and owner/secret\n")
 
-    _check(tmp_path, home, user, "part of home-secret\n", public=False)
+    assert leak_check(repo, home, run_subprocess, public=False, user_home=user) is False
 
 
 def test_every_offending_line_is_listed(tmp_path, home, user):
     text = f"{TILDE}/a/b\nfine\nowner/nope and {TILDE}/c\n"
 
-    refusal = _refused(tmp_path, home, user, text, public=False)
+    refusal = _refused(tmp_path, home, user, text, public=True)
 
     assert f"notes.md:1: outside path {TILDE}/a/b" in refusal
     assert "notes.md:3: unregistered repo owner/nope" in refusal
@@ -188,7 +184,7 @@ def test_every_offending_line_is_listed(tmp_path, home, user):
 
 
 def test_an_outside_path_naming_a_home_owner_is_reported_once_as_a_path(tmp_path, home, user):
-    refusal = _refused(tmp_path, home, user, f"see {TILDE}/src/owner/secret\n", public=False)
+    refusal = _refused(tmp_path, home, user, f"see {TILDE}/src/owner/secret\n", public=True)
 
     assert f"outside path {TILDE}/src/owner/secret" in refusal
     assert "unregistered repo" not in refusal
