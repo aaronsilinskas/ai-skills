@@ -274,7 +274,7 @@ def test_a_spec_start_failing_mid_run_shows_the_steps_already_done(kaizen, capsy
 
     captured = capsys.readouterr()
     assert captured.out.splitlines()[-1] == (
-        "leak check skipped: the project is private, so it has nothing to check"
+        "leak check skipped in origin/main: the project is private, so it has nothing to check"
     )
     assert captured.err.startswith("error: git push failed")
 
@@ -350,8 +350,8 @@ def test_kaizen_project_leak_check_on_a_private_project_has_nothing_to_check_and
     assert kaizen(["project", "leak-check"], run=shell) == 0
 
     assert capsys.readouterr().out == (
-        "leak check skipped: the project is private, so it has nothing to check:"
-        f" relay at {RELAY}\n"
+        f"leak check skipped in relay at {RELAY}: the project is private, so it has nothing to"
+        " check\n"
     )
     assert not shell.ran("grep")
 
@@ -449,7 +449,7 @@ def test_piped_kaizen_output_ends_with_the_error_after_every_progress_line(tmp_p
 
     assert result.returncode == 1
     assert result.stdout.splitlines()[-4:] == [
-        "leak check skipped: the project is private, so it has nothing to check",
+        "leak check skipped in origin/main: the project is private, so it has nothing to check",
         "error: git push failed:",
         "remote: rejected",
         "kaizen: exit 1 (failed: the steps printed above are done; finish the rest by hand)",
@@ -503,7 +503,9 @@ def test_kaizen_home_finds_the_home_from_a_project_root_outside_its_tree(tmp_pat
     code = main(["project", "leak-check"], run=shell, cwd=project, env={"KAIZEN_HOME": str(home)})
 
     assert code == 0
-    assert f"relay at {RELAY}" in capsys.readouterr().out
+    assert f"leak check skipped in relay at {RELAY}: the project is private" in (
+        capsys.readouterr().out
+    )
 
 
 def test_kaizen_home_and_the_nearest_marker_disagreeing_is_refused(tmp_path, capsys):

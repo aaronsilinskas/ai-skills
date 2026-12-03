@@ -185,7 +185,10 @@ def test_ship_skips_the_leak_check_for_a_private_project_and_says_so(tmp_path):
     ship(25, "Port owner/secret's fix", body, shell, home=home_for(projects), say=lines.append)
 
     assert not shell.ran("grep")
-    assert "leak check skipped: the project is private, so it has nothing to check" in lines
+    assert (
+        "leak check skipped in origin/spec-25: the project is private, so it has nothing to check"
+        in lines
+    )
     assert shell.ran("pr", "create")
 
 
@@ -301,7 +304,8 @@ def test_a_failed_pr_create_leaves_the_completed_steps_printed_above_the_error(
     captured = capsys.readouterr()
     assert (
         captured.out.splitlines()[-1]
-        == "leak check skipped: the project is private, so it has nothing to check"
+        == "leak check skipped in origin/spec-25: the project is private, so it has nothing to"
+        " check"
     )
     assert captured.err.startswith("error: gh pr create failed")
 

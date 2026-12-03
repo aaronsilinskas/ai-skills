@@ -8,7 +8,7 @@ from pathlib import Path
 from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import Runner, Say, Subparsers
 from kaizen.shared.home import Home
-from kaizen.shared.leak import SKIPPED_PRIVATE, leak_check
+from kaizen.shared.leak import leak_check, leak_outcome
 from kaizen.shared.registry import resolve_checkout
 
 
@@ -25,11 +25,9 @@ def leak_check_project(
     outside the home; when *staged*, its index instead, the files the next commit records. A
     private project is never checked, and it says so."""
     project, checkout = resolve_checkout(run, path, home.registry)
-    if not leak_check(checkout, home, run, public=project.public, staged=staged):
-        say(f"{SKIPPED_PRIVATE}: {project.name} at {checkout}")
-        return
-    where = "staged in " if staged else "in "
-    say(f"leak check found nothing {where}{project.name} at {checkout}")
+    checked = leak_check(checkout, home, run, public=project.public, staged=staged)
+    where = " staged in " if staged else " in "
+    say(leak_outcome(checked, f"{where}{project.name} at {checkout}"))
 
 
 def add_parser(subparsers: Subparsers) -> None:

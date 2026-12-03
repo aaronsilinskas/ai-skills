@@ -59,8 +59,10 @@ def test_a_public_project_is_searched_for_the_patterns_its_home_declares(tmp_pat
     assert grep[grep.index("-e") : grep.index("-e") + 2] == ["-e", "acme/home"]
 
 
-@pytest.mark.parametrize("staged", [False, True], ids=["working tree", "staged"])
-def test_a_private_project_is_not_searched_and_says_it_has_nothing_to_check(tmp_path, staged):
+@pytest.mark.parametrize(("staged", "where"), [(False, "in"), (True, "staged in")])
+def test_a_private_project_is_not_searched_and_says_it_has_nothing_to_check(
+    tmp_path, staged, where
+):
     shell = _shell(tmp_path, leaks="docs/setup.md:3:see owner/secret and /fixture/home/relay\n")
     lines: list[str] = []
 
@@ -73,8 +75,8 @@ def test_a_private_project_is_not_searched_and_says_it_has_nothing_to_check(tmp_
 
     assert not shell.ran("grep")
     assert lines == [
-        "leak check skipped: the project is private, so it has nothing to check:"
-        f" proto at {tmp_path / 'proto'}"
+        f"leak check skipped {where} proto at {tmp_path / 'proto'}: the project is private, so it"
+        " has nothing to check"
     ]
 
 

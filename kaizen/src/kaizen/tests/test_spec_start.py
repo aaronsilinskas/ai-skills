@@ -115,7 +115,10 @@ def test_start_skips_the_leak_check_for_a_private_project_and_says_so(tmp_path):
     start(25, shell, home=home_for(projects), say=lines.append)
 
     assert not shell.ran("grep")
-    assert "leak check skipped: the project is private, so it has nothing to check" in lines
+    assert (
+        "leak check skipped in origin/main: the project is private, so it has nothing to check"
+        in lines
+    )
     assert shell.ran("push")
 
 

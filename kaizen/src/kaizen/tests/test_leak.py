@@ -51,12 +51,10 @@ def test_an_own_reference_in_text_is_refused_for_a_public_project(home, user):
     assert "issue body line 1: own reference owner/home" in refusal
 
 
-def test_a_private_project_passes_text_every_rule_refuses_and_says_it_checked_nothing(home, user):
+def test_a_private_project_passes_text_every_rule_refuses(home, user):
     text = f"part of owner/home, see {TILDE}/dev/elsewhere and owner/secret\n"
 
-    checked = leak_check_text({"issue body": text}, home, public=False, user_home=user)
-
-    assert checked is False
+    leak_check_text({"issue body": text}, home, public=False, user_home=user)
 
 
 def test_text_naming_only_registered_paths_registered_repos_and_third_parties_passes(home, user):

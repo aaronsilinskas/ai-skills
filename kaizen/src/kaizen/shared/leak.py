@@ -2,9 +2,10 @@
 
 It refuses committed text that points outside the current home (see
 ``docs/adr/0002-homes-never-reference-each-other.md``). It guards public text only
-(``docs/adr/0006-leak-check-guards-public-text-only.md``): a private project gets no rules, so
-every caller skips it without a branch of its own. Each rule is an allowlist built from the home's
-own facts: a search finds candidates, and whatever the home doesn't cover is refused.
+(``docs/adr/0006-leak-check-guards-public-text-only.md``): callers pass the project's ``public``
+key, and the decision to skip a private project is made here alone. Each rule is an allowlist
+built from the home's own facts: a search finds candidates, and whatever the home doesn't cover
+is refused.
 
 - *own reference*: one of the home's own leak patterns.
 - *outside path*: a local absolute path, ``~/`` or the user's home directory followed by more,
@@ -29,9 +30,6 @@ from kaizen.shared.home import MARKER, Home
 from kaizen.shared.registry import all_projects
 
 _FIX_BY_ALLOWING = f"add it to leak.allow in the home's {MARKER}"
-
-SKIPPED_PRIVATE = "leak check skipped: the project is private, so it has nothing to check"
-"""What a caller that reports says when the check returned ``False``."""
 
 
 class Rule(Enum):
@@ -148,15 +146,15 @@ def leak_check_text(
     *,
     public: bool,
     user_home: Path | None = None,
-) -> bool:
+) -> None:
     """Refuses, listing each offending text, line, rule and fix, when text ``kaizen`` is about to
     send to a *public* project's GitHub repo points outside *home*: the same rules as
-    ``leak_check``, run before any ``gh`` call. Returns whether it checked, as ``leak_check`` does.
+    ``leak_check``, run before any ``gh`` call. Text for a private project is never checked.
 
     *texts* maps what each text is (such as ``"PR body"``) to the text.
     """
     if not public:
-        return False
+        return
     rules = _Rules.for_home(home, user_home or Path.home())
     lines = [
         (f"{label} line {number}", line)
@@ -164,7 +162,14 @@ def leak_check_text(
         for number, line in enumerate(text.splitlines(), 1)
     ]
     _refuse(_findings(rules, lines), "text for GitHub", "fix each line as it says, then rerun")
-    return True
+
+
+def leak_outcome(checked: bool, where: str = "") -> str:
+    """The line a command prints after ``leak_check`` returned *checked*, naming *where* it
+    searched (such as ``" in origin/main"``)."""
+    if checked:
+        return f"leak check found nothing{where}"
+    return f"leak check skipped{where}: the project is private, so it has nothing to check"
 
 
 class LeakFoundError(RefusalError):

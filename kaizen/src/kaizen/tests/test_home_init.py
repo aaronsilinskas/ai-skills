@@ -648,26 +648,16 @@ FINDING = f"notes.md:3:see {TILDE}/elsewhere/plans\n"
 """A tracked line the leak check finds: a path outside the fixture home."""
 
 
-def test_a_new_home_starts_private_so_init_skips_the_leak_check_and_says_so(tmp_path, capsys):
+@pytest.mark.parametrize("extra", [[], ["--dry-run"]], ids=["real run", "dry run"])
+def test_a_new_home_starts_private_so_init_runs_no_leak_check(tmp_path, capsys, extra):
     root = _repo(tmp_path)
     shell = _shell(root, grep=FINDING)
 
-    assert _init(tmp_path, root, shell=shell) == 0
+    assert _init(tmp_path, root, *extra, shell=shell) == 0
 
     assert not shell.ran("grep")
     out = capsys.readouterr().out.splitlines()
-    assert "leak check skipped: the project is private, so it has nothing to check" in out
-    assert not any("notes.md:3" in line for line in out)
-
-
-def test_dry_run_skips_the_leak_check_and_says_it_would_run_it(tmp_path, capsys):
-    root = _repo(tmp_path)
-    shell = _shell(root)
-
-    assert _init(tmp_path, root, "--dry-run", shell=shell) == 0
-
-    assert shell.ran("grep") == []
-    assert "would run the leak check over the home's committed files" in capsys.readouterr().out
+    assert not any(line.startswith(("leak check", "would run the leak check")) for line in out)
 
 
 def test_the_closing_checklist_lists_what_only_the_user_can_do(tmp_path, capsys):
@@ -683,10 +673,10 @@ def test_the_closing_checklist_lists_what_only_the_user_can_do(tmp_path, capsys)
         "kaizen project add <name> <path>` for each project",
         "permissions.additionalDirectories",
         "projects/newhome.md: public, check, code_paths",
-        "kaizen project leak-check` again after the first commit",
         "commit the result through a PR",
     ]:
         assert any(item in line for line in checklist), item
+    assert not any("leak" in line for line in checklist)
 
 
 def test_the_checklists_install_line_says_only_to_have_kaizen_on_the_path(tmp_path, capsys):
@@ -699,23 +689,20 @@ def test_the_checklists_install_line_says_only_to_have_kaizen_on_the_path(tmp_pa
     assert not any(word in line for word in ["uv", "pip", "git", "http", "/"])
 
 
-def test_init_help_describes_the_leak_to_dos_and_the_checklist(tmp_path, capsys):
+def test_init_help_says_it_runs_no_leak_check_and_lists_the_checklist(tmp_path, capsys):
     with pytest.raises(SystemExit):
         main(["home", "init", "--help"], cwd=tmp_path, env={})
 
     out = " ".join(capsys.readouterr().out.split())
     for text in [
-        "prints each finding as a to-do",
-        "searches committed files only, and findings never fail the command",
+        "It runs no leak check: the home's page starts private, and the check runs for public"
+        " projects only",
         "restart the session in the home's root, so KAIZEN_HOME",
         "kaizen project add <name> <path>` for each project",
         "permissions.additionalDirectories",
         "settle the to-do fields on projects/<repo>.md",
-        "kaizen project leak-check` again after the first commit",
         "commit the result through a PR",
         'AGENTS.md: "kaizen must be on the PATH; if it is not, ask the user to install it."',
-        "skips the leak check",
-        "A private home, as its page starts, is not checked",
     ]:
         assert text in out
 
