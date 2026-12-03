@@ -388,11 +388,12 @@ Done when every readable page sets `code_paths`, and sets `check` or has its sev
 
 The **leak check** refuses text in the home's files that points outside the home: a local path or a repo of the home's owners that the home neither registers nor allows, and in a public project, the home's own repo and path.
 Its fixes edit what the other sections wrote, so it runs after their writes; while exploring, run it only when the marker already exists.
-On a run that writes nothing, that run while exploring is its only one, and it skips the untracked setup files that the end report lists as `(untracked)`.
+On a run that writes nothing, that run while exploring is its only one.
 Run it without asking: the user is asked only about a finding.
 A run that finds nothing puts the section **in step**, in the summary and in the end report.
 
-**Files written.** The check searches tracked files only, so after the other sections' writes, first mark every untracked setup file **intent-to-add**, so every file the commit will name is searched:
+**Before each run.** The check searches tracked files only, so before every run of it, the one while exploring included, first mark every untracked setup file **intent-to-add**, so every file the commit will name is searched.
+This changes no file's content, only records paths in the index, so it needs no confirmation:
 
 ```sh
 sh <base directory>/scripts/intent-to-add.sh
