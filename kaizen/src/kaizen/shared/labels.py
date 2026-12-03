@@ -24,6 +24,7 @@ DEFAULT_WORKFLOW_LABELS = (
     Label("needs-info", "d876e3", "Waiting on reporter for more information"),
     Label("ready-for-agent", "0e8a16", "Fully specified, ready for an AFK agent"),
     Label("ready-for-human", "1d76db", "Requires human implementation"),
+    Label("wontfix", "ffffff", "This will not be worked on"),
     Label("idea", "c5def5", "Idea captured to revisit later"),
     Label("spec", "5319e7", "Published, grilled spec ready for to-tickets"),
     Label("wayfinder:map", "bfd4f2", "Wayfinder map"),

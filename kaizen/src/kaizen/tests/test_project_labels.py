@@ -37,7 +37,7 @@ def test_the_missing_workflow_labels_are_created_with_the_default_colour_and_des
     create_missing_labels(shell, home=home_for(proto_projects(tmp_path)), say=quiet)
 
     creates = shell.ran("label", "create")
-    assert len(creates) == 11
+    assert len(creates) == len(DEFAULT_WORKFLOW_LABELS)
     assert [
         "gh",
         "label",
@@ -145,7 +145,7 @@ def test_a_failed_creation_exits_1_after_every_other_label_and_repo_is_tried(tmp
     code = create_missing_labels(shell, home=home_for(_two_projects(tmp_path)), say=quiet)
 
     assert code == 1
-    assert len(shell.ran("label", "create")) == 2 * 11
+    assert len(shell.ran("label", "create")) == 2 * len(DEFAULT_WORKFLOW_LABELS)
 
 
 def test_a_failed_creation_is_reported_with_gh_s_error(tmp_path):
@@ -167,7 +167,7 @@ def test_each_repo_s_summary_counts_the_labels_created_failed_present_and_differ
 
     create_missing_labels(shell, home=home_for(proto_projects(tmp_path)), say=lines.append)
 
-    assert lines[-1] == "owner/proto: 9 created, 0 failed, 2 already present (1 differ)"
+    assert lines[-1] == "owner/proto: 10 created, 0 failed, 2 already present (1 differ)"
 
 
 def test_a_repo_whose_labels_cannot_be_listed_is_refused_before_any_label_is_created(tmp_path):
@@ -209,3 +209,11 @@ def test_a_marker_setting_workflow_labels_still_gets_the_default_set(tmp_path, s
 
     created = [cmd[3] for cmd in shell.ran("label", "create")]
     assert created == [label.name for label in DEFAULT_WORKFLOW_LABELS]
+
+
+def test_wontfix_is_a_workflow_label_with_githubs_default_colour_and_description():
+    wontfix = [label for label in DEFAULT_WORKFLOW_LABELS if label.name == "wontfix"]
+
+    assert [(label.color, label.description) for label in wontfix] == [
+        ("ffffff", "This will not be worked on")
+    ]
