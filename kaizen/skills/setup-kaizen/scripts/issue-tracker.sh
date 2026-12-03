@@ -4,10 +4,10 @@
 # seeds/issue-tracker.md with <flag> replaced by the value pr-flag.sh reads
 # from the doc, so the home keeps its PR flag. Run it from the home's root:
 #
-#   sh <skill base directory>/scripts/issue-tracker.sh check docs/agents/issue-tracker.md
-#   sh <skill base directory>/scripts/issue-tracker.sh print docs/agents/issue-tracker.md
-#   sh <skill base directory>/scripts/issue-tracker.sh write docs/agents/issue-tracker.md
-#   sh <skill base directory>/scripts/issue-tracker.sh write docs/agents/issue-tracker.md <edited draft>
+#   sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" check docs/agents/issue-tracker.md
+#   sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" print docs/agents/issue-tracker.md
+#   sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" write docs/agents/issue-tracker.md
+#   sh "${CLAUDE_SKILL_DIR}/scripts/issue-tracker.sh" write docs/agents/issue-tracker.md <edited draft>
 #
 # check prints `missing`, `differs` or `in step`, and exits 1 when the doc
 # needs a write. print prints the draft, so `print ... | diff -u <doc> -` shows

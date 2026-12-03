@@ -4,9 +4,9 @@
 # home's pre-commit config, from seeds/hook-entries.yaml. Run it from the
 # home's root:
 #
-#   sh <skill base directory>/scripts/hook-entries.sh check
-#   sh <skill base directory>/scripts/hook-entries.sh print
-#   sh <skill base directory>/scripts/hook-entries.sh write
+#   sh "${CLAUDE_SKILL_DIR}/scripts/hook-entries.sh" check
+#   sh "${CLAUDE_SKILL_DIR}/scripts/hook-entries.sh" print
+#   sh "${CLAUDE_SKILL_DIR}/scripts/hook-entries.sh" write
 #
 # It reads .pre-commit-config.yaml, or the config named as its second argument.
 # An entry is present when the config holds its `entry: kaizen hook <command>`

@@ -2,7 +2,7 @@
 #
 # stand-apart.sh: setup-kaizen's step 1 refusal. Run it from the repo's root:
 #
-#   sh <skill base directory>/scripts/stand-apart.sh
+#   sh "${CLAUDE_SKILL_DIR}/scripts/stand-apart.sh"
 #
 # It refuses a repo that would not stand apart as a home: one inside another
 # home (a kaizen.toml in a directory above the root), or one whose KAIZEN_HOME

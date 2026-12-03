@@ -1,7 +1,7 @@
 # Leak fixes
 
 How `setup-kaizen` fixes a leak check finding: read it when the **Leak check** section's run refuses with `refused: leak check:`.
-Run every command from the home's root, with `<base directory>` the folder that holds this file.
+Run every command from the home's root; `${CLAUDE_SKILL_DIR}` is this skill's folder, the one that holds this file.
 
 ## Choose the fix
 
@@ -32,16 +32,16 @@ Show each proposed write as a diff from the fix's script, and run its `write` on
   On a `refused:` line, for a path that is the home's root or a folder above it, recommend a narrower path, or **Remove**.
 
   ```sh
-  sh <base directory>/scripts/marker.sh allow print <match> | diff -u kaizen.toml -
-  sh <base directory>/scripts/marker.sh allow write <match>
+  sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" allow print <match> | diff -u kaizen.toml -
+  sh "${CLAUDE_SKILL_DIR}/scripts/marker.sh" allow write <match>
   ```
 
 - **Remove**: `leak-remove.sh` rewrites the finding's line with each occurrence of the match replaced by the replacement you chose, such as `~/<dir>`.
   When the fix rewrites more of the line than the match, such as a skill's name in place of a link, pass the part of the line to drop as the match.
 
   ```sh
-  sh <base directory>/scripts/leak-remove.sh print <file> <line> <match> <replacement> | diff -u <file> -
-  sh <base directory>/scripts/leak-remove.sh write <file> <line> <match> <replacement>
+  sh "${CLAUDE_SKILL_DIR}/scripts/leak-remove.sh" print <file> <line> <match> <replacement> | diff -u <file> -
+  sh "${CLAUDE_SKILL_DIR}/scripts/leak-remove.sh" write <file> <line> <match> <replacement>
   ```
 
 - **Register**: no write; list the `/setup-home add <path>` run in the end report.

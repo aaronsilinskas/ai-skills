@@ -3,7 +3,7 @@
 # intent-to-add.sh: marks the setup files intent-to-add, so the leak check,
 # which searches tracked files, reads them too. Run it from the home's root:
 #
-#   sh <skill base directory>/scripts/intent-to-add.sh [<file>...]
+#   sh "${CLAUDE_SKILL_DIR}/scripts/intent-to-add.sh" [<file>...]
 #
 # It marks each untracked setup file, the ones end-report.sh lists as
 # `(untracked)`: a file the run created, one it edited that an earlier setup

@@ -4,9 +4,9 @@
 # home's .claude/settings.json, set to the home path. Run it from anywhere in
 # the home's repo:
 #
-#   sh <skill base directory>/scripts/kaizen-home.sh check
-#   sh <skill base directory>/scripts/kaizen-home.sh diff
-#   sh <skill base directory>/scripts/kaizen-home.sh write
+#   sh "${CLAUDE_SKILL_DIR}/scripts/kaizen-home.sh" check
+#   sh "${CLAUDE_SKILL_DIR}/scripts/kaizen-home.sh" diff
+#   sh "${CLAUDE_SKILL_DIR}/scripts/kaizen-home.sh" write
 #
 # The home path is the root from git, written from ~ when it is under $HOME.
 #

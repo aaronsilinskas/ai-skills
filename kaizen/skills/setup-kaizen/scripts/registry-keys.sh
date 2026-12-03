@@ -4,10 +4,10 @@
 # `check` and `code_paths` keys of one page. Run it from the home's root,
 # naming the page:
 #
-#   sh <skill base directory>/scripts/registry-keys.sh pages
-#   sh <skill base directory>/scripts/registry-keys.sh check projects/<page>.md
-#   sh <skill base directory>/scripts/registry-keys.sh print projects/<page>.md [<line>...]
-#   sh <skill base directory>/scripts/registry-keys.sh write projects/<page>.md [<line>...]
+#   sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" pages
+#   sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" check projects/<page>.md
+#   sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" print projects/<page>.md [<line>...]
+#   sh "${CLAUDE_SKILL_DIR}/scripts/registry-keys.sh" write projects/<page>.md [<line>...]
 #
 # pages prints each page, every projects/*.md but projects/README.md, one per
 # line in name order, and nothing when there is none.
