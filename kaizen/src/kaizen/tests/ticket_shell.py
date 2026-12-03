@@ -106,12 +106,14 @@ def spec_file(tmp_path: Path) -> str:
     return str(spec)
 
 
-def ticket_manifest(tmp_path: Path) -> str:
-    """A ticket manifest under *tmp_path*: parent #300 and one ticket, ``a``, titled
-    ``Add kaizen``."""
-    (tmp_path / "a.md").write_text("Body.\n")
+def ticket_manifest(tmp_path: Path, tickets: list[dict] | None = None) -> str:
+    """A ticket manifest under *tmp_path* with parent #300 and *tickets*, each body file
+    written (default: one ticket, ``a``, titled ``Add kaizen``)."""
+    if tickets is None:
+        tickets = [{"key": "a", "title": "Add kaizen", "body_file": "a.md"}]
+    for ticket in tickets:
+        (tmp_path / ticket["body_file"]).write_text("Body.\n")
     manifest = tmp_path / "tickets.json"
-    tickets = [{"key": "a", "title": "Add kaizen", "body_file": "a.md"}]
     manifest.write_text(json.dumps({"parent": 300, "tickets": tickets}))
     return str(manifest)
 
