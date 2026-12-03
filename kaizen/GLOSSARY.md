@@ -108,7 +108,7 @@ _Avoid_: vendored file, template, generated file
 **Home overlay**:
 The home's own notes that hold the rules only that home follows.
 It adds to the sidecar skill's rules and wins where they differ, as the sidecar skill's rules win over the vendored skill's.
-Only the home writes it: no tool or skill install touches it.
+Only the home edits it: `setup-kaizen` writes a starter in a new home, and no tool or skill install touches it after that.
 _Avoid_: override, customisation, local patch
 
 **Sidecar skill**:
@@ -118,7 +118,7 @@ _Avoid_: patch skill, wrapper skill, overlay skill
 
 **Managed settings**:
 The part of a home's Claude Code settings that syncing owns: only the git stash deny rule, whose entries `kaizen home sync` and `kaizen home init` add to the settings' deny list.
-Every other key and entry in that file is the home's, and so is the env variable that names the home, which only `kaizen home init` writes.
+Every other key and entry in that file is the home's, and so is the env variable that names the home, which `setup-kaizen` and `kaizen home init` write.
 _Avoid_: synced settings, managed keys
 
 **Hook**:
@@ -128,7 +128,7 @@ _Avoid_: pre-commit script, check (a check command is something else)
 
 **Hook entry**:
 One hook's stanza in the `repo: local` item of a pre-commit config, running it through `kaizen` with `language: system`.
-A synced file lists every hook entry, and `kaizen home init` writes them into a new home's hook config once; the hook config itself is the home's own, and syncing never edits it.
+`setup-kaizen` adds the hook entries a home's hook config lacks, and `kaizen home init` writes them into a new home's; the hook config itself is the home's own, and syncing never edits it.
 _Avoid_: hook config (that is the whole file), hook manifest
 
 **Synced version**:

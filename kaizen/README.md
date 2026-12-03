@@ -58,6 +58,19 @@ npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skil
 
 `npx skills update` updates it from the same URL.
 
+## The setup skills
+
+Two skills set up a home, each in one guided run that writes only what you confirm, and each audits an existing home the same way.
+Run `/setup-home` first: it makes the repo a home, with its list of projects, and needs no kaizen.
+Then run `/setup-kaizen`, which layers kaizen onto that home: `kaizen.toml`, the hook entries, the leak check and the rest.
+
+`setup-home` comes with `npx skills add aaronsilinskas/ai-skills`, and runs after `/setup-matt-pocock-skills`.
+`setup-kaizen` is work in progress too, and that install leaves it out, so install it by URL from the home's root:
+
+```sh
+npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skills/setup-kaizen
+```
+
 ## Upgrade
 
 Install without a version pin.

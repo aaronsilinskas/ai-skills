@@ -12,7 +12,7 @@ The rules a kaizen home follows when it runs the vendored skills, kept here so t
 Where rules differ, the home overlay wins over these notes, and these notes win over the vendored skill.
 
 Read the home overlay, `docs/agents/home-overlay.md` in the home, alongside the notes file below.
-Each of its headings names the notes file its rules add to, such as `## issue-conventions.md: the tracker repo`.
+Each of its headings names the notes file its rules add to, such as `## implement.md: start a ticket worktree`.
 The overlay is the home's own file, which neither this skill nor any tool writes.
 A home with no overlay follows these notes as written.
 
