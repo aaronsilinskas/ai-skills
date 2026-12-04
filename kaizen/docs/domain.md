@@ -90,9 +90,10 @@ One module per command; each group's `--help` lists them.
 - The import contracts in `pyproject.toml`: `shared/` imports no command group (the CLI excepted), `spec/` imports nothing of `ticket/`, and `shared/registry.py` imports nothing of `shared/ticket_worktree.py`.
 - Registry frontmatter is flat `key: value` lines (strings, `true`/`false`), parsed without a YAML dependency.
 - Homes never reference each other (ADR 0002).
+- Every command refuses to run on a release older than the home's **synced version** (ADR 0003).
 - Ticket work never happens in a **main checkout**, which may hold other sessions' uncommitted work.
 - `ticket ship` and `ticket finish` refuse a spec's ticket and point to `spec integrate`; `spec integrate` pushes only after the check command passes, and never pushes the ticket branch (ADR 0001).
-- `home sync` overwrites local edits to synced files and never touches the home overlay, the hook config or any other file the home owns (ADR 0004).
+- `home sync` overwrites local edits to synced files and never touches the home overlay, the hook config or any other file the home owns (ADR 0004, superseded by ADR 0005, which phases `home sync` out).
 - `home init` names no home but the new one and writes the marker last, so a failure partway leaves none (ADR 0002).
 - `project add` prompts only through its `ask` seam, set only when stdin is a terminal, and refuses a missing required key otherwise.
 - `home sync` refuses a local build unless it is `--dry-run --allow-dev`, since a plain sync would record a version that is not `X.Y.Z`.
