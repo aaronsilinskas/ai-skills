@@ -85,7 +85,6 @@ _Avoid_: feature branch, spec branch
 
 **Integrate**:
 To merge one finished ticket into its spec's integration branch, once the project's check command passes on the result.
-The ticket's branch is never pushed; only the integration branch is.
 _Avoid_: land, merge in
 
 **Scratch worktree**:
@@ -133,7 +132,6 @@ _Avoid_: hook config (that is the whole file), hook manifest
 
 **Synced version**:
 The kaizen release a home was last synced with, recorded in its home marker by `kaizen home sync` and `kaizen home init`.
-Every command refuses to run on a release older than it, since the home's synced files may describe commands that release lacks.
 _Avoid_: pin, home version
 
 **Local build**:
