@@ -23,6 +23,14 @@ Add these to every brief, beside the skill's context pointers, goal and scope:
 - **One scratch folder each, as an absolute path.** Give each agent its own scratch subfolder and tell it to keep every temp file there, since agents sharing one folder overwrite each other's files. Spell the path out in full: the Write tool doesn't expand environment variables, so a path that starts with a variable creates a folder with that literal name in the working directory.
 - **Findings in the handback.** Ask each agent other than a research agent for its findings in its handback text, never in a report file. Claude Code refuses a sub-agent's report-style file write, and a file the session never reads is lost. The session saves anything worth keeping. A research agent writes a notes file instead, as [research.md](research.md) says.
 
+## Show the plan
+
+When the `progress` tool from the agent-progress plugin is available, send it the whole plan as soon as the plan is settled: a `title`, every task in order in `tasks` with `after` for the tasks it waits on, and `done`.
+Give each Agent a `description` equal to its task's title, so the panel matches the run to its task.
+Add the steps no agent runs, such as background shell jobs or the user's own steps, as tasks too, and count them in `done` yourself; the panel never sees them start, so it lists them as planned until the plan finishes.
+Raise `done` each time a task is accepted, send a new `tasks` list under the same `title` on a re-plan (a new title starts a new plan), and send `finished: true` at the end.
+Only the main session can call the tool; a sub-agent's call is ignored.
+
 ## Keep guidance where the user can see it
 
 Keep guidance that changes how a skill or workflow runs where the user can see and review it: the repo's agent docs, a skill, or the wiki.
