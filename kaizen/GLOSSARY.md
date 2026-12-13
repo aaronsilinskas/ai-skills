@@ -9,7 +9,7 @@ Its layout and constraints are in `docs/domain.md`, and its decisions in `docs/a
 
 **Home**:
 A git repo where agent sessions start.
-It holds the project registry, the agent docs those sessions follow and the facts its leak check needs, and it says nothing about any other home.
+It holds the project registry, the agent docs those sessions follow and the facts its leak check needs.
 A user may run several homes whose work must not mix.
 _Avoid_: workspace, hub
 
@@ -70,7 +70,6 @@ _Avoid_: agent worktree, scratch worktree (that is a command's temporary worktre
 
 **Base**:
 The branch a ticket is built on and compared against: its spec's integration branch, or else the project's remote default branch.
-`kaizen ticket diff --base` prints its merge base with the ticket, the commit to review from, which stays put while the base moves on.
 _Avoid_: upstream, parent branch, target branch
 
 **Docs change**:
@@ -135,6 +134,5 @@ The kaizen release a home was last synced with, recorded in its home marker by `
 _Avoid_: pin, home version
 
 **Local build**:
-A kaizen installed from a checkout of its repo rather than a release from PyPI.
-When its version is not `X.Y.Z`, such as a `.dev` one, no command records it as a home's synced version, and `kaizen home sync --dry-run --allow-dev` previews what it would sync.
+A kaizen installed from a checkout of its repo rather than a release from PyPI, so its version is not `X.Y.Z`, such as a `.dev` one.
 _Avoid_: dev install, unreleased kaizen

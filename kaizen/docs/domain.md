@@ -10,7 +10,7 @@ Each command's `--help` says what it checks and does; this map holds only what `
   The distribution is `kaizen-kit`, the module `kaizen`, and both console scripts, `kaizen` and `kz`, run the same entry point.
   The LICENSE sits at the repo root, outside `kaizen/`, so the sdist copies it in and a wheel built from that sdist ships it.
 - `kaizen/src/kaizen/`: the module: its shared code (`shared/`), its command groups (`ticket/`, `spec/`, `project/`, `pr/`, `issue/`, `home/`, `hook/`) and their tests (`tests/`).
-- `kaizen/src/kaizen/__init__.py`: `__version__`, the running version, read from the package metadata and built from the latest `kaizen-v*` git tag through `hatch-vcs`.
+- `kaizen/src/kaizen/__init__.py`: `__version__`, the running version.
 - `kaizen/src/kaizen/tests/`: the pytest tests, inside the package so the import contracts cover them, and left out of the built wheel.
   `ticket_shell.py` holds the recording runner that replaces git and gh, `real_git.py` the real-git fixtures for the `*_git.py` tests, and `leak_home.py` the fixture home both leak check test files judge text in.
   `test_fixture_names.py` and `test_dry_run.py` enforce the fixture and `--dry-run` constraints below.
@@ -30,7 +30,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
 
 - `shared/cli.py`: the CLI and its one entry point, `main`.
   Commands are grouped noun then verb, and each command module registers its own subparser and its command record, listed under its group in `GROUPS`.
-  `main` resolves the home once, after argument parsing and before the handler, and runs the **synced version** check unless the command is `home init` or `--help`.
+  `main` resolves the home and runs the **synced version** check before the handler.
   `run`, `cwd`, `env`, `version` and `latest` are the seams tests use to point kaizen at a fixture home, a recording runner and a chosen version with no install or network; only `home init` and `home sync` receive the version seams, as an `Install`.
   A `RefusalError` exits 1 with `refused:`, a failed git or gh command or a `StepFailedError` exits 1 with `error:`, and anything else is a crash.
   Every run past argument parsing ends its stderr with `kaizen: exit <code>`.
