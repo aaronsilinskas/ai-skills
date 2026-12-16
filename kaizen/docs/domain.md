@@ -30,11 +30,10 @@ Paths below are relative to `kaizen/src/kaizen/`.
 
 - `shared/cli.py`: the CLI and its one entry point, `main`.
   Commands are grouped noun then verb, and each command module registers its own subparser and its command record, listed under its group in `GROUPS`.
-  `main` resolves the home and runs the **synced version** check before the handler.
   `run`, `cwd`, `env`, `version` and `latest` are the seams tests use to point kaizen at a fixture home, a recording runner and a chosen version with no install or network; only `home init` and `home sync` receive the version seams, as an `Install`.
   A `RefusalError` exits 1 with `refused:`, a failed git or gh command or a `StepFailedError` exits 1 with `error:`, and anything else is a crash.
   Every run past argument parsing ends its stderr with `kaizen: exit <code>`.
-- `shared/command_records.py`: the three command records, one per handler signature: `HomeCommand` for every ordinary command, `InstallCommand` for `home sync` and `HomelessCommand` for `home init`.
+- `shared/command_records.py`: the command records, one per handler signature: `HomeCommand` for every ordinary command, `InstallCommand` for `home sync` and `HomelessCommand` for `home init`.
   The dispatcher matches on the record's type, so no command's own flags reach it.
 - `shared/common.py`: what every command shares: the `Runner` seam tests replace, `RefusalError` (raised before anything mutating runs) and `StepFailedError` (a step failed after earlier steps changed things).
 - `shared/home.py`: home discovery (`find_home`, returning a `Home`) and the files that make a new home.
@@ -47,11 +46,8 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/ticket_worktree.py`: the **ticket worktree**: `TicketWorktree`, worked out from a worktree's path and branch, and the git operations a command runs on it.
 - `shared/branch.py`: the branch names (an **integration branch**, its tickets' branches, a lone ticket's branch, a **docs change**'s branch, and the `spec-<N>-domain-docs` branch of a **domain-docs PR**) and the merge subject that **integrates** a ticket.
   It also fast-forwards the **main checkout** after a finish and fetches one branch from `origin` into a checkout.
-- `shared/leak.py`: the **leak check**, for every command that pushes, opens a PR or publishes an issue (ADR 0002).
-  It runs for public projects only (ADR 0006): callers pass the project, and only this module decides to skip a private one, so every entry point, the commit hook included, skips it alike.
-  `home init` runs no leak check, since a new home's page starts private.
-  `leak_check` searches a checkout's tracked files, a commit's tree or the index; `leak_check_text` searches text about to be sent to GitHub.
-  `LeakFoundError` is its refusal.
+- `shared/leak.py`: the **leak check**, for every command that pushes, opens a PR or publishes an issue.
+  `leak_check` searches a checkout's tracked files, a commit's tree or the index, `leak_check_text` searches text about to be sent to GitHub, and `LeakFoundError` is its refusal.
 - `shared/version.py`: the **synced version** check, and the PyPI lookup `home sync` makes.
 - `shared/synced.py`: the **synced files**: `SYNCED_FILES`, the manifest of each file and its template in `shared/templates/`, and `render`, the one entry point every command that renders them uses.
   It also holds the **managed settings**, merged by `home init` and `home sync` through the same function.
@@ -70,7 +66,7 @@ One module per command; each group's `--help` lists them.
   `ticket/common.py` holds the group's gh queries and its refusal of a closed issue.
 - `spec/`: publish a spec, and start, integrate, ship, finish or report the status of its integration branch.
   `spec/common.py` reads a spec's sub-issues and each ticket's blockers.
-  An open blocker not yet integrated keeps a ticket off `spec status`'s frontier, and `ticket start --spec` warns about it but starts the ticket.
+  An open blocker not yet integrated keeps a ticket off the **frontier**, and `ticket start --spec` warns about it but starts the ticket.
 - `project/`: `project add`, which registers a project with the home, `project leak-check`, and `project labels`.
 - `issue/`: `issue show`, `issue link` and `issue publish`, built on the issue graph.
 - `pr/`: `pr wait`, which waits for a PR's checks and exits by their outcome.
@@ -90,6 +86,8 @@ One module per command; each group's `--help` lists them.
 - The import contracts in `pyproject.toml`: `shared/` imports no command group (the CLI excepted), `spec/` imports nothing of `ticket/`, and `shared/registry.py` imports nothing of `shared/ticket_worktree.py`.
 - Registry frontmatter is flat `key: value` lines (strings, `true`/`false`), parsed without a YAML dependency.
 - Homes never reference each other (ADR 0002).
+- The **leak check** runs for public projects only (ADR 0006): callers pass the project, and only `shared/leak.py` decides to skip a private one, so every entry point, the commit hook included, skips it alike.
+  `home init` runs no leak check, since a new home's page starts private.
 - Every command refuses to run on a release older than the home's **synced version** (ADR 0003).
 - Ticket work never happens in a **main checkout**, which may hold other sessions' uncommitted work.
 - `ticket ship` and `ticket finish` refuse a spec's ticket and point to `spec integrate`; `spec integrate` pushes only after the check command passes, and never pushes the ticket branch (ADR 0001).
