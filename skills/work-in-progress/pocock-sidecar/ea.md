@@ -1,18 +1,15 @@
-# chief-of-staff: sidecar notes
+# ea: sidecar notes
 
-Refinements to the `chief-of-staff` skill.
+Refinements to the `ea` skill.
 
 ## Before fan-out
 
-Settle the rules that will judge a body of work (its standards, review bar and cross-cutting decisions) before fanning out agents to build it.
+Settle with the user the rules that will judge a body of work (its standards, review bar and cross-cutting decisions) before fanning out agents to build it.
 Work built before its rules settle is judged by rules its agents never saw, so it comes back for rework or a second review.
-
-Report each finished item to the user in one line, and give detail when they ask.
-With several agents reporting at once, longer reports interleave and the user can no longer scan what finished.
 
 ## Briefing an agent
 
-Add these to every brief, beside the skill's context pointers, goal and scope:
+Add these to every brief, beside the skill's context pointers, goal, ruled-out options and scope:
 
 - **Merge and review constraints, before dispatch.** Say what may auto-merge and what must be split out for human review. A constraint that arrives mid-run reaches agents late, and they redo work to fit it; when a rule must change mid-run, say in the change that rework is expected.
 - **In-flight work by number.** Name another change in flight by its PR or issue number, never as "a change in flight", so the agent can check whether it has merged.
