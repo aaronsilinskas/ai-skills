@@ -120,7 +120,7 @@ Every other key and entry in that file is the home's, and so is the env variable
 _Avoid_: synced settings, managed keys
 
 **Hook**:
-A `kaizen hook` command that a home's or project's pre-commit config runs on each commit: the leak check on the staged files, no commits to the default branch, prose marks in Markdown, and the two comment hooks, section banners and work-tracking references.
+A `kaizen hook` command that a home's or project's pre-commit config runs on each commit: the leak check on the staged files, no commits to the default branch, prose marks in Markdown, and the comment hooks for section banners and work-tracking references.
 A hook refuses with the file, line and rule of each finding, and refuses outright when run outside a home.
 _Avoid_: pre-commit script, check (a check command is something else)
 
