@@ -9,7 +9,7 @@ kaizen's hooks refuse to run outside a home, so other contributors skip the inst
 
 ## Conventions
 
-Skills follow [Matt's authoring conventions](https://github.com/mattpocock/skills/blob/main/CLAUDE.md), the [agentskills.io specification](https://agentskills.io/specification) and its [best practices](https://agentskills.io/skill-creation/best-practices):
+Skills follow [Matt's authoring conventions](https://github.com/mattpocock/skills/blob/main/AGENTS.md), the [agentskills.io specification](https://agentskills.io/specification) and its [best practices](https://agentskills.io/skill-creation/best-practices):
 
 - No em-dashes. Rewrite each sentence by hand rather than substituting a character.
 - An operative cross-skill call says `Call the Skill tool with "x"` (or `Call the Skill tool twice, for "x" and "y"`).

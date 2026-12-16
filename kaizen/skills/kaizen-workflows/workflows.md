@@ -35,8 +35,8 @@ Ship it with `kaizen ticket ship` like a ticket, never with raw `git push` or `g
 Build a ticket with the `tdd` skill.
 Review happens afterwards in `code-review`, against the project's `CODING_STANDARDS.md`.
 
-## chief-of-staff exception
+## ea exception
 
-A session running the `chief-of-staff` skill runs the `to-spec`, `to-tickets` and `implement-spec` steps itself.
+A session running the `ea` skill runs the `to-spec`, `to-tickets` and `implement-spec` steps itself.
 `grill-with-docs` still runs with the user, and the user still gives the go-ahead before publishing.
 Any step the user pre-approves for such a session is a home rule, in the home overlay.

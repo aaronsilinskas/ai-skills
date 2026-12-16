@@ -34,7 +34,7 @@ DEPENDENCY_PATHS=(
   ':(glob)skills/*/setup-matt-pocock-skills/issue-tracker-*.md'
   ':(glob)skills/*/setup-matt-pocock-skills/triage-labels.md'
   ':(glob)skills/*/setup-matt-pocock-skills/domain.md'
-  'CLAUDE.md'
+  'AGENTS.md'
   '.agents/invocation.md'
   ':(glob)skills/*/to-tickets/SKILL.md'
 )

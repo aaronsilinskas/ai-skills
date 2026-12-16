@@ -55,7 +55,7 @@ Read it as in **Read an issue** above.
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets. Labels live in [triage-labels.md](triage-labels.md).
 
-- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `kaizen issue publish ... --label wayfinder:map`.
+- **Map**: a single issue labelled `wayfinder:map`, holding the map body as `/wayfinder` lays it out, its `## Decisions so far` section included. `kaizen issue publish ... --label wayfinder:map`.
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**).
   Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`).
   Once claimed, the ticket is assigned to the driving dev.
@@ -63,4 +63,4 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues),
   drop any with an open blocker (see **Count open blockers**) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
-- **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then add a context pointer (gist + link) under the map's `## Decisions so far` heading.
