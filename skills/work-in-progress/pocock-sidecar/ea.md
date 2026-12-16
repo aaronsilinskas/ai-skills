@@ -4,7 +4,7 @@ Refinements to the `ea` skill.
 
 ## Before fan-out
 
-Settle the rules that will judge a body of work (its standards, review bar and cross-cutting decisions) before fanning out agents to build it.
+Settle with the user the rules that will judge a body of work (its standards, review bar and cross-cutting decisions) before fanning out agents to build it.
 Work built before its rules settle is judged by rules its agents never saw, so it comes back for rework or a second review.
 
 ## Briefing an agent
@@ -30,7 +30,8 @@ Only the main session can call the tool; a sub-agent's call is ignored.
 
 ## Keep guidance where the user can see it
 
-Keep guidance that changes how a skill or workflow runs in the repo's agent docs, a skill or the wiki, never in the agent's auto-memory, which changes how skills run without the user seeing why.
+Keep guidance that changes how a skill or workflow runs where the user can see and review it: the repo's agent docs, a skill, or the wiki.
+Never put it in the agent's auto-memory, which changes how skills run without the user seeing why.
 Put reminders in the issue tracker (an issue or a comment) or on a wiki page, for the same reason.
 
 ## Several homes on one machine

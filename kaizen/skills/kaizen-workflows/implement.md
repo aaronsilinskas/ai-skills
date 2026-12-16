@@ -92,7 +92,7 @@ In the report, name the run that exercised the write path: its command, the data
 ## Review findings
 
 Run `code-review` from the commit `kaizen ticket diff <worktree> --base` prints, never a base picked by hand.
-It is the merge base of the ticket's base and `HEAD`, a SHA that stays put while other tickets integrate, where a ref such as `origin/spec-<N>` moves on and would take in their work.
+It is the merge base of the ticket's base and `HEAD`, so the review covers this ticket's commits and nothing from a base such as `main` that a spec's ticket never started from.
 `kaizen ticket diff <worktree>` shows the commits, stat and diff it will review, and says when the base is not an ancestor of `HEAD`.
 
 Fix every `code-review` finding in this ticket, including judgement calls and doc or GLOSSARY wording a reviewer marks optional.
