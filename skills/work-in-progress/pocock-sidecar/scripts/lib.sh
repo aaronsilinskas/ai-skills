@@ -8,8 +8,7 @@ refuse() {
   exit 1
 }
 
-# Runs a mutating step; when it fails, says so and exits 1. The steps
-# printed above it are done and the rest are not.
+# Runs a mutating step; when it fails, says so and exits 1.
 step() {
   if ! "$@"; then
     printf 'error: "%s" failed; the steps printed above are done, the rest are not\n' "$*" >&2
@@ -21,6 +20,26 @@ step() {
 main_checkout() {
   _lib_common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir) || return 1
   dirname "$_lib_common"
+}
+
+# Sets worktree, checkout and branch from the ticket worktree folder $1, or
+# refuses one that is the main checkout or is not on a branch.
+ticket_worktree() {
+  worktree=$(cd "$1" && pwd) || exit 1
+  checkout=$(main_checkout "$worktree") || exit 1
+  [ "$(cd "$worktree" && pwd -P)" != "$(cd "$checkout" && pwd -P)" ] ||
+    refuse "not a worktree" "$worktree is the main checkout" "pass a ticket worktree"
+  # shellcheck disable=SC2034  # the scripts that source this file read it
+  branch=$(git -C "$worktree" symbolic-ref --quiet --short HEAD) ||
+    refuse "no branch" "$worktree is not on a branch" "pass a ticket worktree on its ticket branch"
+}
+
+# Refuses while the worktree has uncommitted changes, listing them; $1 is the fix.
+refuse_uncommitted() {
+  _lib_status=$(git -C "$worktree" status --porcelain) || exit 1
+  [ -z "$_lib_status" ] || refuse "uncommitted changes" "$worktree has uncommitted changes:
+$_lib_status" "$1"
+  echo "worktree is clean"
 }
 
 # Refuses while the shared pre-commit hook of main checkout $1 runs from an

@@ -23,12 +23,7 @@ if [ $# -ne 1 ] || [ -z "$1" ]; then
 fi
 
 if [ -d "$1" ]; then
-  worktree=$(cd "$1" && pwd)
-  checkout=$(main_checkout "$worktree") || exit 1
-  [ "$(cd "$worktree" && pwd -P)" != "$(cd "$checkout" && pwd -P)" ] ||
-    refuse "not a worktree" "$worktree is the main checkout" "pass a ticket worktree, or a spec's branch name"
-  branch=$(git -C "$worktree" symbolic-ref --quiet --short HEAD) ||
-    refuse "no branch" "$worktree is not on a branch" "pass a ticket worktree on its ticket branch"
+  ticket_worktree "$1"
 else
   worktree=
   branch=$1
@@ -36,50 +31,50 @@ else
     refuse "not in a checkout" "$(pwd) is not in a git checkout" "run it from the project's main checkout"
 fi
 
+# Refuses because the local branch at $1 has commits the merged PR lacks.
+refuse_unmerged_commits() {
+  refuse "unmerged commits" "$branch head $1 is not PR #$number's head $pr_head$2" \
+    "open a new PR for the extra commits, or drop them if they are not wanted"
+}
+
 prs=$(cd "$checkout" && gh pr list --head "$branch" --state all \
   --json number,state,url,headRefOid --jq '.[] | [.number, .state, .url, .headRefOid] | @tsv') || exit 1
 [ -n "$prs" ] || refuse "no PR" "no PR from $branch" "open the PR and get it merged first"
 merged=$(printf '%s\n' "$prs" | awk -F '\t' '$2 == "MERGED" { print; exit }')
 if [ -z "$merged" ]; then
-  newest=$(printf '%s\n' "$prs" | head -n 1)
-  refuse "unmerged PR" \
-    "PR #$(echo "$newest" | cut -f 1) ($(echo "$newest" | cut -f 3)) is $(echo "$newest" | cut -f 2), not MERGED" \
+  IFS='	' read -r number state url pr_head <<END
+$(printf '%s\n' "$prs" | head -n 1)
+END
+  refuse "unmerged PR" "PR #$number ($url) is $state, not MERGED" \
     "wait until the PR is merged on GitHub, then rerun"
 fi
-number=$(echo "$merged" | cut -f 1)
-pr_head=$(echo "$merged" | cut -f 4)
-echo "PR #$number is merged: $(echo "$merged" | cut -f 3)"
+IFS='	' read -r number state url pr_head <<END
+$merged
+END
+echo "PR #$number is merged: $url"
 
 if [ -n "$worktree" ]; then
-  head=$(git -C "$worktree" rev-parse HEAD) || exit 1
-  if [ "$head" = "$pr_head" ]; then
+  local_head=$(git -C "$worktree" rev-parse HEAD) || exit 1
+  if [ "$local_head" = "$pr_head" ]; then
     echo "$branch head matches the merged PR's head $pr_head"
   else
     git -C "$worktree" fetch -q origin "pull/$number/head" ||
       refuse "no PR head" "could not fetch PR #$number's head from origin to compare it with $branch" \
         "check the network and origin, then rerun"
-    git -C "$worktree" merge-base --is-ancestor "$head" "$pr_head"
+    git -C "$worktree" merge-base --is-ancestor "$local_head" "$pr_head"
     case $? in
-      0) echo "$branch head $head is an ancestor of the merged PR's head $pr_head: the PR gained commits on GitHub" ;;
-      1) refuse "unmerged commits" \
-        "$branch head $head is not PR #$number's head $pr_head nor an ancestor of it" \
-        "open a new PR for the extra commits, or drop them if they are not wanted" ;;
-      *) refuse "no PR head" "could not compare $branch head $head with PR #$number's head $pr_head" \
+      0) echo "$branch head $local_head is an ancestor of the merged PR's head $pr_head: the PR gained commits on GitHub" ;;
+      1) refuse_unmerged_commits "$local_head" " nor an ancestor of it" ;;
+      *) refuse "no PR head" "could not compare $branch head $local_head with PR #$number's head $pr_head" \
         "check that the worktree's repository is intact, then rerun" ;;
     esac
   fi
-  status=$(git -C "$worktree" status --porcelain) || exit 1
-  [ -z "$status" ] || refuse "uncommitted changes" "$worktree has uncommitted changes:
-$status" "commit and ship them in a new PR, or discard them if they are not wanted"
-  echo "worktree is clean"
+  refuse_uncommitted "commit and ship them in a new PR, or discard them if they are not wanted"
   refuse_hook_inside "$checkout" "$worktree"
-  local_head=$head
 else
-  local_head=$(git -C "$checkout" for-each-ref --format='%(objectname)' "refs/heads/$branch") || exit 1
+  local_head=$(git -C "$checkout" rev-parse --verify --quiet "refs/heads/$branch") || local_head=
   if [ -n "$local_head" ]; then
-    [ "$local_head" = "$pr_head" ] || refuse "unmerged commits" \
-      "$branch head $local_head is not PR #$number's head $pr_head" \
-      "open a new PR for the extra commits, or drop them if they are not wanted"
+    [ "$local_head" = "$pr_head" ] || refuse_unmerged_commits "$local_head"
     echo "$branch head matches the merged PR's head $pr_head"
     holder=$(git -C "$checkout" worktree list --porcelain |
       awk -v want="branch refs/heads/$branch" '/^worktree / { path = substr($0, 10) } $0 == want { print path; exit }')
@@ -88,11 +83,12 @@ else
   fi
 fi
 
-remote=$(git -C "$checkout" ls-remote --heads origin "$branch" 2>&1) ||
-  refuse "origin unreachable" "could not ask origin for $branch: $remote" "check the network and origin, then rerun"
-stale=yes
-case $remote in
-  *"	refs/heads/$branch"*) stale= ;;
+# ls-remote --exit-code exits 2 when origin answers without the branch.
+git -C "$checkout" ls-remote --quiet --exit-code origin "refs/heads/$branch" >/dev/null 2>&1
+case $? in
+  0) origin_has_branch=yes ;;
+  2) origin_has_branch= ;;
+  *) refuse "origin unreachable" "could not ask origin for $branch" "check the network and origin, then rerun" ;;
 esac
 
 if [ -n "$worktree" ]; then
@@ -106,17 +102,17 @@ if [ -n "$local_head" ]; then
 else
   echo "no local $branch to delete"
 fi
-if [ -n "$stale" ]; then
+if [ -n "$origin_has_branch" ]; then
+  echo "origin still has $branch, so origin/$branch was kept"
+else
   step git -C "$checkout" update-ref -d "refs/remotes/origin/$branch"
   echo "pruned the stale remote-tracking ref origin/$branch"
-else
-  echo "origin still has $branch, so origin/$branch was kept"
 fi
 
 # Prints why the main checkout's default branch $1 was not fast-forwarded.
 # A skip never fails the run: the cleanup above is already done.
 skipped() {
-  echo "skipped fast-forwarding the main checkout's $1: $2. To update it by hand, run \`git -C $checkout pull --ff-only\`"
+  echo "skipped fast-forwarding the main checkout's $1: $2. To update it by hand, run \`git -C \"$checkout\" pull --ff-only\`"
 }
 
 # Fast-forwards the main checkout's default branch to origin's. No local work
@@ -131,7 +127,7 @@ fast_forward() {
   fi
   tracking=origin/$default
   if ! err=$(git -C "$checkout" fetch -q origin 2>&1); then
-    skipped "$default" "the fetch failed: $(echo "$err" | tr '\n' ' ')"
+    skipped "$default" "the fetch failed: $(printf '%s\n' "$err" | tr '\n' ' ')"
     return
   fi
   if ! current=$(git -C "$checkout" symbolic-ref --quiet --short HEAD); then
@@ -142,7 +138,10 @@ fast_forward() {
     skipped "$default" "the main checkout is on $current, not $default"
     return
   fi
-  ahead=$(git -C "$checkout" rev-list --count "$tracking..$default")
+  if ! ahead=$(git -C "$checkout" rev-list --count "$tracking..$default"); then
+    skipped "$default" "could not count $default's commits that $tracking lacks"
+    return
+  fi
   if [ "$ahead" -ne 0 ]; then
     skipped "$default" "$default has $ahead local commit(s) $tracking lacks"
     return
@@ -152,7 +151,7 @@ fast_forward() {
   if [ "$old" = "$new" ]; then
     echo "$default is already up to date with $tracking"
   elif ! err=$(git -C "$checkout" merge --ff-only -q "$tracking" 2>&1); then
-    skipped "$default" "git refused the merge: $(echo "$err" | tr '\n' ' ')"
+    skipped "$default" "git refused the merge: $(printf '%s\n' "$err" | tr '\n' ' ')"
   else
     echo "fast-forwarded $default from $old to $new"
   fi

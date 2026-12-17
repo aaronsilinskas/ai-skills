@@ -26,6 +26,9 @@ class FinishCase(RealGitCase):
     def head(self, repo, ref="HEAD") -> str:
         return self.git("-C", repo, "rev-parse", ref).strip()
 
+    def short(self, commit: str) -> str:
+        return self.git("-C", self.origin, "rev-parse", "--short", commit).strip()
+
     def has_ref(self, ref: str) -> bool:
         return bool(self.git("-C", self.checkout, "for-each-ref", ref).strip())
 
@@ -62,7 +65,6 @@ class FinishingATicket(FinishCase):
         self.assertFalse(self.has_ref(f"refs/remotes/origin/{BRANCH}"))
         new = self.head(self.origin, "refs/heads/main")
         self.assertEqual(self.head(self.checkout), new)
-        short = lambda c: self.git("-C", self.origin, "rev-parse", "--short", c).strip()  # noqa: E731
         self.assertEqual(
             result.stdout.splitlines(),
             [
@@ -72,7 +74,7 @@ class FinishingATicket(FinishCase):
                 f"removed worktree {self.ticket}",
                 f"deleted local branch {BRANCH}",
                 f"pruned the stale remote-tracking ref origin/{BRANCH}",
-                f"fast-forwarded main from {short(old)} to {short(new)}",
+                f"fast-forwarded main from {self.short(old)} to {self.short(new)}",
             ],
         )
 
@@ -134,6 +136,49 @@ class FinishingATicket(FinishCase):
 
         self.assert_refused(result, "unmerged commits")
         self.assert_ticket_kept()
+
+    def test_a_head_that_differs_is_refused_when_origin_lacks_the_prs_head(self):
+        pr_head = self.push_from_other(BRANCH, "update.txt", "from GitHub\n")
+        self.merge_on_origin(BRANCH)
+        self.set_prs(BRANCH, (PR, "MERGED", pr_head))
+
+        result = self.finish()
+
+        self.assert_refused(result, "no PR head")
+        self.assert_ticket_kept()
+
+    def test_a_head_git_cannot_compare_with_the_prs_head_is_refused(self):
+        self.merge_on_origin(BRANCH)
+        self.git("-C", self.origin, "update-ref", f"refs/pull/{PR}/head", self.ticket_head)
+        self.set_prs(BRANCH, (PR, "MERGED", "f" * 40))
+
+        result = self.finish()
+
+        self.assert_refused(result, "no PR head")
+        self.assert_ticket_kept()
+
+    def test_a_head_the_merged_pr_built_on_is_refused_while_the_worktree_is_dirty(self):
+        pr_head = self.push_from_other(BRANCH, "update.txt", "from GitHub\n")
+        self.git("-C", self.tmp / "other", "push", "-q", "origin", f"{pr_head}:refs/pull/{PR}/head")
+        self.merge_on_origin(BRANCH)
+        self.set_prs(BRANCH, (PR, "MERGED", pr_head))
+        (self.ticket / "draft.txt").write_text("unsaved\n")
+
+        result = self.finish()
+
+        self.assert_refused(result, "uncommitted changes")
+        self.assert_ticket_kept()
+
+    def test_prunes_only_this_branchs_remote_tracking_ref(self):
+        self.merge_on_origin(BRANCH)
+        self.set_prs(BRANCH, (PR, "MERGED", self.ticket_head))
+        other = "refs/remotes/origin/fix-8-other"
+        self.git("-C", self.checkout, "update-ref", other, self.ticket_head)
+
+        result = self.finish()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.has_ref(other))
 
     def test_uncommitted_changes_are_refused(self):
         self.merge_on_origin(BRANCH)
@@ -204,7 +249,6 @@ class FinishingASpec(FinishCase):
         self.assertFalse(self.has_ref(f"refs/remotes/origin/{SPEC_BRANCH}"))
         self.assertEqual(self.head(self.checkout), self.head(self.origin, "refs/heads/main"))
         self.assertIn(f"deleted local branch {SPEC_BRANCH}", result.stdout)
-        self.assertNotIn("sub-issue", result.stdout)
 
     def test_runs_from_any_folder_inside_the_main_checkout(self):
         self.merged()
@@ -258,6 +302,39 @@ class FinishingASpec(FinishCase):
         self.assertFalse(self.has_ref(f"refs/remotes/origin/{SPEC_BRANCH}"))
 
 
+    def test_keeps_the_tracking_ref_while_origin_still_has_the_branch(self):
+        self.merge_on_origin(SPEC_BRANCH, delete=False)
+        self.set_prs(SPEC_BRANCH, (PR, "MERGED", self.spec_head))
+
+        result = self.finish()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.has_ref(f"refs/remotes/origin/{SPEC_BRANCH}"))
+
+    def test_a_failed_branch_delete_leaves_the_steps_done_printed_above_the_error(self):
+        self.merged()
+        # A held ref lock makes git refuse to delete the branch.
+        (self.checkout / ".git" / "refs" / "heads" / f"{SPEC_BRANCH}.lock").write_text("")
+
+        result = self.finish()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"PR #{PR} is merged", result.stdout)
+        self.assertIn("error:", result.stderr)
+        self.assertNotIn("pruned", result.stdout)
+        self.assertTrue(self.has_ref(f"refs/remotes/origin/{SPEC_BRANCH}"))
+
+    def test_an_unreachable_origin_is_refused_before_any_change(self):
+        self.merged()
+        # gh still answers from the stub; only git's origin is gone.
+        self.git("-C", self.checkout, "remote", "set-url", "origin", self.tmp / "gone.git")
+
+        result = self.finish()
+
+        self.assert_refused(result, "origin unreachable")
+        self.assertTrue(self.has_ref(f"refs/heads/{SPEC_BRANCH}"))
+
+
 class FastForwardingTheMainCheckout(FinishCase):
     """finish fast-forwards the main checkout only on the default branch and only when
     the fast-forward is clean; otherwise it says why and names the manual command, and
@@ -278,7 +355,7 @@ class FastForwardingTheMainCheckout(FinishCase):
         last = result.stdout.splitlines()[-1]
         self.assertTrue(last.startswith("skipped fast-forwarding the main checkout's main: "), last)
         self.assertIn(reason, last)
-        self.assertIn(f"`git -C {self.checkout} pull --ff-only`", last)
+        self.assertIn(f'`git -C "{self.checkout}" pull --ff-only`', last)
 
     def test_uncommitted_changes_to_files_the_merge_does_not_touch_survive(self):
         self.push_from_other("main", "feature.txt", "merged\n")
@@ -339,6 +416,16 @@ class FastForwardingTheMainCheckout(FinishCase):
         self.assert_skipped(result, "1 local commit(s) origin/main lacks")
         self.assertEqual(self.head(self.checkout), ahead)
 
+    def test_an_unreadable_default_branch_is_skipped(self):
+        self.git("-C", self.origin, "symbolic-ref", "HEAD", "refs/heads/gone")
+
+        result = self.finish()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        last = result.stdout.splitlines()[-1]
+        self.assertTrue(last.startswith("skipped fast-forwarding the main checkout's"), last)
+        self.assertEqual(self.head(self.checkout), self.old)
+
     def test_a_checkout_already_at_origin_says_it_is_up_to_date(self):
         result = self.finish()
 
@@ -346,16 +433,6 @@ class FastForwardingTheMainCheckout(FinishCase):
         self.assertEqual(
             result.stdout.splitlines()[-1], "main is already up to date with origin/main"
         )
-
-    def test_an_unreachable_origin_is_refused_before_any_change(self):
-        # gh still answers from the stub; only git's origin is gone.
-        self.git("-C", self.checkout, "remote", "set-url", "origin", self.tmp / "gone.git")
-        self.git("-C", self.checkout, "branch", "-q", SPEC_BRANCH, "main")
-
-        result = self.finish()
-
-        self.assert_refused(result, "origin unreachable")
-        self.assertTrue(self.has_ref(f"refs/heads/{SPEC_BRANCH}"))
 
 
 if __name__ == "__main__":

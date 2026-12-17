@@ -10,9 +10,8 @@
 # The check command runs from the scratch worktree's root; "none" skips it.
 #
 # Prints one line per completed step. A refusal goes to stderr as
-# "refused: <kind>: ..." with its fix, exits 1 and pushes nothing. Kinds:
-#   uncommitted changes   no commits ahead   pre-commit hook
-#   conflict (with the conflicting files)   failing check   push race
+# "refused: <kind>: ..." with its fix, exits 1 and pushes nothing. The kinds
+# are the first argument of each `refuse` call here and in lib.sh.
 
 . "$(dirname "$0")/lib.sh"
 
@@ -20,32 +19,25 @@ if [ $# -ne 3 ] || [ ! -d "$1" ] || [ -z "$2" ] || [ -z "$3" ]; then
   echo 'usage: sh integrate.sh <ticket worktree> <spec number> "<check command>"' >&2
   exit 2
 fi
-worktree=$(cd "$1" && pwd)
+ticket_worktree "$1"
 spec=$2
 check=$3
 target=spec-$spec
 base=origin/$target
 
-checkout=$(main_checkout "$worktree") || exit 1
-branch=$(git -C "$worktree" symbolic-ref --quiet --short HEAD) ||
-  refuse "no branch" "$worktree is not on a branch" "pass the ticket worktree the orchestrator made"
+refuse_uncommitted "commit them (or discard them) so the integration holds everything you tested"
+refuse_hook_inside "$checkout" "$worktree"
 
-status=$(git -C "$worktree" status --porcelain) || exit 1
-[ -z "$status" ] || refuse "uncommitted changes" "$worktree has uncommitted changes:
-$status" "commit them (or discard them) so the integration holds everything you tested"
-echo "worktree is clean"
+# A fetch changes no work, so the checks below compare against origin's tip.
+step git -C "$checkout" fetch -q origin
+echo "fetched origin in $checkout"
 
 git -C "$worktree" rev-parse --verify --quiet "$base" >/dev/null ||
-  refuse "no integration branch" "$worktree has no $base" "start the integration branch spec-$spec on origin first"
+  refuse "no integration branch" "origin has no $target" "start the integration branch $target on origin first"
 ahead=$(git -C "$worktree" rev-list --count "$base..HEAD") || exit 1
 [ "$ahead" -gt 0 ] || refuse "no commits ahead" "$branch has no commits ahead of $base" \
   "commit the ticket's work before integrating it"
 echo "$ahead commit(s) ahead of $base"
-
-refuse_hook_inside "$checkout" "$worktree"
-
-step git -C "$checkout" fetch -q origin
-echo "fetched origin in $checkout"
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/integrate.XXXXXX") || exit 1
 scratch=$tmp/scratch

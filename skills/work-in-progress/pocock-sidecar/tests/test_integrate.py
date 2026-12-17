@@ -74,7 +74,10 @@ class Integrating(IntegrateCase):
         self.assertEqual(first_parent, moved)
 
     def test_the_check_runs_from_the_scratch_worktrees_root_on_the_merged_result(self):
-        result = self.integrate(check="test -f greeting.txt && test -f .gitignore")
+        # Only the merge holds both the ticket's file and the one pushed to origin meanwhile.
+        self.push_from_other(TARGET, "other.txt", "pushed meanwhile\n")
+
+        result = self.integrate(check="test -f greeting.txt && test -f other.txt")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Integrate", self.git("-C", self.origin, "log", "-1", "--format=%s", TARGET))
@@ -153,6 +156,16 @@ class RefusingBeforeAnyChange(IntegrateCase):
 
         self.assert_refused(result, "pre-commit hook")
         self.assert_ticket_kept()
+
+    def test_the_main_checkout_is_refused(self):
+        self.git("-C", self.checkout, "switch", "-q", "-c", "work")
+        self.commit(self.checkout, "work.txt", "not a ticket\n")
+        before = self.remote_tip(TARGET)
+
+        result = self.run_script("integrate.sh", self.checkout, SPEC, "none")
+
+        self.assert_refused(result, "not a worktree")
+        self.assert_nothing_changed(before)
 
     def test_missing_arguments_print_the_usage(self):
         result = self.run_script("integrate.sh", self.ticket, SPEC)
