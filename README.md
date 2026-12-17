@@ -45,6 +45,7 @@ These skills are still being vetted, and their behaviour may change.
 
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
+| [auto-merge](skills/work-in-progress/auto-merge/SKILL.md) | You or model | In a home `setup-home` made, lets a PR merge itself when its risk level allows it. A PR that changes nothing under the project's `code_paths` is "docs only", any other is "everything else", and the home's `AGENTS.md` names the levels each project may auto-merge. Run `/auto-merge setup <project>` to choose them. |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
 | [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `ea`, `research` and `code-review` skills without editing them. |
 | [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, folder access to each, home rules that send agents to the right project's docs, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-matt-pocock-skills`. |
