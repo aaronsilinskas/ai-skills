@@ -37,6 +37,25 @@ refuse_unmerged_commits() {
     "open a new PR for the extra commits, or drop them if they are not wanted"
 }
 
+# Refuses unless the local branch head $local_head, read in the repo at $1, is
+# the merged PR's head or an ancestor of it (the PR gained commits on GitHub).
+compare_heads() {
+  if [ "$local_head" = "$pr_head" ]; then
+    echo "$branch head matches the merged PR's head $pr_head"
+    return
+  fi
+  git -C "$1" fetch -q origin "pull/$number/head" ||
+    refuse "no PR head" "could not fetch PR #$number's head from origin to compare it with $branch" \
+      "check the network and origin, then rerun"
+  git -C "$1" merge-base --is-ancestor "$local_head" "$pr_head"
+  case $? in
+    0) echo "$branch head $local_head is an ancestor of the merged PR's head $pr_head: the PR gained commits on GitHub" ;;
+    1) refuse_unmerged_commits "$local_head" " nor an ancestor of it" ;;
+    *) refuse "no PR head" "could not compare $branch head $local_head with PR #$number's head $pr_head" \
+      "check that the repository at $1 is intact, then rerun" ;;
+  esac
+}
+
 prs=$(cd "$checkout" && gh pr list --head "$branch" --state all \
   --json number,state,url,headRefOid --jq '.[] | [.number, .state, .url, .headRefOid] | @tsv') || exit 1
 [ -n "$prs" ] || refuse "no PR" "no PR from $branch" "open the PR and get it merged first"
@@ -55,27 +74,13 @@ echo "PR #$number is merged: $url"
 
 if [ -n "$worktree" ]; then
   local_head=$(git -C "$worktree" rev-parse HEAD) || exit 1
-  if [ "$local_head" = "$pr_head" ]; then
-    echo "$branch head matches the merged PR's head $pr_head"
-  else
-    git -C "$worktree" fetch -q origin "pull/$number/head" ||
-      refuse "no PR head" "could not fetch PR #$number's head from origin to compare it with $branch" \
-        "check the network and origin, then rerun"
-    git -C "$worktree" merge-base --is-ancestor "$local_head" "$pr_head"
-    case $? in
-      0) echo "$branch head $local_head is an ancestor of the merged PR's head $pr_head: the PR gained commits on GitHub" ;;
-      1) refuse_unmerged_commits "$local_head" " nor an ancestor of it" ;;
-      *) refuse "no PR head" "could not compare $branch head $local_head with PR #$number's head $pr_head" \
-        "check that the worktree's repository is intact, then rerun" ;;
-    esac
-  fi
+  compare_heads "$worktree"
   refuse_uncommitted "commit and ship them in a new PR, or discard them if they are not wanted"
   refuse_hook_inside "$checkout" "$worktree"
 else
   local_head=$(git -C "$checkout" rev-parse --verify --quiet "refs/heads/$branch") || local_head=
   if [ -n "$local_head" ]; then
-    [ "$local_head" = "$pr_head" ] || refuse_unmerged_commits "$local_head"
-    echo "$branch head matches the merged PR's head $pr_head"
+    compare_heads "$checkout"
     holder=$(git -C "$checkout" worktree list --porcelain |
       awk -v want="branch refs/heads/$branch" '/^worktree / { path = substr($0, 10) } $0 == want { print path; exit }')
     [ -z "$holder" ] || refuse "checked out" "$branch is checked out in $holder, so it can't be deleted" \
