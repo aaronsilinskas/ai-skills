@@ -121,7 +121,7 @@ Done when every presented section is confirmed, as drafted or as the user edited
 
 Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them.
 Every write is the script its section names, so each run writes the same bytes: a script writes a seed with only its placeholders filled, so the written file can't drift from the seed.
-Only an edit the user made to a draft is applied by hand, to the file after its script writes it.
+Only an edit the user made to a draft is applied by hand, to the file after its script writes it, unless the section's write takes the edited value as an argument, as **Check**'s does.
 
 Each write script tests the home again just before it writes, so run the write straight away and record what it prints: `already held:` is a skip; `changed since read: <file>` wrote nothing, so leave the file and list it under **Left for you**; any other failure goes to the end report with its message.
 
@@ -209,7 +209,7 @@ Otherwise the report holds the parts below, in this order; leave out a part with
 - **In step**: the sections and parts with nothing to change, by the names **Sections** gives them, one line for all of them; in add mode, the project's parts that were already in step.
   The prerequisites are a gate, not a section, so they have no entry.
   A skipped **Workflow labels** part goes here too, the home's or a project's, saying why it was skipped.
-- **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: the page to repair and what is wrong with it, the page key to set to GitHub's answer, the page name to settle by renaming one of two projects, the link with no page to remove, the settings file to fix by hand, each file a write left as `changed since read` for the user to settle, the labels whose update was declined, in one line, and each `gh label` command that failed, with gh's message.
+- **Left for you**: each part the user declined, and each finding no section fixed, with the action that fixes it: the page to repair and what is wrong with it, the page key to set to GitHub's answer, each page's `check` left unset with several candidates, naming them, the page name to settle by renaming one of two projects, the link with no page to remove, the settings file to fix by hand, each file a write left as `changed since read` for the user to settle, the labels whose update was declined, in one line, and each `gh label` command that failed, with gh's message.
 - **Skill problems**: each fault of this skill met during the run, such as one of its scripts failing or printing a wrong result, a command it built wrong, or an instruction that didn't fit the home.
   Say what happened and how the run worked around it, and ask the user to report it as an issue on `aaronsilinskas/ai-skills`.
   These are the skill's to fix, so they stay out of **Left for you**, which holds only the home's own leftovers.
