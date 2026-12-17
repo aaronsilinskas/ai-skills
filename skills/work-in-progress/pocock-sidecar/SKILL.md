@@ -25,5 +25,5 @@ Read the notes file for the skill in hand, in full, before its first step:
 - A read-only audit, or repo evidence cited in an issue: **The main checkout is not the integration base** in [implement-spec.md](implement-spec.md).
 - Starting a change, or running `to-spec` or `to-tickets`: [sizing.md](sizing.md).
 
-The notes run the scripts in [scripts/](scripts/), in **this skill's folder**, `${CLAUDE_SKILL_DIR}`; where that variable is unexpanded, as in the notes, it is the folder holding this file.
+The notes run the scripts in [scripts/](scripts/), in **this skill's folder**, `${CLAUDE_SKILL_DIR}`; where that variable is unexpanded, outside Claude Code or in the notes, it is the folder holding this file.
 Run each as `sh "${CLAUDE_SKILL_DIR}/scripts/<name>.sh" ...`, typing that full path in every call: only the full path is pre-approved.

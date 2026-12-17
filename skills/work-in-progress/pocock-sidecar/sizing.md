@@ -18,4 +18,4 @@ A change that touches a path in the project's `code_paths` (the key on its page 
 `to-spec`, `to-tickets` and `implement-spec` run as the skills say, apart from this skill's notes: `to-spec` publishes the spec to the tracker, and `to-tickets` publishes its tickets.
 Create, read and link issues with `gh`, as the project's issue-tracker docs say.
 In a public project, call the Skill tool with "leak-check" and run its `text` script on each issue, PR or comment text before `gh` posts it.
-Run it from the project's main checkout or a ticket worktree, since that checkout picks the project; run from the home, it skips the text as private.
+Run it from the project's main checkout or a ticket worktree, since that checkout picks the project, not from the home.
