@@ -37,16 +37,16 @@ Read only the four parts, not the other sections, and skip the home's issue trac
 
 - **Page**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --check "<the path>"` prints `in step: <name>` for the readable page whose `path` names the project's folder, `missing:` when there is none, or `taken:` for a taken page name.
 - **README link**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --check <name>` prints `linked` (in step) or `missing`; `<name>` is the one `page --check` printed when in step, and the facts' `name` otherwise.
-- **Folder access**: first run `sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" shape`; a `finding:` makes the part a finding with no edit, as in **Settings**.
+- **Folder access**: first run `sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" shape`; a `finding:` makes the part a finding with no edit, as in **Settings** ([settings.md](settings.md)).
   Otherwise pass `settings.sh dirs` the facts' `path` alone; it names the same folder as an existing page's `path`, since folders compare in any form.
   The folder is held when the read prints no `missing:` line.
   Ignore every `extra:` line: it names another project's entry, which the full run audits.
-- **Labels**: `SKILL.md`'s **Project labels**, for this one project, with the facts' `github`.
+- **Labels**: **Project labels** in [workflow-labels.md](workflow-labels.md), for this one project, with the facts' `github`.
   Its gate is `sh "${CLAUDE_SKILL_DIR}/scripts/tracker.sh" "<the path>"`: on `other` the part is **skipped**, because the project's tracker is not GitHub Issues.
   Otherwise read it with `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --check --project "<the path>" -R <github>`, which prints as the home's labels read does, the triage names taken from the project's own `docs/agents/triage-labels.md`; a `labels.sh:` failure is a finding of the part.
 
 A project whose four parts are all in step, or **Labels** skipped, is **registered**: say so, and write nothing.
-A taken page name is a finding with no write, as **Project registry** lists it, and the run writes nothing for this project.
+A taken page name is a finding with no write, as **Project registry** ([project-registry.md](project-registry.md)) lists it, and the run writes nothing for this project.
 Otherwise each part that is missing, or for **Labels** differs, is proposed in its own question with its draft:
 
 - the **Page**, from [seeds/project-page.md](seeds/project-page.md), which `registry.sh page --print "<the path>"` prints in full;
@@ -55,7 +55,7 @@ Otherwise each part that is missing, or for **Labels** differs, is proposed in i
 - its **Labels**, in one question whose preview is `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --print --project "<the path>" -R <github>`.
 
 Word the first three questions as "Create `projects/<name>.md` for `<github>`?", "Link `<name>` in `projects/README.md`?" and "Open `<path>` to sessions started in the home?", each with **Yes** (recommended) and **No**.
-Word the **Labels** question as `SKILL.md`'s **Workflow labels** words the home's, naming `<github>`, such as "Create these N labels in `<github>`?", with the same options.
+Word the **Labels** question as [workflow-labels.md](workflow-labels.md) words the home's, naming `<github>`, such as "Create these N labels in `<github>`?", with the same options.
 
 ## Summary
 
