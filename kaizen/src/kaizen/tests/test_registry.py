@@ -220,20 +220,6 @@ def test_a_relative_path_is_refused_naming_the_page_and_key(tmp_path, key):
         resolve("proto", _projects(tmp_path, frontmatter))
 
 
-def test_invalid_pages_lists_each_bad_page_and_skips_good_ones_and_the_readme(tmp_path):
-    projects = _projects(tmp_path, BASE)
-    (projects / "README.md").write_text("# Projects\n")
-    (projects / "a.md").write_text("# none\n")
-    (projects / "b.md").write_text("---\npath: /b\n---\n")
-
-    invalid = registry.invalid_pages(projects)
-
-    assert [(found.page.name, str(found.refusal).splitlines()[0]) for found in invalid] == [
-        ("a.md", f"{projects / 'a.md'}: no registry frontmatter"),
-        ("b.md", f"{projects / 'b.md'}: missing field 'github'"),
-    ]
-
-
 def test_the_starter_readme_explains_each_key_with_the_summary_project_add_prompts_with():
     readme = " ".join(starter_readme([]).split())
 

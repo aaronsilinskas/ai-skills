@@ -37,7 +37,6 @@ import re
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NamedTuple
 
 from kaizen.shared.common import RefusalError, Runner, run_or_refuse
 
@@ -201,24 +200,6 @@ def _toplevel(run: Runner, path: Path | None = None) -> Path:
 def all_projects(projects_dir: Path) -> list[Project]:
     """Every project with a page, in name order."""
     return [_parse(page.stem, page) for page in _pages(projects_dir)]
-
-
-class InvalidPage(NamedTuple):
-    """A registry page ``all_projects`` refuses, and its refusal."""
-
-    page: Path
-    refusal: RefusalError
-
-
-def invalid_pages(projects_dir: Path) -> list[InvalidPage]:
-    """Each page that ``all_projects`` would refuse, in name order, with its refusal."""
-    found = []
-    for page in _pages(projects_dir):
-        try:
-            _parse(page.stem, page)
-        except RefusalError as refusal:
-            found.append(InvalidPage(page, refusal))
-    return found
 
 
 def _pages(projects_dir: Path) -> list[Path]:
@@ -546,22 +527,3 @@ def page_text(name: str, values: dict[str, str]) -> str:
     """The text of the page for project *name* setting each key in *values*, in ``KEYS`` order."""
     frontmatter = "".join(f"{key.name}: {values[key.name]}\n" for key in KEYS if key.name in values)
     return f"---\n{frontmatter}---\n# {name}\n"
-
-
-def starter_page(name: str, path: str, github: str) -> str:
-    """The text of a new home's own page, *name*: its *path* and *github*, ``public: false`` until
-    the user settles it, and no ``check`` or ``code_paths`` yet."""
-    return f"""\
----
-path: {path}
-github: {github}
-public: false
----
-# {name}
-
-This home's own page. Still to settle:
-
-- `public`: written `false`; set it to `true` if the repo is public.
-- `check`: add the home's check command, or `none` if it has nothing to run.
-- `code_paths`: add the paths a docs change may not touch.
-"""

@@ -42,7 +42,7 @@ def _shell(checkout: Path, **answers: Reply) -> Shell:
 
 
 def _add(home: Path, args: list[str], shell: Shell) -> int:
-    return main(["project", "add", *args], run=shell, cwd=home, env={}, latest=lambda: None)
+    return main(["project", "add", *args], run=shell, cwd=home, env={})
 
 
 def test_flags_alone_write_a_page_that_reads_back_as_given(tmp_path):

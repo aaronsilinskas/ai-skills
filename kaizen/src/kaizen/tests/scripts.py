@@ -20,4 +20,3 @@ def _load(name: str) -> ModuleType:
 
 
 release_check = _load("release_check")
-line_length_check = _load("line_length_check")

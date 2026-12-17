@@ -1,5 +1,5 @@
-"""Tests that the synced-file templates and the tests name no real GitHub owner (ADR 0002), only
-the generic fixture ones and the third parties named here."""
+"""Tests that the tests name no real GitHub owner (ADR 0002), only the generic fixture ones and
+the third parties named here."""
 
 import re
 from pathlib import Path
@@ -32,11 +32,10 @@ def _owners(line: str) -> list[str]:
 
 
 def _scanned() -> list[Path]:
-    templates = sorted((PACKAGE / "shared" / "templates").iterdir())
-    return templates + sorted((PACKAGE / "tests").glob("*.py"))
+    return sorted((PACKAGE / "tests").glob("*.py"))
 
 
-def test_templates_and_tests_name_only_generic_or_third_party_owners():
+def test_the_tests_name_only_generic_or_third_party_owners():
     allowed = GENERIC_OWNERS | THIRD_PARTY_OWNERS
     found = [
         f"{path.relative_to(PACKAGE)}:{number}: {owner}"

@@ -1,7 +1,7 @@
 """The **workflow labels**: the GitHub labels the workflows and skills apply, kaizen's one set,
 which every project's repo holds with the colour and description given here.
 
-The synced ``docs/agents/workflow-labels.md`` lists the set; ``kaizen project labels`` creates the
+A home's ``docs/agents/workflow-labels.md`` lists the set; ``kaizen project labels`` creates the
 ones a project's repo lacks.
 """
 

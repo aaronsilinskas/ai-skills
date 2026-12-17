@@ -9,7 +9,6 @@ from kaizen.tests.real_git import git
 from kaizen.tests.ticket_shell import Shell, cli_home, register
 
 VERSION = "1.2.3"
-SYNCED_FILE = Path("docs/agents/workflows.md")
 
 
 def _home_and_worktree(tmp_path: Path) -> tuple[Path, Path]:
@@ -34,7 +33,6 @@ def _kaizen(cwd: Path, root: Path, *argv: str) -> int:
         cwd=cwd,
         env={"KAIZEN_HOME": str(root)},
         version=VERSION,
-        latest=lambda: None,
     )
 
 
@@ -48,19 +46,10 @@ def test_a_linked_worktree_of_kaizen_home_is_the_home_inside_it(tmp_path):
     assert find_home(worktree / "projects", {"KAIZEN_HOME": str(root)}).root == worktree
 
 
-def test_home_sync_in_a_worktree_writes_the_worktree_not_the_main_checkout(tmp_path):
-    root, worktree = _home_and_worktree(tmp_path)
-
-    assert _kaizen(worktree, root, "home", "sync") == 0
-
-    assert (worktree / SYNCED_FILE).is_file()
-    assert not (root / SYNCED_FILE).exists()
-
-
 def test_running_in_a_worktree_of_kaizen_home_warns_once_naming_both_roots(tmp_path, capsys):
     root, worktree = _home_and_worktree(tmp_path)
 
-    assert _kaizen(worktree, root, "home", "sync") == 0
+    _kaizen(worktree, root, "spec", "status", "7")
 
     assert _warnings(capsys.readouterr().err) == [
         f"warning: home: using the worktree {worktree}; KAIZEN_HOME names {root}"
@@ -70,7 +59,7 @@ def test_running_in_a_worktree_of_kaizen_home_warns_once_naming_both_roots(tmp_p
 def test_running_in_kaizen_homes_main_checkout_does_not_warn(tmp_path, capsys):
     root, _ = _home_and_worktree(tmp_path)
 
-    assert _kaizen(root, root, "home", "sync") == 0
+    _kaizen(root, root, "spec", "status", "7")
 
     assert _warnings(capsys.readouterr().err) == []
 
@@ -88,7 +77,6 @@ def test_the_leak_check_in_a_worktree_allows_the_main_checkouts_paths(tmp_path, 
         cwd=worktree,
         env={"KAIZEN_HOME": str(root)},
         version=VERSION,
-        latest=lambda: None,
     )
 
     assert code == 0

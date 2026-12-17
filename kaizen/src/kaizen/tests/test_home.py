@@ -7,8 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from kaizen.shared.common import RefusalError
-from kaizen.shared.home import find_home, fresh_home, fresh_marker
-from kaizen.shared.version import Version
+from kaizen.shared.home import find_home
 
 SEED_MARKER = (
     Path(__file__).resolve().parents[3] / "skills" / "setup-kaizen" / "seeds" / "home-marker.toml"
@@ -167,19 +166,18 @@ def test_a_malformed_marker_is_refused_naming_the_marker(tmp_path, marker, reaso
         find_home(root, {})
 
 
-def test_fresh_home_is_the_home_find_home_reads_from_the_fresh_marker(tmp_path):
-    version = Version(1, 2, 3)
-    marker = fresh_marker("acme/home", "/fixture/acme", version)
+def test_the_setup_kaizen_seed_marker_filled_in_is_a_home_find_home_reads(tmp_path):
+    marker = SEED_MARKER.read_text()
+    marker = marker.replace("<owner>/<repo>", "acme/home").replace("<home path>", "/fixture/acme")
     root = _home(tmp_path / "home", marker).resolve()
 
-    assert fresh_home(root, "acme/home", "/fixture/acme", version) == find_home(root, {})
+    home = find_home(root, {})
 
-
-def test_the_setup_kaizen_seed_marker_has_the_fresh_marker_leak_table_and_comments():
-    seed = SEED_MARKER.read_text()
-    fresh = fresh_marker("<owner>/<repo>", "<home path>", Version(1, 2, 3))
-
-    assert seed[seed.index("[leak]") :] == fresh[fresh.index("[leak]") :]
+    assert (home.leak_own, home.leak_allow_paths, home.leak_allow_repos) == (
+        ("acme/home", "/fixture/acme"),
+        (),
+        (),
+    )
 
 
 def test_a_directory_holding_only_the_old_marker_name_is_not_a_home_and_draws_no_warning(
