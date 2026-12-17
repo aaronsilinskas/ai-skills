@@ -29,8 +29,8 @@
 # several candidates and no command, they exit 1 with
 # "check-key.sh: several candidates ..." on stderr and change nothing. A
 # command that spans lines, or is empty, true or false once its matching
-# quotes are stripped, which kaizen would read as no command or a boolean,
-# exits 2 with "check-key.sh: check needs ..." on stderr.
+# quotes are stripped, which a page (the format project-registry.md
+# describes) would hold as no command or a boolean, exits 2 with "check-key.sh: check needs ..." on stderr.
 #
 # A page that parse_page can't read, or whose path is no git checkout's root,
 # prints "finding: <page> ...", with "the page on stdin" for -, and makes
@@ -95,21 +95,6 @@ else
   exit 1
 fi
 
-# Prints the value of the readable page $1's check key as the page holds it,
-# and fails when it sets none. A key is the text before a line's first colon,
-# trimmed.
-held() {
-  awk '
-    NR == 1 { next }
-    $0 == "---" { exit }
-    /^[ \t]*(#|$)/ { next }
-    {
-      k = $0; sub(/:.*/, "", k); gsub(/^[ \t]+|[ \t]+$/, "", k)
-      if (k == "check") { v = substr($0, index($0, ":") + 1); gsub(/^[ \t]+|[ \t]+$/, "", v); print v; found = 1; exit }
-    }
-    END { exit !found }' "$1"
-}
-
 # The finding for a page this script can't read, then exit: 0 for --check,
 # which reports it as a state, 1 otherwise.
 finding() {
@@ -124,7 +109,7 @@ $(parse_page "$tmp/page")
 EOF
 [ "$kind" = readable ] || finding "is unreadable: $checkout_path"
 
-if value=$(held "$tmp/page"); then
+if value=$(page_value "$tmp/page" check); then
   case $mode in
     check) echo "set: $value" ;;
     print) cat "$tmp/page" ;;

@@ -1,7 +1,8 @@
 # Shared by this skill's scripts, which source it from their own folder:
 #   . "$(dirname "$0")/lib.sh"
 # It holds the one copy of the home path, ~ expansion and the registry page
-# parser, so every script reads a page and a path the same way.
+# parser (parse_page and page_value), so every script reads a page and a path
+# the same way.
 
 # Creates the file $1 holding stdin, only while no file is there: when one
 # is, it prints "changed since read: $1", writes nothing and fails, so a file
@@ -61,13 +62,26 @@ page_names() {
 }
 
 # Classes the page file $1: "readable<TAB>path<TAB>github<TAB>public", or
-# "unreadable<TAB><what is wrong>". The format is kaizen's registry parser's:
-# a first line ---, key: value lines, a closing --- required. A value's
-# matching quotes are stripped, and path's trailing / dropped.
+# "unreadable<TAB><what is wrong>". The format is the page format that
+# project-registry.md describes: a first line ---, key: value lines, a closing
+# --- required. A value's matching quotes are stripped, and path's trailing /
+# dropped.
 parse_page() {
-  awk '
+  _lib_page "" "$1"
+}
+
+# Prints the value of the key $2 in the page file $1, read as parse_page reads
+# it, and fails when the page's frontmatter is unreadable or sets no $2.
+page_value() {
+  _lib_page "$2" "$1"
+}
+
+# The one page parser: with key $1 empty, parse_page's output for the page
+# file $2; otherwise page_value's.
+_lib_page() {
+  awk -v want="$1" '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
-    function bad(why) { print "unreadable\t" why; done = 1; exit }
+    function bad(why) { if (want == "") print "unreadable\t" why; done = 1; exit (want != "") }
     NR == 1 { if ($0 != "---") bad("its first line is not ---"); next }
     $0 == "---" { closed = 1; exit }
     {
@@ -81,9 +95,10 @@ parse_page() {
       f[trim(substr($0, 1, i - 1))] = v
     }
     END {
-      if (done) exit
+      if (done) exit (want != "")
       if (NR == 0) bad("it is empty")
       if (!closed) bad("its frontmatter has no closing ---")
+      if (want != "") { if (!(want in f)) exit 1; print f[want]; exit }
       if (!("path" in f)) bad("it sets no path")
       if (!("github" in f)) bad("it sets no github")
       if (!("public" in f)) bad("it sets no public")
@@ -93,7 +108,7 @@ parse_page() {
       if (f["github"] !~ /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/) bad("its github is not owner/repo")
       if (f["public"] != "true" && f["public"] != "false") bad("its public is not true or false")
       print "readable\t" p "\t" f["github"] "\t" f["public"]
-    }' "$1"
+    }' "$2"
 }
 
 # Prints the owner/repo of the GitHub repo that the checkout $1's origin
