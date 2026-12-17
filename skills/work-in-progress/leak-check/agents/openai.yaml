@@ -1,0 +1,3 @@
+interface:
+  display_name: "Leak Check"
+  short_description: "Keep a home's private names and paths out of its public repos"
