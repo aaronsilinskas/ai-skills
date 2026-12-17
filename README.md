@@ -4,7 +4,7 @@ A few extra, optional [Agent Skills](https://agentskills.io/) that build on [Mat
 
 The overlay sits on top of Matt's skills and depends on them, so install his first. Huge thanks to Matt for the foundation.
 
-The repo also hosts two Claude Code plugins and kaizen, a workflow CLI that the skills no longer use. None of them needs the skills.
+The repo also hosts two Claude Code plugins and kaizen, a workflow CLI that the skills don't use. None of them needs the skills.
 
 ## Quick start
 
@@ -85,9 +85,9 @@ From a shell it's `claude plugin install agent-progress --marketplace aaronsilin
 
 ## kaizen
 
-[kaizen](kaizen/README.md) is a command-line tool that runs the mechanical steps of the ticket and spec workflows from a home repository, and checks commits and text for leaks of private repositories. It's a separate product from the skills, and `npx skills` doesn't install it.
+[kaizen](kaizen/README.md) is a command-line tool that runs the mechanical steps of the ticket and spec workflows from a home repository, and checks commits and text for leaks of private repositories. Install it with `uv tool install kaizen-kit`. It's a separate product from the skills, and `npx skills` doesn't install it.
 
-The skills no longer use kaizen's workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and #369 removes them. `pocock-sidecar` now holds the ticket and spec workflow, `leak-check` the leak check, and `auto-merge` the choice of which PRs merge themselves. A home that runs kaizen's commit hooks keeps kaizen installed for them until #369.
+The skills don't use kaizen's workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. `pocock-sidecar` holds the ticket and spec workflow, `leak-check` the leak check, and `auto-merge` the choice of which PRs merge themselves. A home that runs kaizen's commit hooks keeps kaizen installed for them until that removal.
 
 ## Contributing
 

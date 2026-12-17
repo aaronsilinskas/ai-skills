@@ -10,10 +10,10 @@ kaizen also gives each ticket its own git worktree, opens the pull request, and 
 
 kaizen needs only the Python standard library at runtime.
 
-The skills in this repo no longer use kaizen's workflow commands: the `ticket`, `spec`, `issue`, `pr` and `project` groups.
+The skills in this repo don't use kaizen's workflow commands: the `ticket`, `spec`, `issue`, `pr` and `project` groups.
 [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them.
-The `pocock-sidecar` skill now holds the ticket and spec workflow, the `leak-check` skill the leak check, and the `auto-merge` skill the choice of which pull requests merge themselves.
-kaizen's [hooks](#hooks) stay until #369, so a home that runs them keeps kaizen installed.
+The `pocock-sidecar` skill holds the ticket and spec workflow, the `leak-check` skill the leak check, and the `auto-merge` skill the choice of which pull requests merge themselves.
+kaizen's [hooks](#hooks) stay until then, so a home that runs them keeps kaizen installed.
 
 ## The home repository
 
@@ -69,7 +69,7 @@ Every command refuses an install older than that until you run `uv tool install 
 
 Commands are grouped noun then verb, such as `kaizen hook leak-check`.
 `kaizen --help` lists the groups, and `kaizen <group> --help` lists each group's commands.
-It still lists the workflow groups, which no skill uses and #369 removes.
+`kaizen --help` also lists the workflow groups, which no skill uses and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes.
 Every command that changes anything checks its preconditions first and has a `--dry-run`.
 Every run ends its stderr with `kaizen: exit <code>`, whichever name you invoked it by, so `kaizen ... 2>&1 | tail` always keeps the outcome.
 

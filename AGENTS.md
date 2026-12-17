@@ -12,7 +12,7 @@ This repo is a skill source, and it also uses Matt Pocock's skills while working
 
 `kaizen/` is a Python package, the `kaizen` CLI, separate from the skills and plugins. Read `kaizen/docs/domain.md` before changing its code.
 
-- **The skills don't use kaizen's workflow commands.** No skill runs `kaizen ticket`, `spec`, `issue`, `pr` or `project`, and #369 removes them. The workflow lives in `pocock-sidecar`, the leak check in the `leak-check` skill and the auto-merge choice in the `auto-merge` skill; don't point a skill or doc at a kaizen workflow command. kaizen's commit hooks stay until #369.
+No skill runs kaizen's workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. The workflow lives in `pocock-sidecar`, the leak check in the `leak-check` skill and the auto-merge choice in the `auto-merge` skill; don't point a skill or doc at a kaizen workflow command. kaizen's commit hooks stay until then.
 
 - **Python only through `uv`, from `kaizen/`.** Run `cd kaizen && uv run ...`, never bare `python` or `pip`.
 - **Standard library only at runtime.** `dependencies` in `kaizen/pyproject.toml` stays empty. Dev tools (pytest, ruff, mypy, import-linter) go in its `dev` dependency group.
