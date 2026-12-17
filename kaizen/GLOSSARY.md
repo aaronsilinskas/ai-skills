@@ -103,9 +103,8 @@ Each is now the home's own copy: kaizen no longer has the templates, and no kaiz
 _Avoid_: vendored file, template, generated file
 
 **Home overlay**:
-The home's own notes that hold the rules only that home follows.
-It adds to the sidecar skill's rules and wins where they differ, as the sidecar skill's rules win over the vendored skill's.
-Only the home edits it: no tool or skill install touches it.
+The home's own notes for the rules only that home follows, beside the sidecar skill's rules.
+No skill reads it; the term stays for the ADRs that name it (ADR 0004, ADR 0005).
 _Avoid_: override, customisation, local patch
 
 **Sidecar skill**:

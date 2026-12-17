@@ -269,8 +269,22 @@ class FinishingASpec(FinishCase):
                 self.assert_refused(result, "unmerged PR")
                 self.assertTrue(self.has_ref(f"refs/heads/{SPEC_BRANCH}"))
 
+    def test_a_local_branch_behind_the_merged_prs_head_is_deleted_after_fetching_it(self):
+        # The PR gained a commit on GitHub that the local branch lacks.
+        pr_head = self.push_from_other(SPEC_BRANCH, "update.txt", "from GitHub\n")
+        self.git("-C", self.tmp / "other", "push", "-q", "origin", f"{pr_head}:refs/pull/{PR}/head")
+        self.merge_on_origin(SPEC_BRANCH)
+        self.set_prs(SPEC_BRANCH, (PR, "MERGED", pr_head))
+
+        result = self.finish()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("is an ancestor of the merged PR's head", result.stdout)
+        self.assertFalse(self.has_ref(f"refs/heads/{SPEC_BRANCH}"))
+
     def test_a_local_branch_with_commits_the_merged_pr_lacks_is_kept(self):
         self.merged()
+        self.git("-C", self.origin, "update-ref", f"refs/pull/{PR}/head", self.spec_head)
         self.git("-C", self.checkout, "switch", "-q", SPEC_BRANCH)
         self.commit(self.checkout, "extra.txt", "not in the PR\n")
         self.git("-C", self.checkout, "switch", "-q", "main")

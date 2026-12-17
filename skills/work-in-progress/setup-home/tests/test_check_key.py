@@ -170,6 +170,11 @@ class CheckKeyTest(unittest.TestCase):
             self.assertEqual(result.stdout, "already held: projects/widgets.md\n")
         self.assertEqual((self.home / "projects/widgets.md").read_text(), text)
 
+    def test_a_quoted_check_is_read_as_the_page_parser_reads_it(self):
+        self.track_files({"scripts/check.sh": "echo ok\n"})
+        self.page('check: "make all"\n')
+        self.assertEqual(self.check("projects/widgets.md"), ["set: make all"])
+
     def test_check_none_on_a_page_is_held(self):
         self.track_files({"scripts/check.sh": "echo ok\n"})
         self.page("check: none\n")

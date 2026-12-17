@@ -61,6 +61,14 @@ expand_tilde() {
   esac
 }
 
+# outside_entry <entries>: prints the first of the comma-separated code_paths
+# <entries>, trimmed, that is not relative to the repo's root (it starts with
+# / or ./, or holds a .. segment), or status 1 when every entry is.
+outside_entry() {
+  printf '%s\n' "$1" | tr ',' '\n' | sed 's/^[[:blank:]]*//; s/[[:blank:]]*$//' |
+    grep -E '^(/|\./)|(^|/)\.\.(/|$)' | head -n 1 | grep .
+}
+
 # classify <entries>: reads repo-relative paths from stdin, one per line, and
 # prints each as `<path><TAB><entry>`, where <entry> is the first of the
 # comma-separated code_paths <entries> that covers it, or empty when none

@@ -284,24 +284,37 @@ def _path_field(page: Path, fields: dict[str, str | bool], key: str) -> Path:
 
 def resolve_checkout(path: Path | None, projects: list[Project]) -> tuple[Project, Path]:
     """The project in *projects*, and the checkout's root, for the git checkout at *path*
-    (default: the current folder's): the project's main checkout, or a worktree directly under
-    its worktree root, such as a ticket worktree."""
+    (default: the current folder's): the project's main checkout, a worktree directly under its
+    worktree root, or a linked worktree of its main checkout, wherever it is."""
     root = _toplevel(path.expanduser() if path is not None else None)
     resolved = root.resolve()
     # Main checkouts first, so a project's checkout is never taken for a sibling's worktree.
-    owner = next((p for p in projects if p.path.resolve() == resolved), None) or next(
-        (p for p in projects if p.worktree_root.resolve() == resolved.parent), None
+    owner = (
+        next((p for p in projects if p.path.resolve() == resolved), None)
+        or next((p for p in projects if p.worktree_root.resolve() == resolved.parent), None)
+        or _linked_worktree_owner(root, projects)
     )
     if owner:
         return owner, root
-    places = ", ".join(f"{p.path} (or a worktree under {p.worktree_root})" for p in projects)
+    places = ", ".join(
+        f"{p.path} (or a worktree of it, or under {p.worktree_root})" for p in projects
+    )
     action = "run from" if path is None else "run from, or pass,"
     raise Refusal(
-        f"{root} is not the main checkout, or a worktree under the worktree root, of one of this"
-        " home's projects",
+        f"{root} is not the main checkout, or a worktree, of one of this home's projects",
         f"if it belongs to another home, run the leak check there, with {ENV_VAR} set to that"
         f" home's root; otherwise {action} the root of one of: {places}",
     )
+
+
+def _linked_worktree_owner(root: Path, projects: list[Project]) -> Project | None:
+    """The project whose main checkout shares its git directory with the checkout at *root*."""
+    cmd = ["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        return None
+    common = Path(result.stdout.strip()).resolve()
+    return next((p for p in projects if (p.path / ".git").resolve() == common), None)
 
 
 def _toplevel(path: Path | None) -> Path:
@@ -335,9 +348,10 @@ class Rules:
 
     @classmethod
     def for_project(
-        cls, project: Project, projects: list[Project], home: Home, user_home: Path
+        cls, project: Project, checkout: Path, projects: list[Project], home: Home, user_home: Path
     ) -> Rules:
-        paths = [project.path, project.worktree_root, *home.leak_allow_paths]
+        """The rules for *project*'s *checkout*, which may be a linked worktree anywhere."""
+        paths = [project.path, checkout, project.worktree_root, *home.leak_allow_paths]
         public_repos = [p.github for p in projects if p.public]
         return cls(
             own=home.leak_own,
@@ -475,7 +489,7 @@ def _check(
     where = where.format(project=project.name, checkout=checkout)
     if not project.public:
         return f"leak check skipped {where}: the project is private, so it has nothing to check"
-    rules = Rules.for_project(project, projects, home, Path.home())
+    rules = Rules.for_project(project, checkout, projects, home, Path.home())
     _refuse_findings(rules, lines(checkout, rules), *what)
     return f"leak check found nothing {where}"
 

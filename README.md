@@ -85,9 +85,9 @@ From a shell it's `claude plugin install agent-progress --marketplace aaronsilin
 
 ## kaizen
 
-[kaizen](kaizen/README.md) is a command-line tool that runs the mechanical steps of the ticket and spec workflows from a home repository, and checks commits and text for leaks of private repositories. Install it with `uv tool install kaizen-kit`. It's a separate product from the skills, and `npx skills` doesn't install it.
+[kaizen](kaizen/README.md) is a command-line tool whose pre-commit hooks check a home's and its projects' commits, including the leak check for private repositories' details. Install it with `uv tool install kaizen-kit`. It's a separate product from the skills, and `npx skills` doesn't install it.
 
-The skills don't use kaizen's workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. `pocock-sidecar` holds the ticket and spec workflow, `leak-check` the leak check, and `auto-merge` the choice of which PRs merge themselves. A home that runs kaizen's commit hooks keeps kaizen installed for them until that removal.
+The package also holds workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`) that the skills don't use, and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. `pocock-sidecar` holds the ticket and spec workflow, `leak-check` the leak check, and `auto-merge` the choice of which PRs merge themselves. A home that runs kaizen's commit hooks keeps kaizen installed for them until that removal.
 
 ## Contributing
 

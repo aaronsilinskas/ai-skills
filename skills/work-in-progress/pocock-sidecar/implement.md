@@ -127,7 +127,7 @@ Then, once the work is committed:
 1. Run the project's check command once more from the worktree's root, as above.
 2. Call the Skill tool with "leak-check", and run its `checkout` script on the worktree. It passes a private project with a message; in a public one, fix every finding, commit, and run it again.
 3. Call the Skill tool with "pr", and write the PR body to a file outside the worktree. Add `Closes #<N>` to it for a ticket, and nothing for a docs change. The title names the change, not the problem the issue names.
-4. In a public project, run the leak-check skill's `text` script on the body file, and on the title through stdin, and fix every finding.
+4. In a public project, run the leak-check skill's `text` script from the worktree's root on the body file, and on the title through stdin, and fix every finding.
 5. Push without force: `git -C <worktree> push -u origin HEAD`.
 6. Open the PR from the worktree: `gh pr create --base <default> --head <branch> --title "<title>" --body-file <file>`.
 
