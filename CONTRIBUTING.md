@@ -59,6 +59,20 @@ The skills under `kaizen/skills/` are kaizen-only: they belong to kaizen, get no
 
 CI (`.github/workflows/check.yml`) runs the same command on every pull request and on pushes to `main`.
 
+### Skill tests
+
+A skill's tests live in its own folder, in `skills/<bucket>/<skill>/tests/`, as `test_*.py` files.
+They use Python's standard-library `unittest`, so they need no package and no install.
+A test drives the skill's script as a whole, through its arguments, exit code, output and the files it leaves, and finds the script from its own path, not from the working directory.
+
+The check command finds each skill's `tests/` folder and runs `python3 -m unittest discover` on it, with one PASS or FAIL line per skill.
+A skill with no `tests/` folder passes unchanged, but a `tests/` folder that runs no test fails.
+To run one skill's tests alone:
+
+```bash
+python3 -m unittest discover -s skills/<bucket>/<skill>/tests
+```
+
 ## Upstream
 
 [`UPSTREAM.md`](UPSTREAM.md) records the `mattpocock/skills` commit this overlay was last tested against, and how to sync to a newer one.

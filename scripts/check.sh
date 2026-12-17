@@ -3,7 +3,7 @@
 # check.sh: this repo's one check command, for the skills collection and the
 # kaizen package alike.
 #
-# Runs five checks and exits non-zero if ANY of them fails. All of them run
+# Runs six checks and exits non-zero if ANY of them fails. All of them run
 # every time (even after an earlier failure) so one run surfaces every problem.
 #
 #   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
@@ -42,6 +42,9 @@
 #      PATH; CI installs it.
 #   5. kaizen: kaizen/scripts/check.sh, the kaizen package's own check,
 #      exits 0.
+#   6. Skill tests: each skill with a tests/ folder passes
+#      `python3 -m unittest discover` on it, one PASS or FAIL line per skill.
+#      A skill with no tests/ folder is not checked here.
 #
 # Run it before a PR, and after editing skills:
 #
@@ -75,7 +78,6 @@ report() {
   rm -f "$report_file"
 }
 
-# ── Check 1: Conventions ───────────────────────────────────────────────────
 echo "== Check 1: conventions =="
 
 # Built from its UTF-8 bytes so this file doesn't contain, and flag, the
@@ -244,7 +246,6 @@ else
   fail "git grep failed (exit $grep_status), could not complete the \$<digit> sweep"
 fi
 
-# ── Check 2: Wiring parity ─────────────────────────────────────────────────
 echo
 echo "== Check 2: wiring parity =="
 
@@ -327,7 +328,6 @@ run_parity_check skills "skills on disk and in the README differ"
 run_parity_check plugins "plugins on disk, in marketplace.json and in the README differ"
 run_parity_check lock "skills-lock.json and .claude/skills/ differ"
 
-# ── Check 3: Links ─────────────────────────────────────────────────────────
 echo
 echo "== Check 3: relative Markdown links =="
 links_file="$(mktemp)"
@@ -410,7 +410,6 @@ run_quiet() {
   rm -f "$report_file"
 }
 
-# ── Check 4: Plugins ───────────────────────────────────────────────────────
 echo
 echo "== Check 4: plugins (claude plugin validate and test) =="
 if command -v claude >/dev/null 2>&1; then
@@ -423,12 +422,22 @@ else
   skip "claude CLI not on the PATH, so the plugins are neither validated nor tested"
 fi
 
-# ── Check 5: kaizen ────────────────────────────────────────────────────────
 echo
 echo "== Check 5: kaizen (kaizen/scripts/check.sh) =="
 run_quiet "kaizen/scripts/check.sh" bash kaizen/scripts/check.sh
 
-# ── Summary ────────────────────────────────────────────────────────────────
+echo
+echo "== Check 6: skill tests (skills/<bucket>/<skill>/tests/) =="
+tested=0
+for tests_dir in skills/*/*/tests/; do
+  [[ -d $tests_dir ]] || continue
+  tested=$((tested + 1))
+  run_quiet "${tests_dir%/tests/} tests" python3 -B -m unittest discover -s "$tests_dir"
+done
+if [[ $tested -eq 0 ]]; then
+  pass "no skill has a tests/ folder"
+fi
+
 echo
 if [[ $FAILURES -eq 0 ]]; then
   echo "SUMMARY: all checks passed"
