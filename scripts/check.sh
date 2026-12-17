@@ -42,9 +42,10 @@
 #      PATH; CI installs it.
 #   5. kaizen: kaizen/scripts/check.sh, the kaizen package's own check,
 #      exits 0.
-#   6. Skill tests: each skill with a tests/ folder passes
-#      `python3 -m unittest discover` on it, one PASS or FAIL line per skill.
-#      A skill with no tests/ folder is not checked here.
+#   6. Skill tests: each skills/<bucket>/<skill>/tests/ folder passes
+#      `python3 -B -m unittest discover -s <folder>`, one PASS or FAIL line
+#      per skill. A skill with no tests/ folder passes unchanged; a tests/
+#      folder that runs no test fails (unittest exits 5 on Python 3.12+).
 #
 # Run it before a PR, and after editing skills:
 #

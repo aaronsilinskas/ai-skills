@@ -65,12 +65,12 @@ A skill's tests live in its own folder, in `skills/<bucket>/<skill>/tests/`, as 
 They use Python's standard-library `unittest`, so they need no package and no install.
 A test drives the skill's script as a whole, through its arguments, exit code, output and the files it leaves, and finds the script from its own path, not from the working directory.
 
-The check command finds each skill's `tests/` folder and runs `python3 -m unittest discover` on it, with one PASS or FAIL line per skill.
-A skill with no `tests/` folder passes unchanged, but a `tests/` folder that runs no test fails.
+The check command finds each skill's `tests/` folder and runs `python3 -B -m unittest discover` on it, with one PASS or FAIL line per skill.
+A skill with no `tests/` folder passes unchanged, but a `tests/` folder that runs no test fails on Python 3.12 or later.
 To run one skill's tests alone:
 
 ```bash
-python3 -m unittest discover -s skills/<bucket>/<skill>/tests
+python3 -B -m unittest discover -s skills/<bucket>/<skill>/tests
 ```
 
 ## Upstream
