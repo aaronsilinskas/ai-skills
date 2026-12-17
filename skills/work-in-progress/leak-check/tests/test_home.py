@@ -25,6 +25,22 @@ class FindHomeTest(LeakHomeTest):
 
         self.assertIn("notes.md:1: private repo owner/secret", refusal)
 
+    def test_the_variable_and_the_home_file_agreeing_is_the_home_without_a_warning(self):
+        result = self.checkout(cwd=self.home)
+
+        self.assertIn("notes.md:1: private repo owner/secret", self.assert_refused(result))
+        self.assertNotIn("warning", result.stderr)
+
+    def test_a_git_worktree_of_another_repo_inside_the_homes_tree_is_still_refused(self):
+        other = self.home / "nested"
+        (other / "projects").mkdir(parents=True)
+        (other / "leak-check.toml").write_text(HOME_FILE)
+        (other / ".git").write_text(f"gitdir: {self.tmp}/elsewhere/.git/worktrees/nested\n")
+
+        refusal = self.assert_refused(self.checkout(cwd=other))
+
+        self.assertIn(f"LEAK_CHECK_HOME names {self.home}", refusal)
+
     def test_the_variable_written_from_tilde_finds_the_home(self):
         refusal = self.assert_refused(self.checkout(LEAK_CHECK_HOME=f"{TILDE}/dev/home"))
 
@@ -160,9 +176,15 @@ class HomeWorktreeTest(LeakHomeTest):
         )
 
     def test_the_check_in_a_worktree_allows_the_main_checkouts_paths(self):
-        self.commit_notes(f"see {self.home}/AGENTS.md\n")
+        self.commit_notes(f"see {TILDE}/dev/home/wiki/index.md and {self.home}/AGENTS.md\n")
 
         self.assert_passes(self.run_script("checkout", cwd=self.worktree))
+
+    def test_running_in_the_homes_main_checkout_does_not_warn(self):
+        result = self.run_script("checkout", cwd=self.home)
+
+        self.assert_passes(result)
+        self.assertEqual(result.stderr, "")
 
 
 if __name__ == "__main__":
