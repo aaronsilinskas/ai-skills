@@ -1,19 +1,17 @@
 # kaizen
 
-Run coding agents across several repositories, some public and some private, and two things go wrong.
-The agents do the mechanical steps a little differently each time, such as branching a ticket's work from the wrong place.
-And details of the private repositories, such as their names, local file paths or links to their notes, slip into a public repository's commits, pull requests and issues.
+Run coding agents across several repositories, some public and some private, and details of the private repositories, such as their names, local file paths or links to their notes, slip into a public repository's commits.
+Their prose and comments also drift from the house style, a little differently in each commit.
 
-kaizen is a command-line tool that does those steps the same way every time, so the agents only make the judgement calls.
-Before a public repository's commit, pull request or issue goes out, kaizen checks its text and refuses to send it if it would expose a private repository; this is the leak check.
-kaizen also gives each ticket its own git worktree, opens the pull request, and publishes specs and issues.
+kaizen is a command-line tool whose pre-commit [hooks](#hooks) check every commit of a home and its projects the same way.
+The leak check is one of them: it refuses a public repository's commit whose text would expose a private repository.
+The others refuse a commit to the default branch, and flag prose marks in Markdown, section banners and work-tracking references in comments.
 
 kaizen needs only the Python standard library at runtime.
 
-The skills in this repo don't use kaizen's workflow commands: the `ticket`, `spec`, `issue`, `pr` and `project` groups.
+The package also holds workflow commands, the `ticket`, `spec`, `issue`, `pr` and `project` groups, which no skill in this repo uses.
 [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them.
 The `pocock-sidecar` skill holds the ticket and spec workflow, the `leak-check` skill the leak check, and the `auto-merge` skill the choice of which pull requests merge themselves.
-kaizen's [hooks](#hooks) stay until then, so a home that runs them keeps kaizen installed.
 
 ## The home repository
 
