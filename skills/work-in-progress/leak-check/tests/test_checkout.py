@@ -33,6 +33,15 @@ class CheckoutTest(LeakHomeTest):
 
         self.assertIn("notes.md:1: private repo owner/secret", refusal)
 
+    def test_a_linked_worktree_outside_the_worktree_root_may_name_its_own_path(self):
+        self.repo(self.proto, "clean\n")
+        self.git(self.proto, "commit", "-q", "-m", "init")
+        worktree = self.user / "elsewhere" / "fix-7-thing"
+        self.git(self.proto, "worktree", "add", "-q", str(worktree))
+        (worktree / "notes.md").write_text(f"see {TILDE}/elsewhere/fix-7-thing/notes.md\n")
+
+        self.assert_passes(self.run_script("checkout", cwd=worktree))
+
     def test_a_worktree_under_a_private_projects_worktree_root_is_skipped(self):
         worktree = self.repo(self.user / "trees" / "site" / "fix-7-thing", "see owner/secret\n")
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # The leak check on a checkout's tracked files, before a push the hook did not see:
-# a project's main checkout or a ticket worktree, default the current one.
+# a project's main checkout or one of its linked worktrees, default the current one.
 #
 # Usage: sh checkout.sh [<checkout>]
 # Exits 0 when nothing leaks or the project is private (it says which),

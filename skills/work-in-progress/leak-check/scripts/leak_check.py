@@ -348,9 +348,10 @@ class Rules:
 
     @classmethod
     def for_project(
-        cls, project: Project, projects: list[Project], home: Home, user_home: Path
+        cls, project: Project, checkout: Path, projects: list[Project], home: Home, user_home: Path
     ) -> Rules:
-        paths = [project.path, project.worktree_root, *home.leak_allow_paths]
+        """The rules for *project*'s *checkout*, which may be a linked worktree anywhere."""
+        paths = [project.path, checkout, project.worktree_root, *home.leak_allow_paths]
         public_repos = [p.github for p in projects if p.public]
         return cls(
             own=home.leak_own,
@@ -488,7 +489,7 @@ def _check(
     where = where.format(project=project.name, checkout=checkout)
     if not project.public:
         return f"leak check skipped {where}: the project is private, so it has nothing to check"
-    rules = Rules.for_project(project, projects, home, Path.home())
+    rules = Rules.for_project(project, checkout, projects, home, Path.home())
     _refuse_findings(rules, lines(checkout, rules), *what)
     return f"leak check found nothing {where}"
 
