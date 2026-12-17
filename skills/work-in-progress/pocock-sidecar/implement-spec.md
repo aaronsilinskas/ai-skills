@@ -84,7 +84,7 @@ sh "${CLAUDE_SKILL_DIR}/scripts/integrate.sh" <worktree> <S> "<check command>"
 The check command is the `check` key of the project's page in the home's `projects/`; pass `none` when the key says `none`.
 When the page has no `check` key, ask the user for the command before the first integration: unlike a ticket's own checks, the merge needs one, and `none` must be a choice.
 The script merges the ticket branch with `--no-ff` in a scratch worktree at `origin/spec-<S>`, runs the check command from its root, pushes the merge to `spec-<S>` without force, and removes the scratch worktree, the ticket worktree and the ticket's local branch.
-It never pushes the ticket branch, and it does not run the leak check: each ticket commit already passed the hook, and a merge commit adds no text.
+It never pushes the ticket branch, and it does not run the leak check: in a repo with the leak-check hook installed, each ticket commit already passed it, and a merge commit adds no text.
 
 A refusal names its kind and its fix, and pushes nothing.
 Route the work by who can do it, then rerun `integrate.sh`:
