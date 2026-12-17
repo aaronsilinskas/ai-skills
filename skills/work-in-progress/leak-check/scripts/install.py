@@ -12,8 +12,11 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
+from json.decoder import scanstring
 from pathlib import Path
+from typing import NamedTuple
 
 SCRIPTS = Path(__file__).resolve().parent
 COPIES = ("leak_check.py", "staged.sh", "checkout.sh", "text.sh")
@@ -21,14 +24,10 @@ COPY_DIR = ".leak-check"
 CONFIG = ".pre-commit-config.yaml"
 ENTRY = f"sh {COPY_DIR}/staged.sh"
 KAIZEN_ENTRY = "kaizen hook leak-check"
-HOOK = (
-    "- id: leak-check",
-    "  name: leak check",
-    f"  entry: {ENTRY}",
-    "  language: system",
-    "  pass_filenames: false",
-)
+HOOK = ("id: leak-check", "name: leak check", f"entry: {ENTRY}", "language: system", "pass_filenames: false")
+"""The leak-check hook item's keys, in order; the first follows the item's ``- ``."""
 
+# The same names as leak_check.py's: ``python3 -I`` keeps this folder off the import path.
 HOME_FILE = "leak-check.toml"
 ENV_VAR = "LEAK_CHECK_HOME"
 KAIZEN_FILE = "kaizen.toml"
@@ -60,37 +59,61 @@ class Finding(Exception):
     """A part the write leaves alone, for the user to settle."""
 
 
+class Refusal(Exception):
+    """The install step can't run here. Names the problem and how to fix it."""
+
+    def __init__(self, problem: str, fix: str) -> None:
+        super().__init__(f"{problem}\n  fix: {fix}")
+
+
+def _plan(parts: list[Callable[[], Change | None]]) -> Plan:
+    """The changes *parts* propose, and the findings they raise instead."""
+    plan = Plan([], [])
+    for part in parts:
+        try:
+            if change := part():
+                plan.changes.append(change)
+        except Finding as finding:
+            plan.findings.append(str(finding))
+    return plan
+
+
+def _read(file: Path) -> str:
+    """*file*'s text with its line endings as they are, so an edit keeps them."""
+    with open(file, encoding="utf-8", newline="") as handle:
+        return handle.read()
+
+
+def _joined(lines: list[str], like: str) -> str:
+    """*lines* joined with the line ending the text *like* uses, ending with one."""
+    eol = "\r\n" if "\r\n" in like else "\n"
+    return eol.join(lines) + eol
+
+
 # The repo
 
 
 def plan_repo(root: Path) -> Plan:
-    changes = [change for name in COPIES if (change := _copy(root, name))]
-    findings = []
-    try:
-        if config := _config(root):
-            changes.append(config)
-    except Finding as finding:
-        findings.append(str(finding))
-    return Plan(changes, findings)
+    copies = [lambda name=name: _copy(root, name) for name in COPIES]
+    return _plan([*copies, lambda: _config(root)])
 
 
 def _copy(root: Path, name: str) -> Change | None:
     path = f"{COPY_DIR}/{name}"
-    want = (SCRIPTS / name).read_text()
+    want = _read(SCRIPTS / name)
     target = root / path
     if not target.is_file():
         summary = f"new file {path}: a copy of the skill's {name}, {len(want.splitlines())} lines"
         return Change(path, None, want, f"missing: {path}", summary)
-    held = target.read_text()
+    held = _read(target)
     return None if held == want else Change(path, held, want, f"differs: {path}")
 
 
 def _config(root: Path) -> Change | None:
     file = root / CONFIG
     if not file.is_file():
-        new = "repos:\n" + "\n".join(_local_item(2)) + "\n"
-        return Change(CONFIG, None, new, f"missing: {CONFIG}")
-    text = file.read_text()
+        return Change(CONFIG, None, _joined(["repos:", *_local_item(2)], ""), f"missing: {CONFIG}")
+    text = _read(file)
     lines = text.splitlines()
     kaizen = _hook_span(lines, KAIZEN_ENTRY)
     has_entry = any(_entry_value(line) == ENTRY for line in lines)
@@ -100,14 +123,14 @@ def _config(root: Path) -> Change | None:
         state = f"remove: kaizen's leak-check hook entry in {CONFIG}, beside the leak-check one"
     elif kaizen:
         start, end, column = kaizen
-        new_lines = lines[:start] + _hook_at(column) + lines[end:]
+        new_lines = lines[:start] + _hook_at(column, lines[start][:column]) + lines[end:]
         state = f"replace: kaizen's leak-check hook entry in {CONFIG}"
     elif has_entry:
         return None
     else:
         new_lines = _appended(lines)
         state = f"missing: the leak-check hook entry in {CONFIG}"
-    return Change(CONFIG, text, "\n".join(new_lines) + "\n", state)
+    return Change(CONFIG, text, _joined(new_lines, text), state)
 
 
 def _entry_value(line: str) -> str | None:
@@ -124,7 +147,7 @@ def _indent(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
 
 
-def _content(line: str) -> bool:
+def _holds_yaml(line: str) -> bool:
     """Whether *line* holds YAML, not only blanks or a comment."""
     return bool(line.strip()) and not line.lstrip().startswith("#")
 
@@ -137,26 +160,33 @@ def _hook_span(lines: list[str], entry: str) -> tuple[int, int, int] | None:
     if at is None:
         return None
     column = lines[at].index("entry:")
-    start = at
-    while not re.match(rf" {{{column - 2}}}- +", lines[start]):
-        start -= 1
-        if start < 0 or (_content(lines[start]) and _indent(lines[start]) < column - 2):
-            raise Finding(
-                f"finding: {CONFIG} holds kaizen's leak-check entry in a form the install"
-                f" can't edit; replace that hook with one whose entry is {ENTRY}"
-            )
+    for start in range(at, -1, -1):
+        if (dash := re.match(r" *- +", lines[start])) and dash.end() == column:
+            break
+        if start < at and _holds_yaml(lines[start]) and _indent(lines[start]) < column:
+            start = -1
+            break
+    else:
+        start = -1
+    if start < 0:
+        raise Finding(
+            f"finding: {CONFIG} holds kaizen's leak-check entry in a form the install"
+            f" can't edit; replace that hook with one whose entry is {ENTRY}"
+        )
     end = at + 1
-    while end < len(lines) and not (_content(lines[end]) and _indent(lines[end]) < column):
+    while end < len(lines) and not (_holds_yaml(lines[end]) and _indent(lines[end]) < column):
         end += 1
-    while end > at + 1 and not _content(lines[end - 1]):
+    while end > at + 1 and not _holds_yaml(lines[end - 1]):
         end -= 1
     return start, end, column
 
 
-def _hook_at(column: int) -> list[str]:
-    """The leak-check hook item with its keys at *column*."""
-    dash = " " * (column - 2) + "- "
-    return [dash + HOOK[0][2:], *(" " * column + line[2:] for line in HOOK[1:])]
+def _hook_at(column: int, dash: str | None = None) -> list[str]:
+    """The leak-check hook item with its keys at *column*, its first line starting with *dash*
+    (default: ``- `` just before *column*)."""
+    first, *rest = HOOK
+    dash = dash or " " * (column - 2) + "- "
+    return [dash + first, *(" " * column + key for key in rest)]
 
 
 def _local_item(indent: int) -> list[str]:
@@ -177,11 +207,11 @@ def _appended(lines: list[str]) -> list[str]:
         )
     end = start + 1
     while end < len(lines) and not (
-        _content(lines[end]) and _indent(lines[end]) == 0 and not lines[end].startswith("-")
+        _holds_yaml(lines[end]) and _indent(lines[end]) == 0 and not lines[end].startswith("-")
     ):
         end += 1
     last = end
-    while last > start + 1 and not (_content(lines[last - 1]) or lines[last - 1].startswith(" ")):
+    while last > start + 1 and not (_holds_yaml(lines[last - 1]) or lines[last - 1].startswith(" ")):
         last -= 1
     items = [line for line in lines[start + 1 : end] if re.match(r" *- ", line)]
     indent = _indent(items[0]) if items else 2
@@ -191,16 +221,10 @@ def _appended(lines: list[str]) -> list[str]:
 # The home
 
 
-def plan_home(root: Path) -> Plan:
-    changes: list[Change] = []
-    findings: list[str] = []
-    for part in (_home_file, _settings):
-        try:
-            if change := part(root):
-                changes.append(change)
-        except Finding as finding:
-            findings.append(str(finding))
-    return Plan(changes, findings)
+def plan_home(root: Path, home: Path) -> Plan:
+    """The home's changes in the checkout at *root*, which *home*, the home's main checkout,
+    names in its settings: a linked worktree of the home writes its main checkout's path."""
+    return _plan([lambda: _home_file(root), lambda: _settings(root, home)])
 
 
 def _home_file(root: Path) -> Change | None:
@@ -218,14 +242,14 @@ def _home_file(root: Path) -> Change | None:
     leak = _leak_table(kaizen)
     if leak is None:
         raise Finding(f"finding: {KAIZEN_FILE} has no [leak] table to copy; write {HOME_FILE} by hand")
-    return Change(HOME_FILE, None, _leak_text(kaizen.read_text(), leak), f"missing: {HOME_FILE}")
+    return Change(HOME_FILE, None, _leak_text(_read(kaizen), leak), f"missing: {HOME_FILE}")
 
 
 def _leak_table(file: Path) -> dict[str, object] | None:
     import tomllib
 
     try:
-        data = tomllib.loads(file.read_text())
+        data = tomllib.loads(_read(file))
     except tomllib.TOMLDecodeError as exc:
         raise Finding(f"finding: {file.name} is not valid TOML: {exc}") from exc
     leak = data.get("leak")
@@ -256,9 +280,10 @@ def _leak_text(text: str, leak: dict[str, object]) -> str:
         end = start + 1
         while end < len(lines) and not re.match(r"\s*\[", lines[end]):
             end += 1
-        while end > start + 1 and not lines[end - 1].strip():
+        # Blank lines and comments just above the next table belong to it.
+        while end > start + 1 and not _holds_yaml(lines[end - 1]):
             end -= 1
-        cut = "\n".join(lines[start:end]) + "\n"
+        cut = _joined(lines[start:end], text)
         try:
             if tomllib.loads(cut).get("leak") == leak:
                 return cut
@@ -282,13 +307,13 @@ def _home_path(root: Path) -> str:
     return f"~/{root.relative_to(user)}" if root.is_relative_to(user) else str(root)
 
 
-def _settings(root: Path) -> Change | None:
+def _settings(root: Path, home: Path) -> Change | None:
     file = root / SETTINGS
-    value = _home_path(root)
+    value = _home_path(home)
     if not file.is_file():
         new = json.dumps({"env": {ENV_VAR: value}}, indent=2) + "\n"
         return Change(SETTINGS, None, new, f"missing: {SETTINGS}")
-    text = file.read_text()
+    text = _read(file)
     try:
         data = json.loads(text)
     except ValueError as exc:
@@ -297,15 +322,13 @@ def _settings(root: Path) -> Change | None:
         raise Finding(f"finding: {SETTINGS} or its env is not a JSON object; add env.{ENV_VAR} by hand")
     env = data.get("env", {})
     held = env.get(ENV_VAR)
-    mask = None
     if held is None:
         state = f"missing: env.{ENV_VAR} in {SETTINGS}"
-    elif isinstance(held, str) and held and _same_folder(held, root):
+    elif isinstance(held, str) and held and _same_folder(held, home):
         return None
     else:
-        state = f"differs: env.{ENV_VAR} in {SETTINGS} names another root"
-        mask = json.dumps(held)
-    new = _with_env_entry(text, value)
+        state = f"differs: env.{ENV_VAR} in {SETTINGS} does not name this home"
+    new, mask = _with_env_entry(text, value)
     want = {**data, "env": {**env, ENV_VAR: value}}
     if json.loads(new) != want:
         raise Finding(f"finding: could not edit {SETTINGS}; add env.{ENV_VAR} by hand")
@@ -318,91 +341,103 @@ def _same_folder(path: str, root: Path) -> bool:
     return Path(path).resolve() == root.resolve()
 
 
-# JSON members, each as (key, key_start, value_start, value_end), so an edit keeps every other byte.
-_WS = " \t\r\n"
+class Member(NamedTuple):
+    """A JSON object's member, by its offsets in the text, so an edit keeps every other byte."""
+
+    key: str
+    key_start: int
+    value_start: int
+    value_end: int
 
 
-def _skip(text: str, i: int) -> int:
-    while i < len(text) and text[i] in _WS:
+def _skip_whitespace(text: str, i: int) -> int:
+    while i < len(text) and text[i] in " \t\r\n":
         i += 1
     return i
 
 
-def _members(text: str, start: int) -> tuple[list[tuple[str, int, int, int]], int]:
+def _members(text: str, start: int) -> tuple[list[Member], int]:
     """The members of the object whose ``{`` is at *start*, and the index of its ``}``."""
-    from json.decoder import scanstring
-
     decoder = json.JSONDecoder()
     out = []
-    i = _skip(text, start + 1)
+    i = _skip_whitespace(text, start + 1)
     if text[i] == "}":
         return out, i
     while True:
         key, key_end = scanstring(text, i + 1)
-        value_start = _skip(text, _skip(text, key_end) + 1)
+        value_start = _skip_whitespace(text, _skip_whitespace(text, key_end) + 1)
         _, value_end = decoder.raw_decode(text, value_start)
-        out.append((key, i, value_start, value_end))
-        i = _skip(text, value_end)
+        out.append(Member(key, i, value_start, value_end))
+        i = _skip_whitespace(text, value_end)
         if text[i] == "}":
             return out, i
-        i = _skip(text, i + 1)
+        i = _skip_whitespace(text, i + 1)
 
 
-def _with_env_entry(text: str, value: str) -> str:
+def _with_env_entry(text: str, value: str) -> tuple[str, str | None]:
     """*text* with ``env.LEAK_CHECK_HOME`` set to *value*: the held value replaced, or a new
-    member right after ``KAIZEN_HOME`` (else last in ``env``), or a new ``env`` last."""
-    from json.decoder import scanstring
-
+    member right after ``KAIZEN_HOME`` (else last in ``env``), or a new ``env`` last. Also the
+    replaced value's text, for the diff to hide, since it may name another home."""
     encoded = json.dumps(value)
-    top, top_close = _members(text, _skip(text, 0))
-    env = next((m for m in reversed(top) if m[0] == "env"), None)
+    top, top_close = _members(text, _skip_whitespace(text, 0))
+    env = next((m for m in reversed(top) if m.key == "env"), None)
     if env is None:
-        return _insert_member(text, top, top_close, '"env"', "{" + f'"{ENV_VAR}": {encoded}' + "}")
-    members, close = _members(text, env[2])
-    held = next((m for m in reversed(members) if m[0] == ENV_VAR), None)
+        if not top:
+            return text[:top_close] + f'"env": {{"{ENV_VAR}": {encoded}}}' + text[top_close:], None
+        lead = _lead(text, top, len(top) - 1)
+        inner = f'"{ENV_VAR}": {encoded}'
+        if "\n" in lead:
+            # The new object spans lines as its siblings do, one level deeper than they are.
+            indent = lead[lead.rfind("\n") + 1 :]
+            opening = text.rfind("{", 0, top_close)
+            outer = text[text.rfind("\n", 0, opening) + 1 : opening]
+            unit = indent[len(outer) - len(outer.lstrip()) :] or "  "
+            return _insert_after(text, top, len(top) - 1, '"env"', f"{{{lead}{unit}{inner}{lead}}}"), None
+        return _insert_after(text, top, len(top) - 1, '"env"', f"{{{inner}}}"), None
+    members, close = _members(text, env.value_start)
+    held = next((m for m in reversed(members) if m.key == ENV_VAR), None)
     if held:
-        return text[: held[2]] + encoded + text[held[3] :]
-    beside = next((m for m in members if m[0] == KAIZEN_ENV_VAR), None)
-    if beside and beside is not members[-1]:
-        _, key_start, value_start, value_end = beside
-        lead = text[text.rfind("{" if beside is members[0] else ",", 0, key_start) + 1 : key_start]
-        sep = text[scanstring(text, key_start + 1)[1] : value_start]
-        return text[:value_end] + "," + lead + f'"{ENV_VAR}"' + sep + encoded + text[value_end:]
-    return _insert_member(text, members, close, f'"{ENV_VAR}"', encoded)
-
-
-def _insert_member(
-    text: str, members: list[tuple[str, int, int, int]], close: int, key: str, value: str
-) -> str:
-    """*text* with ``key: value`` added as the last member of the object closed at *close*, in
-    the spacing of the member before it."""
-    from json.decoder import scanstring
-
+        old = text[held.value_start : held.value_end]
+        return text[: held.value_start] + encoded + text[held.value_end :], old
     if not members:
-        opening = text.rfind("{", 0, close)
-        return text[: opening + 1] + key + ": " + value + text[close:]
-    _, key_start, value_start, value_end = members[-1]
-    lead = text[text.rfind("{" if len(members) == 1 else ",", 0, key_start) + 1 : key_start]
-    sep = text[scanstring(text, key_start + 1)[1] : value_start]
-    if value.startswith("{") and "\n" in lead:
-        # A new object spans lines as its siblings do, one level deeper than they are.
-        indent = lead[lead.rfind("\n") + 1 :]
-        opening = text.rfind("{", 0, close)
-        outer = text[text.rfind("\n", 0, opening) + 1 : opening]
-        unit = indent[len(outer) - len(outer.lstrip()) :] or "  "
-        value = "{\n" + indent + unit + value[1:-1] + "\n" + indent + "}"
-    return text[:value_end] + "," + lead + key + sep + value + text[value_end:]
+        return text[:close] + f'"{ENV_VAR}": {encoded}' + text[close:], None
+    beside = next((i for i, m in enumerate(members) if m.key == KAIZEN_ENV_VAR), len(members) - 1)
+    return _insert_after(text, members, beside, f'"{ENV_VAR}"', encoded), None
+
+
+def _lead(text: str, members: list[Member], index: int) -> str:
+    """The whitespace before member *index*'s key."""
+    key_start = members[index].key_start
+    # The comma after the member before, or the object's opening brace.
+    before = text.rfind("," if index else "{", 0, key_start)
+    return text[before + 1 : key_start]
+
+
+def _insert_after(text: str, members: list[Member], index: int, key: str, value: str) -> str:
+    """*text* with ``key: value`` added right after member *index*, spaced as that member is."""
+    member = members[index]
+    sep = text[scanstring(text, member.key_start + 1)[1] : member.value_start]
+    added = "," + _lead(text, members, index) + key + sep + value
+    return text[: member.value_end] + added + text[member.value_end :]
 
 
 # The modes
 
 
-def _toplevel(path: Path | None) -> Path:
-    cmd = ["git", "-C", str(path or Path.cwd()), "rev-parse", "--show-toplevel"]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+def _git(*args: str) -> str:
+    result = subprocess.run(["git", *args], capture_output=True, text=True)
     if result.returncode != 0:
-        raise SystemExit(f"install.sh: no git checkout at {path or Path.cwd()}: {result.stderr.strip()}")
-    return Path(result.stdout.strip())
+        raise Refusal(
+            f"could not find the git checkout this script runs in: {result.stderr.strip()}",
+            "run it from the root of the repo or home to install into",
+        )
+    return result.stdout.strip()
+
+
+def _main_checkout(root: Path) -> Path:
+    """The main checkout of the repo whose checkout is *root*, a linked worktree or itself."""
+    common = Path(_git("-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    return common.parent if common.name == ".git" else root
 
 
 def check(plan: Plan) -> int:
@@ -416,13 +451,13 @@ def diff(plan: Plan) -> int:
         if change.summary:
             print(change.summary)
             continue
-        old = change.old or ""
+        old, new = change.old or "", change.new
         if change.mask:
-            old = old.replace(change.mask, '"<another root>"')
+            old, new = (side.replace(change.mask, '"<another root>"') for side in (old, new))
         sys.stdout.writelines(
             difflib.unified_diff(
                 old.splitlines(True),
-                change.new.splitlines(True),
+                new.splitlines(True),
                 change.path if change.old is not None else "/dev/null",
                 f"{change.path} (proposed)",
             )
@@ -450,13 +485,16 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="install.sh")
     parser.add_argument("where", choices=("repo", "home"))
     parser.add_argument("mode", choices=("check", "diff", "write"))
-    parser.add_argument("root", nargs="?", type=Path)
     args = parser.parse_args(argv)
     if sys.version_info < (3, 11):
         print("refused: the install step needs Python 3.11 or later", file=sys.stderr)
         return 1
-    root = _toplevel(args.root)
-    plan = plan_repo(root) if args.where == "repo" else plan_home(root)
+    try:
+        root = Path(_git("rev-parse", "--show-toplevel"))
+        plan = plan_repo(root) if args.where == "repo" else plan_home(root, _main_checkout(root))
+    except Refusal as refusal:
+        print(f"refused: {refusal}", file=sys.stderr)
+        return 1
     if args.mode == "check":
         return check(plan)
     if args.mode == "diff":

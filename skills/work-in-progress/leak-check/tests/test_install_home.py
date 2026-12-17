@@ -62,31 +62,46 @@ class InstallHomeTest(LeakHomeTest):
     def install(self, mode: str):
         return self.run_script("install", "home", mode, cwd=self.home, env=self.env(LEAK_CHECK_HOME=""))
 
-    def test_a_home_with_kaizen_toml_gets_the_home_file_and_the_variable(self):
-        kaizen = (self.home / "kaizen.toml").read_text()
-
+    def test_check_reports_the_missing_home_file_and_variable(self):
         check = self.install("check")
-        diff = self.install("diff")
-        written = self.install("write")
 
         self.assertEqual(
             (check.returncode, check.stdout),
-            (
-                1,
-                "missing: leak-check.toml\nmissing: env.LEAK_CHECK_HOME in .claude/settings.json\n",
-            ),
+            (1, "missing: leak-check.toml\nmissing: env.LEAK_CHECK_HOME in .claude/settings.json\n"),
             check.stderr,
         )
-        self.assertIn("+++ leak-check.toml (proposed)\n", diff.stdout)
-        self.assertIn(f'+    "LEAK_CHECK_HOME": "{TILDE}/dev/home",\n', diff.stdout)
-        self.assertEqual(
-            written.stdout, "written: leak-check.toml\nwritten: .claude/settings.json\n"
-        )
+
+    def test_write_copies_the_leak_table_and_adds_the_variable_beside_kaizens(self):
+        kaizen = (self.home / "kaizen.toml").read_text()
+
+        written = self.install("write")
+
+        self.assertEqual(written.stdout, "written: leak-check.toml\nwritten: .claude/settings.json\n")
         self.assertEqual(
             (self.home / "leak-check.toml").read_text(), LEAK_TABLE.replace("HOME_PATH", HOME_PATH)
         )
         self.assertEqual(self.settings.read_text(), SETTINGS_WRITTEN.replace("HOME_PATH", HOME_PATH))
         self.assertEqual((self.home / "kaizen.toml").read_text(), kaizen)
+
+    def test_a_linked_worktree_of_the_home_writes_the_main_checkouts_path(self):
+        self.git(self.home, "commit", "-q", "-m", "home")
+        tree = self.user / "dev" / "home-tree"
+        self.git(self.home, "worktree", "add", "-q", str(tree))
+
+        self.run_script("install", "home", "write", cwd=tree, env=self.env(LEAK_CHECK_HOME=""))
+
+        settings = json.loads((tree / ".claude" / "settings.json").read_text())
+        self.assertEqual(settings["env"]["LEAK_CHECK_HOME"], HOME_PATH)
+
+    def test_line_endings_are_kept(self):
+        self.settings.write_bytes(SETTINGS.replace("HOME_PATH", HOME_PATH).replace("\n", "\r\n").encode())
+
+        self.install("write")
+
+        self.assertEqual(
+            self.settings.read_bytes(),
+            SETTINGS_WRITTEN.replace("HOME_PATH", HOME_PATH).replace("\n", "\r\n").encode(),
+        )
 
     def test_the_leak_check_finds_the_home_through_the_written_variable(self):
         self.install("write")
@@ -97,9 +112,12 @@ class InstallHomeTest(LeakHomeTest):
 
         self.assert_passes(result)
 
-    def test_check_and_diff_write_nothing(self):
+    def test_check_and_diff_write_nothing_and_diff_shows_every_change(self):
         self.install("check")
-        self.install("diff")
+        diff = self.install("diff")
+
+        self.assertIn("+++ leak-check.toml (proposed)\n", diff.stdout)
+        self.assertIn(f'+    "LEAK_CHECK_HOME": "{HOME_PATH}",\n', diff.stdout)
 
         self.assertFalse((self.home / "leak-check.toml").exists())
         self.assertEqual(self.settings.read_text(), SETTINGS.replace("HOME_PATH", HOME_PATH))
@@ -137,7 +155,7 @@ class InstallHomeTest(LeakHomeTest):
         self.install("write")
 
         self.assertEqual(
-            json.loads(self.settings.read_text()), {"env": {"LEAK_CHECK_HOME": f"{TILDE}/dev/home"}}
+            json.loads(self.settings.read_text()), {"env": {"LEAK_CHECK_HOME": HOME_PATH}}
         )
 
     def test_a_settings_file_with_no_env_gets_one_last(self):
@@ -147,23 +165,23 @@ class InstallHomeTest(LeakHomeTest):
 
         self.assertEqual(
             self.settings.read_text(),
-            '{\n  "permissions": {},\n  "env": {\n    "LEAK_CHECK_HOME": "'
-            + TILDE
-            + '/dev/home"\n  }\n}\n',
+            '{\n  "permissions": {},\n  "env": {\n    "LEAK_CHECK_HOME": "' + HOME_PATH + '"\n  }\n}\n',
         )
 
-    def test_a_variable_naming_another_root_is_masked_in_the_diff(self):
-        settings = SETTINGS_WRITTEN.replace("HOME_PATH", HOME_PATH).replace(
-            f'"LEAK_CHECK_HOME": "{TILDE}/dev/home"', f'"LEAK_CHECK_HOME": "{TILDE}/dev/elsewhere"'
-        )
+    def test_a_variable_naming_another_root_is_masked_wherever_the_diff_shows_it(self):
+        settings = SETTINGS_WRITTEN.replace("HOME_PATH", f"{TILDE}/dev/\u00e9lsewhere")
         self.settings.write_text(settings)
 
         check = self.install("check")
         diff = self.install("diff")
 
-        self.assertIn("differs: env.LEAK_CHECK_HOME in .claude/settings.json names another root\n", check.stdout)
-        self.assertNotIn("elsewhere", diff.stdout)
+        self.assertIn(
+            "differs: env.LEAK_CHECK_HOME in .claude/settings.json does not name this home\n",
+            check.stdout,
+        )
+        self.assertNotIn("lsewhere", diff.stdout)
         self.assertIn('-    "LEAK_CHECK_HOME": "<another root>",\n', diff.stdout)
+        self.assertIn('     "KAIZEN_HOME": "<another root>",\n', diff.stdout)
 
     def test_a_home_with_neither_file_is_a_finding(self):
         (self.home / "kaizen.toml").unlink()

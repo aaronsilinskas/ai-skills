@@ -158,6 +158,29 @@ class InstallRepoTest(LeakHomeTest):
 
         self.assertEqual(self.config.read_text(), KAIZEN_CONFIG_REPLACED)
 
+    def test_kaizens_entry_is_replaced_whatever_the_space_after_its_dash(self):
+        self.config.write_text(KAIZEN_CONFIG.replace("- id: kaizen-leak", "-   id: kaizen-leak").replace(
+            "            name: kaizen leak check\n            entry: kaizen hook leak-check\n"
+            "            language: system\n            pass_filenames: false\n",
+            "              name: kaizen leak check\n              entry: kaizen hook leak-check\n"
+            "              language: system\n              pass_filenames: false\n",
+        ))
+
+        self.install("write")
+
+        self.assertIn(
+            "          -   id: leak-check\n              name: leak check\n"
+            "              entry: sh .leak-check/staged.sh\n",
+            self.config.read_text(),
+        )
+
+    def test_line_endings_are_kept(self):
+        self.config.write_bytes(KAIZEN_CONFIG.replace("\n", "\r\n").encode())
+
+        self.install("write")
+
+        self.assertEqual(self.config.read_bytes(), KAIZEN_CONFIG_REPLACED.replace("\n", "\r\n").encode())
+
     def test_a_config_without_the_entry_gets_a_new_local_repo_item(self):
         self.config.write_text(OTHER_CONFIG)
 

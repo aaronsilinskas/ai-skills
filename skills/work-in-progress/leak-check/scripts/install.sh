@@ -1,8 +1,7 @@
 #!/bin/sh
 # The leak-check skill's install step, in a repo or in a home.
 #
-# Usage: sh install.sh repo|home check|diff|write [<root>]
-# <root> defaults to the root of the git checkout the script runs in.
+# Usage: sh install.sh repo|home check|diff|write, from the root of the repo or home.
 #
 # repo: copies leak_check.py, staged.sh, checkout.sh and text.sh into the
 # repo's .leak-check/ folder, and adds the local pre-commit hook entry that
