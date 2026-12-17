@@ -40,6 +40,7 @@ It reads the page's checkout, its `path`, and writes nothing there.
   It is in step when `readme --check` prints `in step`, or only `no page:` lines.
 - **Check**: each page's missing `check` key, the home's page first, then the others in name order, one question per page.
   It is in step when `check-key.sh --check` prints `set:` for every readable page: an existing `check` is never rewritten, whatever its value.
+  Its one summary row takes its state from all the pages as step 3 says, and its Notes name each page that is not in step, with its state.
   Otherwise the script prints `missing`, a `candidate:` line for each command it found in the checkout, with where it found it, and the `draft: check:` line: the one candidate, or `none` when it found none; its header lists the rules it finds them by.
   Show the draft as the page's diff, `sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --print projects/<page>.md | diff -u projects/<page>.md -`, or, for a page **Page** proposes, `registry.sh page --print` piped to `check-key.sh --print -`, in full.
   Recommend the draft naming where its command was found; when a candidate looks wrong against the header's rules, such as one that checks nothing, say so beside the draft.
@@ -65,7 +66,7 @@ sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme
 sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" projects/<page>.md
 ```
 
-`readme` links only the pages that exist, so a declined page gets no link, and `check-key.sh` writes only to a page that exists.
+`readme` links only the pages that exist, so a declined page gets no link; skip `check-key.sh` for a page that doesn't exist, such as a declined home's page, since it exits 1 there with `no such page`.
 It writes the draft; when the user edited the command, pass the confirmed command as one argument, `sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" projects/<page>.md "npm test"`, and show its diff with the same argument to `--print`.
 It refuses a command that is empty, `true` or `false`.
 

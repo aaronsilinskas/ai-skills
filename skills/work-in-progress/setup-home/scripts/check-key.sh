@@ -28,11 +28,15 @@
 # --print and the write take the command given, or else the draft; with
 # several candidates and no command, they exit 1 with
 # "check-key.sh: several candidates ..." on stderr and change nothing. A
-# command that is empty, true or false, which kaizen would read as no command
-# or a boolean, exits 2.
+# command that spans lines, or is empty, true or false once its matching
+# quotes are stripped, which kaizen would read as no command or a boolean,
+# exits 2 with "check-key.sh: check needs ..." on stderr.
 #
 # A page that parse_page can't read, or whose path is no git checkout's root,
-# prints "finding: <page> ...", and makes --print and the write exit 1.
+# prints "finding: <page> ...", with "the page on stdin" for -, and makes
+# --print and the write exit 1. A page file that doesn't exist exits 1 with
+# "check-key.sh: no such page: <page>" on stderr, and a failed git ls-files
+# in the checkout exits 1 with "check-key.sh: git ls-files failed in <dir>".
 #
 # Candidates: scripts/check.sh, as `bash scripts/check.sh`; each command a
 # `run:` step of .github/workflows/ runs that tests, lints, formats or
@@ -63,9 +67,17 @@ else
 fi
 given=
 if [ $# -eq 1 ]; then
+  case $1 in *'
+'*)
+    echo "check-key.sh: check needs a command on one line" >&2
+    exit 2
+    ;;
+  esac
   given=$(printf '%s' "$1" | sed 's/^[ 	]*//; s/[ 	]*$//')
-  case $given in '' | true | false)
-    echo "check-key.sh: check needs a command other than '$given'" >&2
+  bare=$given
+  case $bare in \"*\") bare=${bare#?} bare=${bare%?} ;; \'*\') bare=${bare#?} bare=${bare%?} ;; esac
+  case $bare in '' | true | false)
+    echo "check-key.sh: check needs a command other than '$bare'" >&2
     exit 2
     ;;
   esac
@@ -83,8 +95,9 @@ else
   exit 1
 fi
 
-# Prints the value of the frontmatter's check key, and fails when it sets
-# none. A key is the text before a line's first colon, trimmed.
+# Prints the value of the readable page $1's check key as the page holds it,
+# and fails when it sets none. A key is the text before a line's first colon,
+# trimmed.
 held() {
   awk '
     NR == 1 { next }
@@ -100,10 +113,16 @@ held() {
 # The finding for a page this script can't read, then exit: 0 for --check,
 # which reports it as a state, 1 otherwise.
 finding() {
-  echo "finding: $page $*"
+  if [ "$page" = - ]; then echo "finding: the page on stdin $*"; else echo "finding: $page $*"; fi
   [ "$mode" = check ] && exit 0
   exit 1
 }
+
+tab=$(printf '\t')
+IFS=$tab read -r kind checkout_path rest <<EOF
+$(parse_page "$tmp/page")
+EOF
+[ "$kind" = readable ] || finding "is unreadable: $checkout_path"
 
 if value=$(held "$tmp/page"); then
   case $mode in
@@ -114,11 +133,6 @@ if value=$(held "$tmp/page"); then
   exit 0
 fi
 
-tab=$(printf '\t')
-IFS=$tab read -r kind checkout_path rest <<EOF
-$(parse_page "$tmp/page")
-EOF
-[ "$kind" = readable ] || finding "is unreadable: $checkout_path"
 
 # Each check candidate as `<command><TAB><where found>`.
 candidates() {
@@ -255,7 +269,10 @@ if [ -z "$given" ] || [ "$mode" = check ]; then
   if [ -z "$real" ] || [ "$real" != "$top" ]; then
     finding "names $checkout_path, which is not a git checkout's root: fix the page or clone the project"
   fi
-  git -C "$dir" ls-files >"$tmp/files" || exit 1
+  git -C "$dir" ls-files >"$tmp/files" || {
+    echo "check-key.sh: git ls-files failed in $dir" >&2
+    exit 1
+  }
   candidates | awk -F '\t' '
     !($1 in where) { order[++n] = $1; where[$1] = $2; next }
     index(", " where[$1] ", ", ", " $2 ", ") == 0 { where[$1] = where[$1] ", " $2 }

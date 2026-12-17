@@ -121,7 +121,7 @@ Done when every presented section is confirmed, as drafted or as the user edited
 
 Write what each confirmed section proposed, and run its commands, in the order **Sections** lists them.
 Every write is the script its section names, so each run writes the same bytes: a script writes a seed with only its placeholders filled, so the written file can't drift from the seed.
-Only an edit the user made to a draft is applied by hand, to the file after its script writes it.
+Only an edit the user made to a draft is applied by hand, to the file after its script writes it, unless the section's write takes the edited value as an argument, as **Check**'s does.
 
 Each write script tests the home again just before it writes, so run the write straight away and record what it prints: `already held:` is a skip; `changed since read: <file>` wrote nothing, so leave the file and list it under **Left for you**; any other failure goes to the end report with its message.
 

@@ -38,7 +38,7 @@ Read only the five parts, not the other sections, and skip the home's issue trac
 - **Page**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --check "<the path>"` prints `in step: <name>` for the readable page whose `path` names the project's folder, `missing:` when there is none, or `taken:` for a taken page name.
 - **README link**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --check <name>` prints `linked` (in step) or `missing`; `<name>` is the one `page --check` printed when in step, and the facts' `name` otherwise.
 - **Check**: when **Page** is in step, `sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --check projects/<name>.md`; when it is missing, the page it proposes, `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --print "<the path>" | sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --check -`.
-  The part is in step on `set:`, and otherwise follows **Check** in [project-registry.md](project-registry.md): the same detection, the same draft, `check: none` when no candidate is found, and a finding listing the candidates, with `check` unset, when there are several.
+  The part is in step on `set:`, and otherwise follows **Check** in [project-registry.md](project-registry.md): the same detection, the same draft, `check: none` when no candidate is found, and a finding listing the candidates, with `check` unset and no question asked, when there are several.
 - **Folder access**: first run `sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" shape`; a `finding:` makes the part a finding with no edit, as in **Settings** ([settings.md](settings.md)).
   Otherwise pass `settings.sh dirs` the facts' `path` alone; it names the same folder as an existing page's `path`, since folders compare in any form.
   The folder is held when the read prints no `missing:` line.
@@ -47,13 +47,13 @@ Read only the five parts, not the other sections, and skip the home's issue trac
   Its gate is `sh "${CLAUDE_SKILL_DIR}/scripts/tracker.sh" "<the path>"`: on `other` the part is **skipped**, because the project's tracker is not GitHub Issues.
   Otherwise read it with `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --check --project "<the path>" -R <github>`, which prints as the home's labels read does, the triage names taken from the project's own `docs/agents/triage-labels.md`; a `labels.sh:` failure is a finding of the part.
 
-A project whose five parts are all in step, or **Labels** skipped, is **registered**: say so, and write nothing.
+A project whose five parts are all in step, or **Labels** skipped, or **Check** a finding with several candidates, is **registered**: say so, write nothing, and list that finding under **Left for you**.
 A taken page name is a finding with no write, as **Project registry** ([project-registry.md](project-registry.md)) lists it, and the run writes nothing for this project.
 Otherwise each part that is missing, or for **Labels** differs, is proposed in its own question with its draft:
 
 - the **Page**, from [seeds/project-page.md](seeds/project-page.md), which `registry.sh page --print "<the path>"` prints in full;
 - its **README link**, shown as `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --print <name> | diff -u projects/README.md -`; the link is written only when the page exists or its part was confirmed;
-- its page's **Check** key, shown as `sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --print projects/<name>.md | diff -u projects/<name>.md -` when **Page** is in step, and as `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --print "<the path>" | sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --print -`, the whole page, when it is missing; the key is written only when the page exists or its part was confirmed;
+- its page's **Check** key, shown as `sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --print projects/<name>.md | diff -u projects/<name>.md -` when **Page** is in step, and as `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --print "<the path>" | sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --print -`, the whole page, when it is missing; the key is written only when the page exists or its part was confirmed, so skip its write when the page part was declined;
 - its folder's entry appended to `permissions.additionalDirectories`, shown as the `settings.sh --print add-dir` diff, or the settings file's shape as a finding;
 - its **Labels**, in one question whose preview is `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --print --project "<the path>" -R <github>`.
 

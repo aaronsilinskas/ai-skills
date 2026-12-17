@@ -26,7 +26,7 @@ class CheckKeyTest(unittest.TestCase):
         (self.home / "projects").mkdir()
         self.env = dict(os.environ, HOME=str(root / "user"))
 
-    def files(self, files):
+    def track_files(self, files):
         """Tracks each file, path to text, in the project checkout."""
         for name, text in files.items():
             path = self.checkout / name
@@ -59,7 +59,7 @@ class CheckKeyTest(unittest.TestCase):
         return result.stdout.splitlines()
 
     def test_a_lone_check_script_is_the_draft(self):
-        self.files({"scripts/check.sh": "echo ok\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n"})
         self.page()
         self.assertEqual(
             self.check("projects/widgets.md"),
@@ -70,9 +70,8 @@ class CheckKeyTest(unittest.TestCase):
             ],
         )
 
-
     def test_several_candidates_are_listed_with_no_draft(self):
-        self.files(
+        self.track_files(
             {
                 "scripts/check.sh": "echo ok\n",
                 "package.json": '{\n  "scripts": {\n    "test": "vitest",\n    "lint": "eslint ."\n  }\n}\n',
@@ -91,7 +90,7 @@ class CheckKeyTest(unittest.TestCase):
         )
 
     def test_no_candidate_drafts_check_none(self):
-        self.files({"README.md": "# widgets\n", "src/main.c": "int main;\n"})
+        self.track_files({"README.md": "# widgets\n", "src/main.c": "int main;\n"})
         self.page()
         self.assertEqual(
             self.check("projects/widgets.md"), ["missing", "draft: check: none"]
@@ -124,7 +123,7 @@ class CheckKeyTest(unittest.TestCase):
             "      - run: uv run pytest -q\n"
             "      - run: cargo test\n"
         )
-        self.files(
+        self.track_files(
             {
                 ".github/workflows/ci.yml": ci,
                 ".github/workflows/ship.yml": release,
@@ -142,7 +141,7 @@ class CheckKeyTest(unittest.TestCase):
         )
 
     def test_makefile_justfile_and_pytest_targets_are_candidates(self):
-        self.files(
+        self.track_files(
             {
                 "Makefile": "build:\n\tcc main.c\ntest: build\n\t./run\n",
                 "justfile": "lint:\n    ruff check\n",
@@ -162,7 +161,7 @@ class CheckKeyTest(unittest.TestCase):
         )
 
     def test_an_existing_check_is_never_rewritten(self):
-        self.files({"scripts/check.sh": "echo ok\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n"})
         text = self.page("check: make all\n")
         self.assertEqual(self.check("projects/widgets.md"), ["set: make all"])
         for args in ((), ("npm test",)):
@@ -172,12 +171,12 @@ class CheckKeyTest(unittest.TestCase):
         self.assertEqual((self.home / "projects/widgets.md").read_text(), text)
 
     def test_check_none_on_a_page_is_held(self):
-        self.files({"scripts/check.sh": "echo ok\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n"})
         self.page("check: none\n")
         self.assertEqual(self.check("projects/widgets.md"), ["set: none"])
 
     def test_the_write_inserts_the_draft_as_print_shows_it(self):
-        self.files({"scripts/check.sh": "echo ok\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n"})
         self.page("code_paths: src/\n")
         expected = (
             f"---\npath: {self.checkout}\ngithub: acme/widgets\npublic: false\n"
@@ -197,7 +196,7 @@ class CheckKeyTest(unittest.TestCase):
         )
 
     def test_several_candidates_write_only_the_command_given(self):
-        self.files({"scripts/check.sh": "echo ok\n", "Makefile": "test:\n\t./t\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n", "Makefile": "test:\n\t./t\n"})
         text = self.page()
         refused = self.run_script("projects/widgets.md")
         self.assertEqual(refused.returncode, 1)
@@ -208,15 +207,15 @@ class CheckKeyTest(unittest.TestCase):
         self.assertIn("check: make test\n---\n", (self.home / "projects/widgets.md").read_text())
 
     def test_a_boolean_or_empty_command_is_refused(self):
-        self.files({"scripts/check.sh": "echo ok\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n"})
         text = self.page()
-        for command in ("true", "false", " "):
+        for command in ("true", "false", " ", '"true"', "''", "make\ntest"):
             result = self.run_script("projects/widgets.md", command)
             self.assertEqual(result.returncode, 2, command)
         self.assertEqual((self.home / "projects/widgets.md").read_text(), text)
 
     def test_a_proposed_page_on_stdin_gets_the_same_detection(self):
-        self.files({"scripts/check.sh": "echo ok\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n"})
         page = f"---\npath: {self.checkout}\ngithub: acme/widgets\npublic: false\n---\n# widgets\n"
         self.assertEqual(
             self.check("-", stdin=page),
@@ -233,7 +232,7 @@ class CheckKeyTest(unittest.TestCase):
         )
 
     def test_a_path_that_is_no_checkout_root_is_a_finding(self):
-        self.files({"sub/scripts/check.sh": "echo ok\n"})
+        self.track_files({"sub/scripts/check.sh": "echo ok\n"})
         page = self.page().replace(str(self.checkout), str(self.checkout / "sub"))
         (self.home / "projects/widgets.md").write_text(page)
         lines = self.check("projects/widgets.md")
@@ -253,11 +252,54 @@ class CheckKeyTest(unittest.TestCase):
     def test_a_tilde_path_names_the_checkout_under_home(self):
         user = self.checkout.parent
         self.env["HOME"] = str(user)
-        self.files({"scripts/check.sh": "echo ok\n"})
+        self.track_files({"scripts/check.sh": "echo ok\n"})
         page = self.page().replace(str(self.checkout), "~/widgets")
         (self.home / "projects/widgets.md").write_text(page)
         self.assertEqual(
             self.check("projects/widgets.md")[-1], "draft: check: bash scripts/check.sh"
+        )
+
+
+    def test_a_check_line_outside_a_frontmatter_is_a_finding(self):
+        (self.home / "projects/widgets.md").write_text("# widgets\ncheck: oops\n")
+        self.assertEqual(
+            self.check("projects/widgets.md"),
+            ["finding: projects/widgets.md is unreadable: its first line is not ---"],
+        )
+
+    def test_a_missing_page_file_or_a_write_to_stdin_writes_nothing(self):
+        missing = self.run_script("projects/nothing.md", "make test")
+        self.assertEqual(missing.returncode, 1)
+        self.assertEqual(missing.stderr, "check-key.sh: no such page: projects/nothing.md\n")
+        self.assertFalse((self.home / "projects/nothing.md").exists())
+        stdin = self.run_script("-", "make test", stdin="---\n---\n")
+        self.assertEqual(stdin.returncode, 2)
+
+
+    def test_subfolder_defaults_release_files_and_placeholder_tests_are_left_out(self):
+        web = (
+            "name: Web\n"
+            "defaults:\n"
+            "  run:\n"
+            "    working-directory: web\n"
+            "jobs:\n"
+            "  t:\n"
+            "    steps:\n"
+            "      - run: npm test\n"
+        )
+        release = "name: Ship it\njobs:\n  r:\n    steps:\n      - run: cargo test\n"
+        self.track_files(
+            {
+                ".github/workflows/web.yml": web,
+                ".github/workflows/release.yml": release,
+                "package.json": '{"scripts": {"test": "echo \\"Error: no test specified\\" && exit 1", "lint": "eslint ."}}\n',
+                "yarn.lock": "",
+            }
+        )
+        self.page()
+        self.assertEqual(
+            self.check("projects/widgets.md"),
+            ["missing", "candidate: yarn lint (package.json)", "draft: check: yarn lint"],
         )
 
 
