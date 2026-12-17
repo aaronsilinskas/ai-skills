@@ -20,28 +20,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
-from pathlib import Path
 
-ENV_FILE = Path.home() / ".config" / "air-quality-data" / ".env"
+from env_file import load_env_file
+
 BASE_URL = "https://api.openaq.org/v3"
 PM25_PARAMETER_ID = 2  # stable OpenAQ v3 ID for PM2.5
-
-
-def load_env_file():
-    """Load KEY=VALUE pairs from ENV_FILE into os.environ. Existing env vars take precedence."""
-    if not ENV_FILE.exists():
-        return
-    with open(ENV_FILE) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            if "=" in line:
-                key, _, value = line.partition("=")
-                key = key.strip()
-                value = value.strip().strip('"').strip("'")
-                if key and key not in os.environ:
-                    os.environ[key] = value
 
 
 def get_api_key():
