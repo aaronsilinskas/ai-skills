@@ -22,6 +22,17 @@ class CheckoutTest(LeakHomeTest):
         self.assert_passes(result)
         self.assertEqual(result.stdout, f"leak check found nothing in proto at {worktree}\n")
 
+    def test_a_linked_worktree_outside_the_worktree_root_is_matched_to_its_main_checkout(self):
+        self.repo(self.proto, "clean\n")
+        self.git(self.proto, "commit", "-q", "-m", "init")
+        worktree = self.user / "elsewhere" / "fix-7-thing"
+        self.git(self.proto, "worktree", "add", "-q", str(worktree))
+        (worktree / "notes.md").write_text("docs owner/secret\n")
+
+        refusal = self.assert_refused(self.run_script("checkout", cwd=worktree))
+
+        self.assertIn("notes.md:1: private repo owner/secret", refusal)
+
     def test_a_worktree_under_a_private_projects_worktree_root_is_skipped(self):
         worktree = self.repo(self.user / "trees" / "site" / "fix-7-thing", "see owner/secret\n")
 

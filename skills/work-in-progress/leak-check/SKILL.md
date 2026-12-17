@@ -14,7 +14,7 @@ The leak check keeps the home's private details out of its **public** projects. 
 Each rule refuses what the home's facts don't cover:
 
 - **own reference**: one of the home's own patterns, `leak.own` in its `leak-check.toml`.
-- **outside path**: a local path (`~/…`, or the user's home directory followed by more) under neither the project's `path`, its `worktree_root` nor a path the home allows. The home and the other projects are outside too. A placeholder (`~/` and at most one generic word, optionally followed by a `<...>` folder and anything after it) is not a path.
+- **outside path**: a local path (`~/…`, or the user's home directory followed by more) under neither the project's `path`, the `worktree_root` its page may set, nor a path the home allows. The home and the other projects are outside too. A placeholder (`~/` and at most one generic word, optionally followed by a `<...>` folder and anything after it) is not a path.
 - **private repo**: `<owner>/<repo>` whose owner is one a registered project's `github` names, but which is neither a registered public project nor allowed. Third-party owners are never flagged.
 
 ## The home
@@ -30,7 +30,7 @@ allow = ["~/<tool-dir>", "<owner>/<archived-repo>"]   # optional: outside paths 
 
 ## The scripts
 
-Run each from the project's main checkout or a ticket worktree under its `worktree_root`; that checkout picks the project.
+Run each from the project's main checkout or one of its linked worktrees, such as a ticket worktree; that checkout picks the project.
 
 | Script | Checks | When |
 | --- | --- | --- |
