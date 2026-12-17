@@ -9,7 +9,7 @@ import pytest
 from kaizen.shared.common import RefusalError
 from kaizen.shared.home import find_home
 
-STARTER_MARKER = """\
+COMMENTED_MARKER = """\
 # This file makes the repo it sits in a home for kaizen: kaizen serves the home whose root
 # holds it.
 
@@ -19,7 +19,7 @@ own = ["acme/home", "/fixture/acme"]
 # Text the leak check lets this home's public projects mention. Default empty.
 allow = []
 """
-"""A new home's commented marker, with the leak allowlist present but empty."""
+"""A marker with comments, and with the leak allowlist present but empty."""
 
 MARKER_TEXT = '[leak]\nown = ["acme/home", "/fixture/acme"]\n'
 
@@ -173,8 +173,8 @@ def test_a_malformed_marker_is_refused_naming_the_marker(tmp_path, marker, reaso
         find_home(root, {})
 
 
-def test_a_commented_starter_marker_with_an_empty_allowlist_is_a_home_find_home_reads(tmp_path):
-    root = _home(tmp_path / "home", STARTER_MARKER).resolve()
+def test_a_marker_with_comments_and_an_empty_allowlist_is_a_home_find_home_reads(tmp_path):
+    root = _home(tmp_path / "home", COMMENTED_MARKER).resolve()
 
     home = find_home(root, {})
 

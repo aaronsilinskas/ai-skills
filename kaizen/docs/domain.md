@@ -81,4 +81,3 @@ One module per command; each group's `--help` lists them.
 - `ticket ship` and `ticket finish` refuse a spec's ticket and point to `spec integrate`; `spec integrate` pushes only after the check command passes, and never pushes the ticket branch (ADR 0001).
 - `project add` prompts only through its `ask` seam, set only when stdin is a terminal, and refuses a missing required key otherwise.
 - Tests replace git and gh with the recording runner, except the `*_git.py` tests, which run real git in a temporary repo and never touch GitHub; fixtures use generic homes, owners and paths, and `test_dry_run.py` fails on any git or gh call a `--dry-run` makes that is not a query.
-- The sidecar skill names no home, owner, repo or local path (ADR 0002), and names a home file as plain text, since its links resolve only inside the skill.
