@@ -1,6 +1,6 @@
 # Home rules
 
-The home rules are a `## Home` section, from [seeds/home-rules.md](seeds/home-rules.md), telling an agent in the home where it is, which project a request targets, and where that project's facts live.
+The home rules are a `## Home` section, from [seeds/home-rules.md](seeds/home-rules.md), telling an agent in the home where it is, which project a request targets, where that project's facts live, and that the home never names or describes another home.
 The section is this skill's, kept equal to the seed, so the seed's opening line tells the user a home's own rules go in a section of their own.
 
 Two parts, each with its own summary row, proposed and confirmed on its own: the **`## Home` section** and the **CLAUDE.md import**.
