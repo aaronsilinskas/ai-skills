@@ -13,3 +13,4 @@
   No project instruction file or skill loads with it, which is why the rule above says to read them.
 - **Commands.** Run `git`, `gh`, the tracker's CLI and the project's scripts inside the project: `git -C` with the path on its page, `gh -R` with its `github` repo, or `cd` into its folder first.
 - **Public projects.** When a project's page says `public: true`, nothing committed there may name this home, its paths or its other projects.
+- **Other homes.** This home never names or describes another home, in what it commits or in git-ignored files.
