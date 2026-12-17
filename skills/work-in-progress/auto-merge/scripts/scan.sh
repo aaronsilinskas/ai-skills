@@ -79,7 +79,7 @@ if [ "$#" -eq 1 ]; then
     exit 2
     ;;
   esac
-  if printf '%s\n' "$given" | tr ',' '\n' | sed 's/^[[:blank:]]*//' | grep -qE '^(/|\./)|(^|/)\.\.(/|$)'; then
+  if outside_entry "$given" >/dev/null; then
     echo "scan.sh: code_paths entries are relative to the repo's root, with no /, ./ or .. at the start: $given" >&2
     exit 2
   fi

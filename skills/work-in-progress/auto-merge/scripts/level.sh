@@ -59,8 +59,7 @@ case $value in '' | true | false)
   exit 0
   ;;
 esac
-bad=$(printf '%s\n' "$value" | tr ',' '\n' | sed 's/^[[:blank:]]*//; s/[[:blank:]]*$//' | grep -E '^(/|\./)|(^|/)\.\.(/|$)' | head -n 1)
-if [ -n "$bad" ]; then
+if bad=$(outside_entry "$value"); then
   echo "level: everything else"
   echo "set by: the code_paths entry $bad is not relative to the repo's root"
   exit 0

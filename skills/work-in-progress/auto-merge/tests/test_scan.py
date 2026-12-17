@@ -107,6 +107,16 @@ class ScanScript(unittest.TestCase):
 
         self.assertIn("\ncode_paths: src/, pyproject.toml\n---\n", self.read_page())
 
+    def test_write_refuses_an_entry_climbing_out_of_the_repo_even_with_blanks_after_it(self):
+        self.write_page()
+        before = self.read_page()
+
+        result = self.run_scan("write", "projects/example.md", "code_paths: src/.. , docs/")
+
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("code_paths entries are relative to the repo's root", result.stderr)
+        self.assertEqual(self.read_page(), before)
+
     def test_print_shows_the_draft_and_writes_nothing(self):
         self.write_page()
         before = self.read_page()
