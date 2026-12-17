@@ -106,6 +106,7 @@ class AllowScript(unittest.TestCase):
         cases = [
             PREFIX + "example: all.\n",
             PREFIX + "example: docs only\n",
+            PREFIX + "example: .\n",
             "- **Auto-merge.** Merge docs PRs.\n",
             PREFIX + "example: docs only.\n" + PREFIX + "alpha: none.\n",
         ]
@@ -125,6 +126,17 @@ class AllowScript(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("not a level: docs", result.stderr)
         self.assertEqual(self.read_agents(), HOME_RULES)
+
+    def test_a_new_line_goes_before_the_home_section(self):
+        self.agents("# Agent notes\n\nSome text.\n\n## Home\n\n- **Start here.** Rule.\n")
+
+        self.run_allow("write", "example", "docs only")
+
+        self.assertEqual(
+            self.read_agents(),
+            "# Agent notes\n\nSome text.\n\n" + PREFIX + "example: docs only.\n\n"
+            "## Home\n\n- **Start here.** Rule.\n",
+        )
 
 
 if __name__ == "__main__":

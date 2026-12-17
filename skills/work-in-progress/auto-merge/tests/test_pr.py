@@ -9,16 +9,17 @@ LINE = (
     '- **Auto-merge.** After opening a PR in a project named here, call the Skill tool with'
     ' "auto-merge" for its PR mode. Levels that may auto-merge: {}.\n'
 )
-PAGE = "---\npath: ~/src/example\ngithub: example-owner/example\npublic: true\ncode_paths: src/\n---\n"
+PAGE = "---\npath: ~/<dir>/example\ngithub: example-owner/example\npublic: true\ncode_paths: src/\n---\n"
 
-# A stand-in for gh: it logs each call, and answers the three calls pr.sh makes
-# as gh does: `pr diff --name-only` with one path per line, `repo view --jq`
-# with the three merge flags joined by spaces, and `pr merge` with nothing.
+# A stand-in for gh: it logs each call, and answers the calls pr.sh makes as
+# gh does: `pr diff --name-only` with one path per line (the new path only for
+# a rename), `pr diff` with the patch, `repo view --jq` with the default merge
+# method, and `pr merge` with nothing.
 STUB_GH = """#!/bin/sh
 printf '%s\\n' "$*" >>"$STUB_DIR/calls"
 case "$1 $2" in
-"pr diff") cat "$STUB_DIR/paths" ;;
-"repo view") cat "$STUB_DIR/methods" ;;
+"pr diff") case "$*" in *--name-only*) cat "$STUB_DIR/paths" ;; *) cat "$STUB_DIR/patch" ;; esac ;;
+"repo view") cat "$STUB_DIR/method" ;;
 "pr merge") [ ! -f "$STUB_DIR/merge-fails" ] || { echo "auto-merge is not allowed for this repository" >&2; exit 1; } ;;
 *) echo "stub gh: unexpected call: $*" >&2; exit 1 ;;
 esac
@@ -38,7 +39,8 @@ class PrScript(unittest.TestCase):
             f.write(STUB_GH)
         os.chmod(gh, os.stat(gh).st_mode | stat.S_IEXEC)
         self.write(os.path.join(self.home, "projects", "example.md"), PAGE)
-        self.write(os.path.join(self.stub, "methods"), "true true false\n")
+        self.write(os.path.join(self.stub, "method"), "MERGE\n")
+        self.write(os.path.join(self.stub, "patch"), "")
 
     def write(self, path, text):
         with open(path, "w") as f:
@@ -107,8 +109,8 @@ class PrScript(unittest.TestCase):
 
         self.assertEqual(result.stdout.splitlines()[-1], "outcome: auto-merge turned on, with --merge")
 
-    def test_the_method_is_the_first_the_repo_allows(self):
-        self.write(os.path.join(self.stub, "methods"), "false false true\n")
+    def test_the_method_is_the_repo_default_gh_reports(self):
+        self.write(os.path.join(self.stub, "method"), "REBASE\n")
 
         result = self.run_pr("example: docs only", ["README.md"])
 
@@ -131,9 +133,43 @@ class PrScript(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines()[0], "level: docs only")
         self.assertEqual(
             result.stdout.splitlines()[-1],
-            "outcome: not merged: the auto-merge line in AGENTS.md can't be read",
+            "outcome: not merged: the levels allowed for example could not be read",
+        )
+        self.assertIn("finding: AGENTS.md's auto-merge line", result.stdout)
+        self.assertEqual(self.merge_calls(), [])
+
+    def test_a_rename_out_of_code_paths_counts_its_old_path(self):
+        self.write(
+            os.path.join(self.stub, "patch"),
+            "diff --git a/src/app.py b/docs/app.py\nsimilarity index 100%\n"
+            "rename from src/app.py\nrename to docs/app.py\n",
+        )
+
+        result = self.run_pr("example: docs only", ["docs/app.py"])
+
+        self.assertEqual(result.stdout.splitlines()[0], "level: everything else")
+        self.assertEqual(self.merge_calls(), [])
+
+    def test_a_pr_with_no_changed_path_still_ends_on_an_outcome(self):
+        result = self.run_pr("example: docs only", [])
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(
+            result.stdout, "outcome: not merged: the PR's level could not be set\n"
         )
         self.assertEqual(self.merge_calls(), [])
+
+    def test_a_pr_argument_that_is_no_number_is_refused_before_any_gh_call(self):
+        self.write(os.path.join(self.home, "AGENTS.md"), LINE.format("example: docs only"))
+        env = dict(os.environ, PATH=self.stub + os.pathsep + os.environ["PATH"], STUB_DIR=self.stub)
+
+        result = subprocess.run(
+            ["sh", SCRIPT, "projects/example.md", "--admin"],
+            cwd=self.home, env=env, capture_output=True, text=True,
+        )
+
+        self.assertEqual((result.returncode, result.stdout), (2, "outcome: not merged: not a PR number: --admin\n"))
+        self.assertEqual(self.calls(), [])
 
 
 if __name__ == "__main__":

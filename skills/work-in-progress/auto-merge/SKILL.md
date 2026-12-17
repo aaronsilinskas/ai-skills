@@ -18,9 +18,9 @@ Decide by **risk level** whether a PR may merge itself once its checks pass, in 
 Lowest risk first:
 
 1. **docs only**: every changed path is outside the page's `code_paths`.
-2. **everything else**: a changed path is under `code_paths`, or the page has no `code_paths` key, so a project not set up fails closed.
+2. **everything else**: a changed path is under `code_paths`, or the page has no usable `code_paths`, so a project not set up fails closed.
 
-The list is where more levels grow, toward a risk-based PR categorizer; this version has these two.
+A renamed file counts by its old path and its new one.
 
 ## Scripts
 
@@ -42,10 +42,10 @@ Find the project's page: the one whose `github` is the PR's repo. Then run:
 sh "${CLAUDE_SKILL_DIR}/scripts/pr.sh" projects/<page>.md <pr number>
 ```
 
-It reads the PR's changed paths with `gh pr diff --name-only`, places the PR at a level, reads the levels the line allows, and runs `gh pr merge --auto` with the repo's default method only for an allowed level.
+It reads the PR's changed paths with `gh pr diff`, places the PR at a level, reads the levels the line allows, and runs `gh pr merge --auto` with the repo's default method, as GitHub reports it, only for an allowed level.
 The script is the only path to the merge: a PR it leaves alone stays for a person to merge.
 Report its `level:`, `set by:` and `outcome:` lines to the user as they are, so they see why the PR did or did not auto-merge.
-On exit 1, also report gh's message; on exit 2, the page or the line needs fixing: name the fix the output gives.
+On exit 1, also report gh's message; on exit 2, report the `outcome:` reason and any `finding:` line, which names its fix.
 
 Done when the user has the PR's level, what set it, and the outcome.
 
@@ -53,7 +53,12 @@ Done when the user has the PR's level, what set it, and the outcome.
 
 Ask nothing and write nothing until the user has seen each draft; write each part only after they confirm it.
 
-1. **Scan.** Run `scan.sh check projects/<page>.md`.
+1. **Scan.** Run:
+
+   ```sh
+   sh "${CLAUDE_SKILL_DIR}/scripts/scan.sh" check projects/<page>.md
+   ```
+
    It shows the project's tracked paths sorted into the levels, and, when the page lacks `code_paths`, the folders kept and dropped and a draft.
    A `finding:` line stops the run: report it with its fix.
    Done when you have the scan's output.
@@ -64,10 +69,22 @@ Ask nothing and write nothing until the user has seen each draft; write each par
    sh "${CLAUDE_SKILL_DIR}/scripts/scan.sh" print projects/<page>.md | diff -u projects/<page>.md -
    ```
 
-   Ask the user to confirm or edit the draft. On confirmation run `scan.sh write projects/<page>.md`, passing the edited line, such as `"code_paths: src/, pyproject.toml"`, when they changed it; then run `scan.sh check` again so the sorting follows the written key.
+   The draft holds folders only, so the scan lists root files such as `pyproject.toml` or `package.json` under **docs only**: name each root file that builds, configures or ships the project, and recommend adding it to the draft.
+   Ask the user to confirm or edit the draft. On confirmation, write it, adding the edited line as one more argument, such as `"code_paths: src/, pyproject.toml"`, when they changed it:
+
+   ```sh
+   sh "${CLAUDE_SKILL_DIR}/scripts/scan.sh" write projects/<page>.md
+   ```
+
+   Then run the scan's `check` again, so the sorting follows the written key.
    When they decline, write nothing: every PR in the project stays at **everything else**.
    Done when the page sets `code_paths`, or the user declined it.
-3. **Levels.** Run `allow.sh read <page name>` for the current record.
+3. **Levels.** Read the current record, naming the project by its page's name:
+
+   ```sh
+   sh "${CLAUDE_SKILL_DIR}/scripts/allow.sh" read <page name>
+   ```
+
    Show the sorting by level, and ask which levels may auto-merge in this project, recommending **docs only**; `none` records a project that may auto-merge nothing.
    Show the line's diff:
 
@@ -75,11 +92,12 @@ Ask nothing and write nothing until the user has seen each draft; write each par
    sh "${CLAUDE_SKILL_DIR}/scripts/allow.sh" print <page name> "docs only" | diff -u AGENTS.md -
    ```
 
-   On confirmation run `allow.sh write` with the same arguments.
+   On confirmation run the same command with `write` in place of `print`, and without the `| diff` part.
+   A new line goes just before the `## Home` heading, or at the end of `AGENTS.md`; the user may move it anywhere, as long as they keep it whole.
    A `finding:` line means the line is not as the script writes it: show it and ask the user to fix it by hand first.
    Done when the line records the user's answer for the project, or they declined.
 4. **Report** each file written, each part declined, and that the home's changes go in through the home's own commit flow.
 
 ## Future work
 
-More levels between the two, such as tests only or config only, each with its own rule in `level.sh`.
+More levels between the two, such as tests only or config only, toward a risk-based PR categorizer: each adds its rule to `level.sh` and its name to the levels `allow.sh` accepts.

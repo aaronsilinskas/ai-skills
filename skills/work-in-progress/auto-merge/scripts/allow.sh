@@ -24,8 +24,9 @@
 # print prints the whole AGENTS.md as write would leave it, so
 # `print ... | diff -u AGENTS.md -` shows the draft. write writes it and prints
 # `written: AGENTS.md` or `in step: AGENTS.md`. Both set the project's levels
-# in the line, given in any order or `none`, keep every other project's, and
-# add the line at the end of AGENTS.md when it has none.
+# in the line, given in any order or `none`, and keep every other project's.
+# When AGENTS.md has no line, they add it just before a `## Home` heading,
+# which /setup-home keeps equal to its seed, or else at the end.
 #
 # Each mode exits 2 with a `finding:` line, writing nothing, when AGENTS.md is
 # missing, holds more than one auto-merge line, or holds one it can't read.
@@ -51,7 +52,8 @@ case $project in
   ;;
 esac
 
-head='- **Auto-merge.** After opening a PR in a project named here, call the Skill tool with "auto-merge" for its PR mode. Levels that may auto-merge: '
+mark='- **Auto-merge.**'
+head="$mark"' After opening a PR in a project named here, call the Skill tool with "auto-merge" for its PR mode. Levels that may auto-merge: '
 file=AGENTS.md
 if [ ! -f "$file" ]; then
   echo "finding: there is no AGENTS.md here; run this from the home's root"
@@ -60,11 +62,12 @@ fi
 
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
+trap 'exit 2' INT TERM
 
 # The line's entries as `<project><TAB><levels>`, one per line, in $tmp/entries;
 # $tmp/count holds how many auto-merge lines there are.
-HEAD=$head awk -v entries="$tmp/entries" '
-  index($0, "- **Auto-merge.**") != 1 { next }
+MARK=$mark HEAD=$head awk -v entries="$tmp/entries" '
+  index($0, ENVIRON["MARK"]) != 1 { next }
   { count++ }
   count > 1 { next }
   index($0, ENVIRON["HEAD"]) != 1 { bad = 1; next }
@@ -79,6 +82,7 @@ HEAD=$head awk -v entries="$tmp/entries" '
       name = substr(parts[i], 1, p - 1); levels = substr(parts[i], p + 2)
       if (name !~ /^[A-Za-z0-9._-]+$/ || seen[name]++) { bad = 1; continue }
       m = split(levels, L, ", ")
+      if (m == 0) bad = 1
       for (j = 1; j <= m; j++)
         if (!(L[j] == "docs only" || L[j] == "everything else" || (L[j] == "none" && m == 1))) bad = 1
       printf "%s\t%s\n", name, levels > entries
@@ -140,8 +144,9 @@ line=$head$(awk -F '\t' -v p="$project" -v l="$levels" '
   { printf "%s%s: %s", (NR > 1 ? "; " : ""), $1, $2 }
   END { if (!found) printf "%s%s: %s", (NR ? "; " : ""), p, l }' "$tmp/entries").
 
-LINE=$line awk '
-  index($0, "- **Auto-merge.**") == 1 { print ENVIRON["LINE"]; done = 1; next }
+MARK=$mark LINE=$line awk '
+  index($0, ENVIRON["MARK"]) == 1 { print ENVIRON["LINE"]; done = 1; next }
+  !done && $0 == "## Home" { print ENVIRON["LINE"]; print ""; done = 1 }
   { print; last = $0 }
   END {
     if (done) exit

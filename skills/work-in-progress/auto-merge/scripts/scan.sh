@@ -68,7 +68,7 @@ fi
 given=
 if [ "$#" -eq 1 ]; then
   case $1 in
-  code_paths:*) given=$(printf '%s' "${1#code_paths:}" | sed 's/^[ 	]*//; s/[ 	]*$//') ;;
+  code_paths:*) given=$(printf '%s' "${1#code_paths:}" | sed 's/^[[:blank:]]*//; s/[[:blank:]]*$//') ;;
   *)
     echo "scan.sh: not a code_paths: line: $1" >&2
     exit 2
@@ -79,12 +79,17 @@ if [ "$#" -eq 1 ]; then
     exit 2
     ;;
   esac
+  if printf '%s\n' "$given" | tr ',' '\n' | sed 's/^[[:blank:]]*//' | grep -qE '^(/|\./)|(^|/)\.\.(/|$)'; then
+    echo "scan.sh: code_paths entries are relative to the repo's root, with no /, ./ or .. at the start: $given" >&2
+    exit 2
+  fi
 fi
 need=
 has_key "$page" code_paths || need=1
 
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
+trap 'exit 2' INT TERM
 
 # The checkout's tracked files, in $tmp/files.
 read_checkout() {
@@ -94,14 +99,15 @@ read_checkout() {
     exit 2
   fi
   dir=$(expand_tilde "$checkout_path")
-  real=$(cd "$dir" 2>/dev/null && pwd -P)
+  real=$(CDPATH= cd -- "$dir" 2>/dev/null && pwd -P)
   top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
-  [ -n "$top" ] && top=$(cd "$top" && pwd -P)
+  [ -n "$top" ] && top=$(CDPATH= cd -- "$top" && pwd -P)
   if [ -z "$real" ] || [ "$real" != "$top" ]; then
     echo "finding: $page's path $checkout_path is not a git checkout's root: fix the page or clone the project"
     exit 2
   fi
-  git -C "$dir" ls-files | LC_ALL=C sort >"$tmp/files" || exit 2
+  git -C "$dir" -c core.quotePath=false ls-files >"$tmp/tracked" || exit 2
+  LC_ALL=C sort "$tmp/tracked" >"$tmp/files" || exit 2
 }
 
 # Each top-level tracked folder as `kept: <dir>/ (<group>)` or

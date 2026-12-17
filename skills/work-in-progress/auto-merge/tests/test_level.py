@@ -7,7 +7,7 @@ SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts
 
 
 def page(code_paths=None):
-    lines = ["---", "path: ~/src/example", "github: example-owner/example", "public: true"]
+    lines = ["---", "path: ~/<dir>/example", "github: example-owner/example", "public: true"]
     if code_paths is not None:
         lines.append(f"code_paths: {code_paths}")
     return "\n".join(lines + ["---", "# example", ""])
@@ -104,6 +104,13 @@ class LevelScript(unittest.TestCase):
 
         self.assertEqual((result.returncode, result.stdout), (2, ""))
         self.assertIn("no frontmatter", result.stderr)
+
+    def test_a_code_paths_with_no_list_or_an_absolute_entry_fails_closed(self):
+        for value in ("", '""', "true", "/src/", "src/, ./lib/", "../x"):
+            with self.subTest(value=value):
+                result = self.run_level(page(value), ["README.md"])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.splitlines()[0], "level: everything else")
 
 
 if __name__ == "__main__":

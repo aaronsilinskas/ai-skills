@@ -148,6 +148,17 @@ class ScanScript(unittest.TestCase):
         self.assertTrue(result.stdout.startswith("finding: "), result.stdout)
         self.assertIn("is not a git checkout's root", result.stdout)
 
+    def test_a_folder_with_a_non_ascii_name_is_named_as_it_is(self):
+        os.makedirs(os.path.join(self.checkout, "caf\u00e9"))
+        with open(os.path.join(self.checkout, "caf\u00e9", "a.py"), "w") as f:
+            f.write("x\n")
+        subprocess.run(["git", "-C", self.checkout, "add", "-A"], check=True)
+        self.write_page()
+
+        result = self.run_scan("check", "projects/example.md")
+
+        self.assertIn("kept: caf\u00e9/ (code and scripts)\n", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
