@@ -29,6 +29,18 @@ Use Matt's `writing-for-agents` skill (installed under `.claude/skills/`) when c
 Each plugin's icon is `plugins/<plugin>/.claude-plugin/icon.png`, rendered from `icon.svg` beside it; the validator and the plugin directory read the PNG.
 To change it, edit `icon.svg`, re-render it as `icon.png`, a square PNG of 512 to 2048 px, and bump the plugin's version in both its `plugin.json` and `.claude-plugin/marketplace.json`.
 
+Each plugin's `tsconfig.json` extends `.claude-plugin/types/tsconfig.json`, which Claude Code writes when it loads the plugin in an interactive `--plugin-dir` session ([Get type definitions for your version](https://code.claude.com/docs/en/plugins/mods/create.md)).
+A fresh clone has no such folder, so type-checking fails until you start that session once from the repo's root:
+
+```bash
+claude --plugin-dir plugins/<plugin>
+```
+
+Then `tsc -p plugins/<plugin>` and your editor type-check the plugin against the Claude Code version that wrote the types; start the session again after you update Claude Code.
+A `claude -p` session does not write the folder.
+Never commit it: the `.gitignore` that Claude Code writes inside it ignores the whole folder.
+`scripts/check.sh` doesn't need it: `claude plugin test` passes without it.
+
 ## Consistency check
 
 Before a PR, and after adding, removing or editing a skill, run the check command:
