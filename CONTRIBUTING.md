@@ -78,6 +78,8 @@ python3 -B -m unittest discover -s skills/<bucket>/<skill>/tests
 ## kaizen
 
 kaizen lives in `kaizen/`, with a `src` layout and its own `pyproject.toml` and lock file.
+The skills no longer use its workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and #369 removes them; their work is in `pocock-sidecar`, `leak-check` and `auto-merge`.
+Its commit hooks stay until then.
 Its glossary, decisions and domain map start from [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
 Run everything through `uv` from `kaizen/`:
 

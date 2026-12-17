@@ -10,18 +10,22 @@ kaizen also gives each ticket its own git worktree, opens the pull request, and 
 
 kaizen needs only the Python standard library at runtime.
 
+The skills in this repo no longer use kaizen's workflow commands: the `ticket`, `spec`, `issue`, `pr` and `project` groups.
+[#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them.
+The `pocock-sidecar` skill now holds the ticket and spec workflow, the `leak-check` skill the leak check, and the `auto-merge` skill the choice of which pull requests merge themselves.
+kaizen's [hooks](#hooks) stay until #369, so a home that runs them keeps kaizen installed.
+
 ## The home repository
 
 Most people start by running skills inside a single repository.
 Once you work across many, keeping the skills and configuration in sync gets hard, and each repository gives the agent a slightly different setup.
 A home repository is the next step: one repository that holds your skills, agent instructions and configuration, where your agent sessions start, and from which they work across the project repositories it lists, so agents behave the same in all your projects.
 kaizen builds on [The Home Repo Pattern](https://www.aihero.dev/the-home-repo-pattern), which defines a Home Repo as "one repository that holds your skills, your AGENTS.md and your shared docs" that you run your agent in (some call it a meta-repo).
-On top of that, kaizen gives a home:
+On top of that, a home has:
 
-- a list of the project repositories it works on, which kaizen's commands read;
+- a list of the project repositories it works on, which `setup-home` keeps;
 - shared workflow rules, in the `pocock-sidecar` skill, so every home and session follows the same steps;
-- the leak check above, keeping private repositories' details out of public ones;
-- the same commands for the mechanical steps, every time.
+- the leak check above, in the `leak-check` skill, keeping private repositories' details out of public ones.
 
 ## Quick start
 
@@ -36,8 +40,7 @@ They are the same program; docs and hooks spell out `kaizen`.
 
 Then set up the git repo you want as your home (one with a GitHub `origin`) as the next section says.
 
-Register each project the home works on from its main checkout with `kaizen project add <name>`.
-It detects what it can, such as the GitHub repo from `origin`, asks for the rest when run in a terminal, and has a flag for every field, so an agent can run it without prompts.
+Register each project the home works on with `/setup-home add <path>`.
 
 ## Set up a home
 
@@ -64,28 +67,13 @@ Every command refuses an install older than that until you run `uv tool install 
 
 ## Use
 
-Commands are grouped noun then verb:
-
-```sh
-kaizen ticket start <project> <issue>
-kaizen spec status <spec>
-kaizen project leak-check
-```
-
+Commands are grouped noun then verb, such as `kaizen hook leak-check`.
 `kaizen --help` lists the groups, and `kaizen <group> --help` lists each group's commands.
+It still lists the workflow groups, which no skill uses and #369 removes.
 Every command that changes anything checks its preconditions first and has a `--dry-run`.
 Every run ends its stderr with `kaizen: exit <code>`, whichever name you invoked it by, so `kaizen ... 2>&1 | tail` always keeps the outcome.
 
 Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or from one of its projects' roots with `KAIZEN_HOME` set to the home's root.
-
-### Specs and tickets
-
-`kaizen spec start <N>` pushes a spec's integration branch, `spec-<N>`, to `origin` at once.
-
-`kaizen ticket start <project> <issue> --spec <N>` warns about each open blocker not yet integrated into `spec-<N>`, naming it, and starts the ticket anyway.
-`kaizen spec status <N>` leaves such a ticket off its frontier.
-
-`kaizen ticket diff <worktree> --base` prints the commit to review a ticket from: the merge base of its base branch and `HEAD`, a SHA that stays put while other tickets integrate.
 
 ### Hooks
 
