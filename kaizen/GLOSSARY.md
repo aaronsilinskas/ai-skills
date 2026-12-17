@@ -105,7 +105,7 @@ _Avoid_: vendored file, template, generated file
 **Home overlay**:
 The home's own notes that hold the rules only that home follows.
 It adds to the sidecar skill's rules and wins where they differ, as the sidecar skill's rules win over the vendored skill's.
-Only the home edits it: `setup-kaizen` writes a starter in a new home, and no tool or skill install touches it after that.
+Only the home edits it: no tool or skill install touches it.
 _Avoid_: override, customisation, local patch
 
 **Sidecar skill**:
@@ -120,7 +120,7 @@ _Avoid_: pre-commit script, check (a check command is something else)
 
 **Hook entry**:
 One hook's stanza in the `repo: local` item of a pre-commit config, running it through `kaizen` with `language: system`.
-`setup-kaizen` adds the hook entries a home's hook config lacks; the hook config itself is the home's own, and no kaizen command edits it.
+kaizen's README lists the hook entries; the hook config itself is the home's own, and no kaizen command edits it.
 _Avoid_: hook config (that is the whole file), hook manifest
 
 **Synced version**:

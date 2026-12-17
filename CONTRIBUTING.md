@@ -55,8 +55,6 @@ It works from any directory.
 The script's header comment is the list of what it checks, and each failure names the file, line and fix.
 The plugin checks need the `claude` CLI on the PATH and report SKIP without it; CI installs it.
 
-The skills under `kaizen/skills/` are kaizen-only: they belong to kaizen, get no README row, and `npx skills add` of this repo skips them.
-
 CI (`.github/workflows/check.yml`) runs the same command on every pull request and on pushes to `main`.
 
 ### Skill tests
