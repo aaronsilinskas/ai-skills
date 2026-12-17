@@ -1,11 +1,11 @@
 ---
 name: pocock-sidecar
-description: "Notes that refine Matt Pocock's ea, research and code-review skills. Use before running any of them. Work in progress."
+description: "Notes that refine Matt Pocock's ea, research, code-review, implement and implement-spec skills, and how work is sized. Use before running any of them, or before starting a change or running to-spec or to-tickets. Work in progress."
 ---
 
 # pocock sidecar
 
-Rules that refine three of Matt Pocock's skills, kept beside them so his skills stay as installed.
+Rules that refine Matt Pocock's skills, kept beside them so his skills stay as installed.
 
 ## Precedence
 
@@ -19,3 +19,10 @@ Read the notes file for the skill in hand, in full, before its first step:
 - Running `ea`: [ea.md](ea.md).
 - Running `research`: [research.md](research.md).
 - Running `code-review`: [code-review.md](code-review.md).
+- Running `implement`, for a ticket or a docs change: [implement.md](implement.md).
+- Running `implement-spec`, as orchestrator: [implement-spec.md](implement-spec.md), with [implement.md](implement.md).
+- A read-only audit, or repo evidence cited in an issue: **The main checkout is not the integration base** in [implement-spec.md](implement-spec.md).
+- Starting a change, or running `to-spec` or `to-tickets`: [sizing.md](sizing.md).
+
+The notes run the scripts in [scripts/](scripts/), in this skill's folder, `${CLAUDE_SKILL_DIR}`.
+The notes write that variable unexpanded: in each call, type the folder holding this file in its place.
