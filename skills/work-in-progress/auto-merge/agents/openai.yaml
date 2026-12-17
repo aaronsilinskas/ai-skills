@@ -1,0 +1,3 @@
+interface:
+  display_name: "Auto-merge"
+  short_description: "Auto-merge PRs at the risk levels a home allows"

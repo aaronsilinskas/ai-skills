@@ -45,6 +45,7 @@ These skills are still being vetted, and their behaviour may change.
 
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
+| [auto-merge](skills/work-in-progress/auto-merge/SKILL.md) | You or model | In a home `setup-home` made, lets a PR merge itself when its risk level allows it. A PR that changes nothing under the project's `code_paths` is "docs only", any other is "everything else", and the home's `AGENTS.md` names the levels each project may auto-merge. Run `/auto-merge setup <project>` to choose them. |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
 | [leak-check](skills/work-in-progress/leak-check/SKILL.md) | You or model | Keeps the private details of a home, the repo your agent sessions start in, out of its public repos. Its scripts check the staged files, a checkout or issue and PR text for the home's own names, local paths outside the project and its owners' private repos, reading the patterns from the home so the public repo never holds them. |
 | [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `ea`, `research` and `code-review` skills without editing them. |
