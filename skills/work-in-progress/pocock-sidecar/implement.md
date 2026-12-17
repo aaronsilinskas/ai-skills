@@ -1,7 +1,8 @@
 # implement: sidecar notes
 
 Refinements to the `implement` skill, for a ticket or a docs change.
-A ticket starts, ships and finishes as the sections below say, in that order; the generic notes between them hold for every run.
+A ticket starts, ships and finishes as those sections say, in that order; the other notes hold for every run.
+A **home** is the repo agent sessions start in, with a `projects/` folder holding one page per project they work on.
 
 ## Run checks so a failure shows
 
@@ -10,8 +11,9 @@ Otherwise the shell reports the last command's exit code, and a failed step look
 To shorten its long output, read the exit code first (`cmd; echo "exit=$?"` on its own line), or write the output to a file and read its tail.
 
 The `integrate.sh` and `finish.sh` scripts in this skill's folder print one line per completed step.
-A refusal prints `refused: <kind>: <what>` and a `  fix: <fix>` line, exits 1 and changes nothing: do the fix, then rerun.
-`error: "<step>" failed` means the steps printed above it are done and the rest are not.
+A refusal prints `refused: <kind>: <what>` and a `  fix: <fix>` line, exits 1, and pushes, merges and removes nothing: do the fix, then rerun.
+Any other non-zero exit is a failure: an `error:` line or git's own message says what failed, and only the steps printed above it are done.
+A usage error exits 2.
 
 ## Start: one ticket worktree per ticket
 
@@ -66,7 +68,7 @@ git -C <worktree> merge-base <base> HEAD
 
 `<base>` is `origin/spec-<S>` for a ticket of spec `<S>`, and `origin/<default>` for any other ticket or docs change.
 So the review covers this ticket's commits and nothing from a base such as `main` that a spec's ticket never started from.
-Run `code-review` from that commit, never a base picked by hand, and compare against the base from it too.
+Call the Skill tool with "code-review" to review from that commit, never a base picked by hand, and compare against the base from it too.
 
 ## Comparing against the base
 
@@ -114,7 +116,7 @@ Work lands through a PR, never straight on the default branch; the PR is the han
 A spec's ticket never ships: its implementer commits and reports done, and the orchestrator integrates it, as [implement-spec.md](implement-spec.md) says.
 
 The skill's "commit your work to the current branch" lands on the ticket branch.
-Before each commit, run the project's checks from the ticket worktree's root.
+Before each commit, on a spec's ticket too, run the project's checks from the ticket worktree's root.
 When the worktree has a `.pre-commit-config.yaml`, run `uv run pre-commit run --files <changed files>`.
 Otherwise run the project's check command: the one its own docs name, or the `check` key of its page in the home's `projects/`.
 When that key is `none` or missing, skip this step and report the check as not run.
@@ -125,7 +127,7 @@ Then, once the work is committed:
 1. Run the project's check command once more from the worktree's root, as above.
 2. Call the Skill tool with "leak-check", and run its `checkout` script on the worktree. It passes a private project with a message; in a public one, fix every finding, commit, and run it again.
 3. Call the Skill tool with "pr", and write the PR body to a file outside the worktree. Add `Closes #<N>` to it for a ticket, and nothing for a docs change. The title names the change, not the problem the issue names.
-4. In a public project, run the leak-check skill's `text` script on the title and the body file, and fix every finding.
+4. In a public project, run the leak-check skill's `text` script on the body file, and on the title through stdin, and fix every finding.
 5. Push without force: `git -C <worktree> push -u origin HEAD`.
 6. Open the PR from the worktree: `gh pr create --base <default> --head <branch> --title "<title>" --body-file <file>`.
 
@@ -147,5 +149,5 @@ Then it removes the worktree, deletes the local branch, prunes `origin/<branch>`
 
 When the user reports PRs merged, sweep: run `finish.sh` on every ticket worktree whose PR merged, in every repo the merges touched, not only the PRs just named.
 An agent that ships a ticket usually ends before the user merges it, so nobody else finishes its worktree, and stale worktrees and local branches pile up.
-`git -C <repo> worktree list` shows each repo's worktrees; `finish.sh` refuses an unmerged one with `refused: unmerged PR` and changes nothing, so leave that one.
+`git -C <repo> worktree list` shows each repo's worktrees; `finish.sh` refuses one with no merged PR (`refused: unmerged PR` or `refused: no PR`) and changes nothing, so leave that one.
 A spec's ticket worktrees are not swept: `integrate.sh` removes them, and a merged spec takes `finish.sh spec-<S>`, as [implement-spec.md](implement-spec.md) says.

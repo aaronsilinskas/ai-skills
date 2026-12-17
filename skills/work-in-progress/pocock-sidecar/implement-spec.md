@@ -82,7 +82,7 @@ sh "${CLAUDE_SKILL_DIR}/scripts/integrate.sh" <worktree> <S> "<check command>"
 ```
 
 The check command is the `check` key of the project's page in the home's `projects/`; pass `none` when the key says `none`.
-When the page has no `check` key, ask the user for the command before the first integration.
+When the page has no `check` key, ask the user for the command before the first integration: unlike a ticket's own checks, the merge needs one, and `none` must be a choice.
 The script merges the ticket branch with `--no-ff` in a scratch worktree at `origin/spec-<S>`, runs the check command from its root, pushes the merge to `spec-<S>` without force, and removes the scratch worktree, the ticket worktree and the ticket's local branch.
 It never pushes the ticket branch, and it does not run the leak check: each ticket commit already passed the hook, and a merge commit adds no text.
 
@@ -98,16 +98,16 @@ Route the work by who can do it, then rerun `integrate.sh`:
 
 ## Review and fixes (skill step 7)
 
-Once every ticket is integrated, run `code-review` over `origin/<default>...origin/spec-<S>`.
-Fixes take the ticket path: start a worktree as above for the issue whose code the fix touches (an integrated ticket can be started again), on a `spec-<S>-fix-<N>-review-fixes` branch, so its name marks it as review fixes rather than that ticket's work.
-Hand it to one fresh implementer, and integrate it as above.
+Once every ticket is integrated, call the Skill tool with "code-review" to review `origin/<default>...origin/spec-<S>`.
+Fixes take the ticket path: start a worktree as above for the issue whose code the fix touches (an integrated ticket can be started again), hand it to one fresh implementer, and integrate it as above.
+A fix that touches several tickets' code goes on one of their issues, on a `spec-<S>-fix-<N>-review-fixes` branch, so its name marks it as review fixes rather than that ticket's work.
 
 ## The spec PR (skill steps 3 and 8)
 
 Open the skill's draft PR after the first integration, from the project's main checkout:
 
 1. Call the Skill tool with "pr", and write the body to a file outside the project. It ends with one `Closes #<N>` line for the spec and one for each integrated ticket.
-2. In a public project, call the Skill tool with "leak-check", run its `text` script on the title and the body file, and fix every finding.
+2. In a public project, call the Skill tool with "leak-check", run its `text` script on the body file, and on the title through stdin, and fix every finding.
 3. Run `gh pr create --draft --base <default> --head spec-<S> --title "<title>" --body-file <file>`.
 
 Hand the PR URL to the user.
@@ -115,6 +115,7 @@ Each time a ticket is integrated, add its `Closes` line to the body file and upd
 At step 8, rewrite the body the same way, keeping every `Closes` line, and check it with the `text` script before `gh pr edit` sends it.
 Check each review report with the `text` script too before `gh pr comment` posts it, then mark the PR ready with `gh pr ready spec-<S>`.
 Don't wait on the PR's checks unless the user asks, as [implement.md](implement.md) says.
+Before the PR merges, verify that the spec's acceptance criteria are met, and report any that are not.
 
 ## Finish (skill step 9)
 
@@ -125,4 +126,5 @@ After the user says the PR merged, from the project's main checkout:
 sh "${CLAUDE_SKILL_DIR}/scripts/finish.sh" spec-<S>
 ```
 
-It refuses while the PR from `spec-<S>` is not merged, then deletes the local branch, prunes `origin/spec-<S>` once origin no longer has it, and fast-forwards the main checkout as for a ticket.
+It refuses while the PR from `spec-<S>` is not merged, and each refusal names its fix.
+Then it deletes a local `spec-<S>` if there is one, prunes `origin/spec-<S>` once origin no longer has it, and fast-forwards the main checkout as for a ticket.
