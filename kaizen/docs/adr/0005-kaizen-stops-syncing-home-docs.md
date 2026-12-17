@@ -1,5 +1,7 @@
 # kaizen stops syncing home docs
 
+_Done on 2026-12-17 (#357): `kaizen home init`, `kaizen home sync` and its PyPI lookup are removed with the templates, and the glossary redefines **Synced file** and drops **Managed settings**._
+
 The release that adds this ADR is the final sync.
 It edits kaizen's templates one last time, to remove every reference to the commands and options it drops and every instruction to sync, and each home runs `kaizen home sync` once on it.
 After that, kaizen's templates are frozen: no fix or change goes into them, and `kaizen home sync` is phased out, along with the prompts to run it.

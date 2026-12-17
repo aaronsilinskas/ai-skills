@@ -2,7 +2,7 @@
 issues, pull requests, the leak check and the pre-commit hooks.
 
 Run it inside a home (the folder holding kaizen.toml, or any folder below it), or from one of
-the home's projects with KAIZEN_HOME set to the home's root. kaizen home init makes a new home.
+the home's projects with KAIZEN_HOME set to the home's root.
 Every command that changes anything checks first, and has a --dry-run that only shows the steps.
 Every command ends its output with the line "kaizen: exit <code>", so
 kaizen ... 2>&1 | tail -n 1 shows how it went.
@@ -16,11 +16,9 @@ import sys
 import traceback
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TextIO, assert_never, cast
+from typing import TextIO, cast
 
 from kaizen import __version__
-from kaizen.home import init as home_init
-from kaizen.home import sync as home_sync
 from kaizen.hook import leak_check as hook_leak_check
 from kaizen.hook import no_commit_to_branch, prose_marks, section_banners, work_tracking
 from kaizen.issue import link as issue_link
@@ -30,15 +28,10 @@ from kaizen.pr import wait
 from kaizen.project import add as project_add
 from kaizen.project import labels as project_labels
 from kaizen.project import leak_check as project_leak_check
-from kaizen.shared.command_records import (
-    CommandRecord,
-    HomeCommand,
-    HomelessCommand,
-    InstallCommand,
-)
+from kaizen.shared.command_records import HomeCommand
 from kaizen.shared.common import RefusalError, Runner, StepFailedError, run_subprocess
 from kaizen.shared.home import Home, find_home
-from kaizen.shared.version import Install, LatestRelease, check_synced_version, latest_on_pypi
+from kaizen.shared.version import check_synced_version
 from kaizen.spec import finish as spec_finish
 from kaizen.spec import integrate
 from kaizen.spec import publish as spec_publish
@@ -49,7 +42,6 @@ from kaizen.ticket import abandon, diff, finish, ship, start
 from kaizen.ticket import publish as ticket_publish
 
 GROUPS = {
-    "home": ("set up a new home, or sync its synced files", (home_init, home_sync)),
     "hook": (
         "the pre-commit hooks, each run on the files pre-commit passes",
         (hook_leak_check, no_commit_to_branch, prose_marks, section_banners, work_tracking),
@@ -78,14 +70,11 @@ def main(
     cwd: Path | None = None,
     env: Mapping[str, str] | None = None,
     version: str | None = None,
-    latest: LatestRelease = latest_on_pypi,
 ) -> int:
     """Runs one command in the home found from *cwd* and *env* (default: the current directory
-    and the process environment), as the install whose *version* is running and whose *latest*
-    looks up the latest release (default: the package metadata, read at each call so the tests'
-    fixture can replace it, and PyPI). ``--help`` exits
-    before the home is looked for, and a command that needs no home skips the search and the
-    synced version check."""
+    and the process environment), as the install whose *version* is running (default: the
+    package metadata, read at each call so the tests' fixture can replace it). ``--help`` exits
+    before the home is looked for."""
     parser = argparse.ArgumentParser(
         prog="kaizen", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -109,7 +98,7 @@ def main(
         sys.stderr = cast(TextIO, _SurvivesClosedPipe(sys.stderr))
     try:
         running = __version__ if version is None else version
-        return _run(args, run, cwd, env, Install(running, latest))
+        return _run(args, run, cwd, env, running)
     finally:
         sys.stdout, sys.stderr = real_stdout, real_stderr
 
@@ -119,24 +108,15 @@ def _run(
     run: Runner,
     cwd: Path | None,
     env: Mapping[str, str] | None,
-    install: Install,
+    running: str,
 ) -> int:
     """Runs the parsed command and returns its exit code."""
     start = cwd or Path.cwd()
     environ = os.environ if env is None else env
     try:
-        command: CommandRecord = args.command
-        match command:
-            case HomelessCommand(handler):
-                returned = handler(args, run, start, environ, install)
-            case InstallCommand(handler):
-                home = _checked_home(start, environ, install)
-                returned = handler(args, run, home, install)
-            case HomeCommand(handler):
-                home = _checked_home(start, environ, install)
-                returned = handler(args, run, home)
-            case _:
-                assert_never(command)
+        command: HomeCommand = args.command
+        home = _checked_home(start, environ, running)
+        returned = command.handler(args, run, home)
         code = returned or 0
         outcome = ""
     except RefusalError as exc:
@@ -155,10 +135,10 @@ def _run(
     return code
 
 
-def _checked_home(start: Path, environ: Mapping[str, str], install: Install) -> Home:
+def _checked_home(start: Path, environ: Mapping[str, str], running: str) -> Home:
     """The home found from *start*, once the synced version check passes."""
     home = find_home(start, environ, warn_on_stderr)
-    check_synced_version(install.version, home.synced_version, warn_on_stderr)
+    check_synced_version(running, home.synced_version, warn_on_stderr)
     return home
 
 

@@ -19,7 +19,7 @@ kaizen builds on [The Home Repo Pattern](https://www.aihero.dev/the-home-repo-pa
 On top of that, kaizen gives a home:
 
 - a list of the project repositories it works on, which kaizen's commands read;
-- shared workflow instructions, rendered from kaizen's templates and refreshed with each release, so every home and session stays in step;
+- shared workflow rules, in the `kaizen-workflows` skill, so every home and session follows the same steps;
 - the leak check above, keeping private repositories' details out of public ones;
 - the same commands for the mechanical steps, every time.
 
@@ -34,14 +34,7 @@ uv tool install kaizen-kit
 That puts two commands on your path, `kaizen` and its short alias `kz`.
 They are the same program; docs and hooks spell out `kaizen`.
 
-Then, in the git repo you want as your home (one with a GitHub `origin`), preview what setting it up would do:
-
-```sh
-kaizen home init --dry-run
-```
-
-It prints its checks and every file it would write in full, such as the list of repositories, the workflow instructions and `kaizen.toml`, and writes nothing.
-Run it again without `--dry-run` to make the home; it ends with a checklist of the steps only you can do, such as registering your projects.
+Then set up the git repo you want as your home (one with a GitHub `origin`) with the setup skills below.
 
 Register each project the home works on from its main checkout with `kaizen project add <name>`.
 It detects what it can, such as the GitHub repo from `origin`, asks for the rest when run in a terminal, and has a flag for every field, so an agent can run it without prompts.
@@ -77,7 +70,6 @@ Install without a version pin.
 `uv tool upgrade` leaves an install made with `kaizen-kit==X.Y.Z` at that version, printing "Nothing to upgrade".
 To move to the latest release, pinned or not, run `uv tool install kaizen-kit@latest`.
 
-Release 0.2.0 was the final sync: a home that ran `kaizen home sync` once on it keeps its synced files as they are, and later releases don't change them.
 A home records the release that last synced it as its synced version, in `kaizen.toml`.
 Every command refuses an install older than that until you run `uv tool install kaizen-kit@latest`.
 
@@ -106,27 +98,9 @@ Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or 
 
 `kaizen ticket diff <worktree> --base` prints the commit to review a ticket from: the merge base of its base branch and `HEAD`, a SHA that stays put while other tickets integrate.
 
-### A home's CI
-
-A home's CI runs `uvx --refresh-package kaizen-kit --from kaizen-kit==<synced version> kaizen home sync --check`, which fails on a hand edit to a synced file.
-It also validates the home marker and every registry page, so a malformed page fails CI rather than the next command that reads it.
-`--refresh-package` makes uv ask PyPI again, since a CI cache's package list may predate a release made minutes earlier.
-
-Even so, PyPI's CDN can serve a stale index for a few minutes after a release, and uv then reports no version of kaizen-kit at the synced version.
-So a home's CI can run the check in this bash loop, which retries that one resolution failure, 3 attempts 30 seconds apart, and fails at once on any other error, such as a hand edit the check finds:
-
-```bash
-for attempt in 1 2 3; do
-  out=$(uvx --refresh-package kaizen-kit --from kaizen-kit==<synced version> kaizen home sync --check 2>&1) && { printf '%s\n' "$out"; break; }
-  status=$?; printf '%s\n' "$out" >&2
-  [[ $out == *"no version of kaizen-kit"* && $attempt -lt 3 ]] || exit "$status"
-  echo "PyPI index not ready yet, retrying in 30s" >&2; sleep 30
-done
-```
-
 ### Hooks
 
-The `kaizen hook` commands are pre-commit hooks; a home's `docs/agents/pre-commit-hooks.md` lists the `.pre-commit-config.yaml` entries that run them.
+The `kaizen hook` commands are pre-commit hooks; `/setup-kaizen` adds the `.pre-commit-config.yaml` entries that run them.
 
 ## Contributing
 

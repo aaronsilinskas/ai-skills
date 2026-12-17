@@ -75,9 +75,6 @@ uv tool install ./kaizen
 ```
 
 kaizen's version comes from git: a build at a `kaizen-vX.Y.Z` tag is that release, and a build from any later commit is a dev version past it, such as `0.1.1.dev3+g<sha>`.
-`kaizen home sync` refuses to record a dev version.
-To check a template change against a real home, run `kaizen home sync --dry-run --allow-dev` from a local build in that home.
-It prints each synced file it would write and its diff against the home's copy, and writes nothing.
 
 ### Release
 
@@ -85,7 +82,7 @@ A tag `kaizen-vX.Y.Z` releases kaizen to PyPI as `kaizen-kit`, and nothing else 
 The release workflow, `.github/workflows/release.yml`, runs only on those tags.
 It checks out the full history, so the build can read the tags, runs `kaizen/scripts/check.sh`, and builds a wheel and sdist with `uv build`.
 The build works out the version from the tag, through `hatch-vcs`, so `kaizen/pyproject.toml` holds none.
-The workflow refuses a wheel whose version is not the tag's without its `kaizen-v` prefix, then lists the wheel and refuses it if it holds any test file or lacks any template.
+The workflow refuses a wheel whose version is not the tag's without its `kaizen-v` prefix, then lists the wheel and refuses it if it holds any test file.
 Its publish job takes the build from the first job and uploads it through PyPI's Trusted Publisher, from the protected `pypi` environment, so no PyPI token is stored anywhere.
 
 To check a build by hand, from `kaizen/` with the tag checked out:
@@ -102,4 +99,3 @@ To release:
 2. Approve the `pypi` environment's deployment when the run asks.
 3. Check the release by hand: `uvx --refresh --from kaizen-kit==X.Y.Z kaizen --help`.
    PyPI can take a few minutes to serve it.
-   Wait until it resolves before opening a PR that commits a home's `kaizen home sync` to the release, or that PR's CI fails to find it.

@@ -90,26 +90,15 @@ def _issue_api(cmd: list[str]) -> str:
 class DryRun:
     """A command's arguments, given the fixture folder, a line of its plan, and the replies to its
     queries that take it past every check, on top of ``_DEFAULT_ANSWERS``. It runs from the
-    fixture home, or from an empty folder when *outside_a_home*."""
+    fixture home."""
 
     args: Callable[[Path], list[str]]
     plan: str
     """A line near the end of the plan the dry run prints, showing it ran every check."""
     answers: dict[tuple[str, ...], Reply] = field(default_factory=dict)
-    outside_a_home: bool = False
 
 
 DRY_RUNS = {
-    "home init": DryRun(
-        lambda t: [],
-        "dry run: nothing written",
-        {
-            ("--show-toplevel",): lambda cmd: f"{cmd[2]}\n",
-            ("remote", "get-url"): "https://github.com/acme/newhome.git\n",
-        },
-        outside_a_home=True,
-    ),
-    "home sync": DryRun(lambda t: [], "dry run: nothing written"),
     "issue link": DryRun(
         lambda t: ["relay#5", "--parent", "relay#4", "--blocked-by", "relay#3"],
         "would add: #5 is blocked by #3",
@@ -216,9 +205,6 @@ def test_every_command_with_a_dry_run_has_a_case_in_dry_runs():
 def test_a_dry_run_gets_past_its_checks_running_only_queries(tmp_path, capsys, name):
     case = DRY_RUNS[name]
     cwd = cli_home(tmp_path)
-    if case.outside_a_home:
-        cwd = tmp_path / "newhome"
-        cwd.mkdir()
     shell = _shell(case.answers)
     group, command = name.split()
 
@@ -227,7 +213,6 @@ def test_a_dry_run_gets_past_its_checks_running_only_queries(tmp_path, capsys, n
         run=shell,
         cwd=cwd,
         env={},
-        latest=lambda: None,
     )
 
     out, err = capsys.readouterr()

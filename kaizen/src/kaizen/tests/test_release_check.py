@@ -61,22 +61,13 @@ def test_test_files_are_recognised(name):
     "name",
     [
         "kaizen/shared/home.py",
-        "kaizen/shared/templates/test_plan.md",
+        "kaizen/shared/test_plan.md",
         "kaizen/shared/latest.py",
         "kaizen_kit-0.1.0.dist-info/METADATA",
     ],
 )
 def test_other_files_are_not_test_files(name):
     assert not release_check.is_test_file(name)
-
-
-def _templates(tmp_path: Path) -> Path:
-    """A templates folder holding one top-level template and one nested a folder down."""
-    templates = tmp_path / "templates"
-    (templates / "nested").mkdir(parents=True)
-    (templates / "workflows.md").write_text("top\n")
-    (templates / "nested" / "deep.md").write_text("nested\n")
-    return templates
 
 
 def _wheel(tmp_path: Path, names: list[str]) -> str:
@@ -88,31 +79,13 @@ def _wheel(tmp_path: Path, names: list[str]) -> str:
 
 
 PACKAGE = ["kaizen/__init__.py", "kaizen/shared/cli.py"]
-SHIPPED = ["kaizen/shared/templates/workflows.md", "kaizen/shared/templates/nested/deep.md"]
 
 
-@pytest.fixture
-def templates(tmp_path, monkeypatch):
-    monkeypatch.setattr(release_check, "TEMPLATES", _templates(tmp_path))
+def test_a_wheel_with_no_tests_passes(tmp_path):
+    assert release_check.check_wheel(_wheel(tmp_path, PACKAGE)) == []
 
 
-def test_a_wheel_with_every_template_and_no_tests_passes(tmp_path, templates):
-    assert release_check.check_wheel(_wheel(tmp_path, [*PACKAGE, *SHIPPED])) == []
-
-
-def test_a_wheel_holding_a_test_file_is_refused_naming_it(tmp_path, templates):
-    wheel = _wheel(tmp_path, [*PACKAGE, *SHIPPED, "kaizen/tests/test_cli.py"])
+def test_a_wheel_holding_a_test_file_is_refused_naming_it(tmp_path):
+    wheel = _wheel(tmp_path, [*PACKAGE, "kaizen/tests/test_cli.py"])
 
     assert release_check.check_wheel(wheel) == ["test file in the wheel: kaizen/tests/test_cli.py"]
-
-
-def test_a_wheel_missing_a_nested_template_is_refused_naming_it(tmp_path, templates):
-    wheel = _wheel(tmp_path, [*PACKAGE, SHIPPED[0]])
-
-    assert release_check.check_wheel(wheel) == ["template missing from the wheel: nested/deep.md"]
-
-
-def test_the_wheel_check_refuses_when_no_template_is_found(tmp_path, monkeypatch):
-    monkeypatch.setattr(release_check, "TEMPLATES", tmp_path / "empty")
-
-    assert release_check.wheel_problems(PACKAGE) == [f"no templates found in {tmp_path / 'empty'}"]

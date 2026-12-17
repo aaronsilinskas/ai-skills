@@ -1,7 +1,7 @@
 [project]
 name = "kaizen-kit"
 dynamic = ["version"]
-description = "The deterministic parts of agent workflows: tickets, specs, the leak check and synced files for every project a home registers"
+description = "The deterministic parts of agent workflows: tickets, specs and the leak check for every project a home registers"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
@@ -108,7 +108,6 @@ forbidden_modules = [
     "kaizen.project",
     "kaizen.pr",
     "kaizen.issue",
-    "kaizen.home",
     "kaizen.hook",
 ]
 ignore_imports = [
@@ -118,7 +117,6 @@ ignore_imports = [
     "kaizen.shared.cli -> kaizen.project.*",
     "kaizen.shared.cli -> kaizen.pr.*",
     "kaizen.shared.cli -> kaizen.issue.*",
-    "kaizen.shared.cli -> kaizen.home.*",
     "kaizen.shared.cli -> kaizen.hook.*",
 ]
 

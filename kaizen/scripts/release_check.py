@@ -4,7 +4,7 @@
     uv run python scripts/release_check.py wheel dist/kaizen_kit-0.1.0-py3-none-any.whl
 
 `version` refuses a tag whose version, without its prefix, differs from the built wheel's.
-`wheel` lists the wheel, then refuses it if it holds any test file or lacks any template.
+`wheel` lists the wheel, then refuses it if it holds any test file.
 Each prints what it found and exits 1 on a refusal, or 2 on a usage error.
 """
 
@@ -14,7 +14,6 @@ from pathlib import Path, PurePosixPath
 
 KAIZEN_DIR = Path(__file__).resolve().parent.parent
 TAG_PREFIX = "kaizen-v"
-TEMPLATES = KAIZEN_DIR / "src" / "kaizen" / "shared" / "templates"
 
 
 def wheel_version(wheel_path: str) -> str:
@@ -44,19 +43,7 @@ def is_test_file(name: str) -> bool:
 
 
 def wheel_problems(names: list[str]) -> list[str]:
-    problems = [f"test file in the wheel: {name}" for name in names if is_test_file(name)]
-    templates = sorted(
-        p.relative_to(TEMPLATES).as_posix() for p in TEMPLATES.rglob("*") if p.is_file()
-    )
-    if not templates:
-        problems.append(f"no templates found in {TEMPLATES}")
-    packaged = set(names)
-    problems += [
-        f"template missing from the wheel: {name}"
-        for name in templates
-        if f"kaizen/shared/templates/{name}" not in packaged
-    ]
-    return problems
+    return [f"test file in the wheel: {name}" for name in names if is_test_file(name)]
 
 
 def check_wheel(wheel_path: str) -> list[str]:

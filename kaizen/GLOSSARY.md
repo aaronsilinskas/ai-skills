@@ -1,6 +1,6 @@
 # kaizen
 
-The command-line tool that runs the deterministic parts of agent workflows for every project a home registers: the ticket and spec workflows, the leak check, issue links, the pre-commit hooks, and setting up and syncing a home.
+The command-line tool that runs the deterministic parts of agent workflows for every project a home registers: the ticket and spec workflows, the leak check, issue links and the pre-commit hooks.
 Its layout and constraints are in `docs/domain.md`, and its decisions in `docs/adr/`.
 
 ## Language
@@ -95,12 +95,11 @@ _Avoid_: merge worktree, integration worktree, base worktree
 The tickets of a spec that are ready to be picked up now: open, not blocked by an open issue (a ticket already integrated into the spec no longer blocks), not yet integrated, not already being worked in a ticket worktree, not assigned to anyone, and not marked for a human.
 _Avoid_: next tickets, ready list
 
-### Syncing
+### Home docs and hooks
 
 **Synced file**:
-A file in a home whose content kaizen renders from its templates, and which the home doesn't edit.
-`kaizen home sync` rewrites a copy that differs from the render, and `kaizen home sync --check` fails on one.
-A local edit is overwritten, and the home's git history keeps it (ADR 0004).
+One of the agent docs the final sync left in a home, as kaizen's templates rendered them.
+Each is now the home's own copy: kaizen no longer has the templates, and no kaizen command writes or checks the file (ADR 0005).
 _Avoid_: vendored file, template, generated file
 
 **Home overlay**:
@@ -114,11 +113,6 @@ A skill of our own, installed beside vendored skills, that carries the rules ref
 A home's agent docs point agents to it before they run the skills it refines.
 _Avoid_: patch skill, wrapper skill, overlay skill
 
-**Managed settings**:
-The part of a home's Claude Code settings that syncing owns: only the git stash deny rule, whose entries `kaizen home sync` and `kaizen home init` add to the settings' deny list.
-Every other key and entry in that file is the home's, and so is the env variable that names the home, which `setup-kaizen` and `kaizen home init` write.
-_Avoid_: synced settings, managed keys
-
 **Hook**:
 A `kaizen hook` command that a home's or project's pre-commit config runs on each commit: the leak check on the staged files, no commits to the default branch, prose marks in Markdown, and the comment hooks for section banners and work-tracking references.
 A hook refuses with the file, line and rule of each finding, and refuses outright when run outside a home.
@@ -126,11 +120,13 @@ _Avoid_: pre-commit script, check (a check command is something else)
 
 **Hook entry**:
 One hook's stanza in the `repo: local` item of a pre-commit config, running it through `kaizen` with `language: system`.
-`setup-kaizen` adds the hook entries a home's hook config lacks, and `kaizen home init` writes them into a new home's; the hook config itself is the home's own, and syncing never edits it.
+`setup-kaizen` adds the hook entries a home's hook config lacks; the hook config itself is the home's own, and no kaizen command edits it.
 _Avoid_: hook config (that is the whole file), hook manifest
 
 **Synced version**:
-The kaizen release a home was last synced with, recorded in its home marker by `kaizen home sync` and `kaizen home init`.
+The kaizen release a home's marker records as the one it was last synced with.
+Every command refuses an install older than it (ADR 0003).
+No kaizen command has written it since the final sync (ADR 0005).
 _Avoid_: pin, home version
 
 **Local build**:
