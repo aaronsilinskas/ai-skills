@@ -24,8 +24,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 UPSTREAM_URL="https://github.com/mattpocock/skills.git"
 
 # Upstream paths the fork-only skills depend on (git pathspecs). The bucket is
-# globbed so a skill moving between buckets is still caught. to-tickets is here
-# for the `## What to build` heading auto-implement selects on.
+# globbed so a skill moving between buckets is still caught.
 DEPENDENCY_PATHS=(
   ':(glob)skills/*/tdd/**'
   ':(glob)skills/*/code-review/**'
@@ -36,7 +35,6 @@ DEPENDENCY_PATHS=(
   ':(glob)skills/*/setup-matt-pocock-skills/domain.md'
   'AGENTS.md'
   '.agents/invocation.md'
-  ':(glob)skills/*/to-tickets/SKILL.md'
 )
 
 error() {
