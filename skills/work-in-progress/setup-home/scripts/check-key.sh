@@ -29,8 +29,8 @@
 # several candidates and no command, they exit 1 with
 # "check-key.sh: several candidates ..." on stderr and change nothing. A
 # command that spans lines, or is empty, true or false once its matching
-# quotes are stripped, which a page (the format project-registry.md
-# describes) would hold as no command or a boolean, exits 2 with "check-key.sh: check needs ..." on stderr.
+# quotes are stripped, exits 2 with "check-key.sh: check needs ..." on
+# stderr: in project-registry.md's page format, such a check is no command.
 #
 # A page that parse_page can't read, or whose path is no git checkout's root,
 # prints "finding: <page> ...", with "the page on stdin" for -, and makes

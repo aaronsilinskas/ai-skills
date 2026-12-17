@@ -80,7 +80,7 @@ if [ "$#" -eq 1 ]; then
     ;;
   esac
   if outside_entry "$given" >/dev/null; then
-    echo "scan.sh: code_paths entries are relative to the repo's root, with no /, ./ or .. at the start: $given" >&2
+    echo "scan.sh: code_paths entries are relative to the repo's root, with no / or ./ at the start and no .. segment: $given" >&2
     exit 2
   fi
 fi
