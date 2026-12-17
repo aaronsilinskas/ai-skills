@@ -19,7 +19,7 @@ kaizen builds on [The Home Repo Pattern](https://www.aihero.dev/the-home-repo-pa
 On top of that, kaizen gives a home:
 
 - a list of the project repositories it works on, which kaizen's commands read;
-- shared workflow rules, in the `kaizen-workflows` skill, so every home and session follows the same steps;
+- shared workflow rules, in the `pocock-sidecar` skill, so every home and session follows the same steps;
 - the leak check above, keeping private repositories' details out of public ones;
 - the same commands for the mechanical steps, every time.
 
@@ -34,34 +34,23 @@ uv tool install kaizen-kit
 That puts two commands on your path, `kaizen` and its short alias `kz`.
 They are the same program; docs and hooks spell out `kaizen`.
 
-Then set up the git repo you want as your home (one with a GitHub `origin`) with the setup skills below.
+Then set up the git repo you want as your home (one with a GitHub `origin`) as the next section says.
 
 Register each project the home works on from its main checkout with `kaizen project add <name>`.
 It detects what it can, such as the GitHub repo from `origin`, asks for the rest when run in a terminal, and has a flag for every field, so an agent can run it without prompts.
 
-## The workflow skill
+## Set up a home
 
-`kaizen-workflows` is a sidecar skill: it carries a home's rules for running Matt Pocock's workflow skills (`to-spec`, `to-tickets`, `implement`, `implement-spec`, `triage` and `to-idea`) without editing them.
-It is work in progress, still being vetted, and its rules may change.
-`npx skills add aaronsilinskas/ai-skills` leaves it out, so install it by URL from the home's root:
-
-```sh
-npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skills/kaizen-workflows
-```
-
-`npx skills update` updates it from the same URL.
-
-## The setup skills
-
-Two skills set up a home, each in one guided run that writes only what you confirm, and each audits an existing home the same way.
-Run `/setup-home` first: it makes the repo a home, with its list of projects, and needs no kaizen.
-Then run `/setup-kaizen`, which layers kaizen onto that home: `kaizen.toml`, the hook entries, the leak check and the rest.
-
+Run `/setup-home` in the repo first: it makes the repo a home, with its list of projects, and needs no kaizen.
 `setup-home` comes with `npx skills add aaronsilinskas/ai-skills`, and runs after `/setup-matt-pocock-skills`.
-`setup-kaizen` is work in progress too, and that install leaves it out, so install it by URL from the home's root:
 
-```sh
-npx skills add https://github.com/aaronsilinskas/ai-skills/tree/main/kaizen/skills/setup-kaizen
+Then add a `kaizen.toml` at the home's root, which makes the repo a home for kaizen.
+Its `[leak]` table lists, under `own`, the text the leak check keeps out of public projects: the home's own GitHub repo and its local path.
+
+```toml
+[leak]
+own = ["<owner>/<repo>", "<home path>"]
+allow = []
 ```
 
 ## Upgrade
@@ -100,7 +89,39 @@ Run kaizen inside a home (the tree under a directory holding `kaizen.toml`), or 
 
 ### Hooks
 
-The `kaizen hook` commands are pre-commit hooks; `/setup-kaizen` adds the `.pre-commit-config.yaml` entries that run them.
+The `kaizen hook` commands are pre-commit hooks.
+To run them, add these entries to the `.pre-commit-config.yaml` of the home or project:
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: kaizen-leak-check
+        name: kaizen leak check
+        entry: kaizen hook leak-check
+        language: system
+        pass_filenames: false
+      - id: kaizen-no-commit-to-branch
+        name: kaizen no commit to branch
+        entry: kaizen hook no-commit-to-branch
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: kaizen-prose-marks
+        name: kaizen prose marks
+        entry: kaizen hook prose-marks
+        language: system
+      - id: kaizen-section-banners
+        name: kaizen section banners
+        entry: kaizen hook section-banners
+        language: system
+      - id: kaizen-work-tracking
+        name: kaizen work-tracking references
+        entry: kaizen hook work-tracking
+        language: system
+```
+
+When the `leak-check` skill's install step runs in a repo, it replaces the `kaizen-leak-check` entry there with its own hook.
 
 ## Contributing
 

@@ -18,10 +18,6 @@ Each command's `--help` says what it checks and does; this map holds only what `
 - `kaizen/scripts/check.sh`: kaizen's check command, and the one list of what it runs.
 - `kaizen/scripts/release_check.py`: the release workflow's version and wheel checks, also runnable by hand.
   The workflow itself is `.github/workflows/release.yml` at the repo root, run only by `kaizen-v*` tags.
-- `kaizen/skills/`: kaizen-only skills, which a home installs by URL and `npx skills add` of the repo skips.
-  The root `scripts/check.sh` checks their conventions, as it does the general skills'.
-- `kaizen/skills/kaizen-workflows/`: the **sidecar skill**: a short `SKILL.md` that sends an agent to the notes file for its kind of work.
-- `kaizen/skills/setup-kaizen/`: the user-invoked skill that layers kaizen onto a home the general `setup-home` skill made, or audits a kaizen home, writing from the seed files in its `seeds/`.
 
 Paths below are relative to `kaizen/src/kaizen/`.
 
