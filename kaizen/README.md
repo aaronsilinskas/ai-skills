@@ -12,6 +12,7 @@ kaizen needs only the Python standard library at runtime.
 The package also holds workflow commands, the `ticket`, `spec`, `issue`, `pr` and `project` groups, which no skill in this repo uses.
 [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them.
 The `pocock-sidecar` skill holds the ticket and spec workflow, the `leak-check` skill the leak check, and the `auto-merge` skill the choice of which pull requests merge themselves.
+kaizen's hooks stay until then, so a home that runs them keeps kaizen installed.
 
 ## The home repository
 
@@ -23,7 +24,7 @@ On top of that, a home has:
 
 - a list of the project repositories it works on, which `setup-home` keeps;
 - shared workflow rules, in the `pocock-sidecar` skill, so every home and session follows the same steps;
-- the leak check above, in the `leak-check` skill, keeping private repositories' details out of public ones.
+- the leak check, in the `leak-check` skill, keeping private repositories' details out of public ones.
 
 ## Quick start
 
