@@ -21,14 +21,18 @@ From the home's root:
      "hooks": [
        {
          "type": "command",
-         "command": "python3 -I \"$CLAUDE_PROJECT_DIR/<skill>/scripts/hook.py\" || exit 2"
+         "command": "python3 -I \"$CLAUDE_PROJECT_DIR/<skill>/scripts/hook.py\" || exit 2",
+         "timeout": 60,
+         "onFailure": "block"
        }
      ]
    }
    ```
 
    The hook runs the scripts from the skill's folder, so updating the home's copy of the skill updates the check.
-   `|| exit 2` blocks the command when `python3` can't start, since any other exit code lets it run.
+   `onFailure: "block"` blocks the command when the hook fails or reaches its `timeout`, in seconds; without it, a hook that times out lets the command run.
+   It needs Claude Code v2.1.295 or later, and `|| exit 2` blocks the command on an older one when `python3` can't start.
+   An older Claude Code still lets the command run when the hook times out.
 
 4. Add one line to the home's `AGENTS.md` that points agents at the **Rule for agents** in this skill's `SKILL.md`, so they write guarded commands in the form the hook allows; point to it, rather than copy it, so it can't drift.
 

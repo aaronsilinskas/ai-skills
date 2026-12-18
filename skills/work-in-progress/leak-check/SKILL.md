@@ -43,12 +43,19 @@ gh issue|pr|release <verb> -R <owner>/<repo> --title "<plain text>" --body-file 
 ```
 
 Text comes from `-m`, `--title`, `--body`, `--comment`, `--subject` or `--notes` with plain quoted text, or from an existing file.
+A commit, a merge and an annotated or signed tag must give their message with `-m` or `-F`, never `--no-edit`, and a gh post names `-R` right after its verb.
+Ref names on the command line, such as a tag's name, and every other option value of a gh post are checked as text too.
 The hook guards any command that names such a verb with git or gh; reads such as `git log` or `gh pr view` pass.
-In this form it reads the target and the text exactly, runs the scripts below on a public target, and blocks the command when they refuse; a push is checked for the repo its remote names.
+In this form it reads the target and the text exactly, runs the scripts below on a public target, and blocks the command when they refuse; a push is checked for the repo its remote names, and a remote whose push URLs name more than one repo is blocked.
 It blocks every other form of a guarded command, such as one joined with `&&`, `|` or `;`, text with `$` or backquotes, a here-document, a missing `-C` or `-R`, or a `gh` post the form does not cover, such as `gh api` writes or `--fill`.
 Each block names the form, so rewrite the command and rerun; stage files with `git add` in a call of its own.
 
 Not checked: a commit, push or post made outside an agent session, such as from the user's terminal; commands inside a script file or an interpreter, such as `python3 -c`; git or gh aliases already in the user's config; and commits a push sends that are not checked out, such as the messages of commits other git commands made.
+Also not checked:
+
+- Commits that arrive through `fetch`, `pull`, `cherry-pick`, `rebase` or `revert`.
+- An edit to the home's `projects/` pages or `leak-check.toml`, which can turn the check off. A home can deny those writes in its permissions.
+- A script, alias, shell profile or git config that an agent writes itself, such as `core.fsmonitor` or a git hook, which runs commands the hook never sees.
 
 ## The scripts
 
