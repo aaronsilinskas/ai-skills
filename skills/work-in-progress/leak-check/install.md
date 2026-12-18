@@ -30,7 +30,7 @@ From the home's root:
    The hook runs the scripts from the skill's folder, so updating the home's copy of the skill updates the check.
    `|| exit 2` blocks the command when `python3` can't start, since any other exit code lets it run.
 
-4. Add the **Rule for agents** from [SKILL.md](SKILL.md) to the home's `AGENTS.md`, so agents write guarded commands in the form the hook allows.
+4. Add one line to the home's `AGENTS.md` that points agents at the **Rule for agents** in this skill's `SKILL.md`, so they write guarded commands in the form the hook allows; point to it, rather than copy it, so it can't drift.
 
 After the write, the session must restart in the home to load the hook and the variable.
 

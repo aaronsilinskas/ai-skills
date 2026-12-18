@@ -37,16 +37,18 @@ No project repo holds a copy or a commit hook.
 **Rule for agents:** run each `git commit`, `push`, `tag` or `merge`, and each `gh` post, alone, as one plain command in this form:
 
 ```sh
-git -C <absolute path> commit -m "<plain text>"        # or -F <file>; push, tag and merge alike
+git -C <absolute path> commit -m "<plain text>"     # or -F <file>; tag and merge alike
+git -C <absolute path> push -u origin <branch>      # always name the remote
 gh issue|pr|release <verb> -R <owner>/<repo> --title "<plain text>" --body-file <file>
 ```
 
-The hook guards any command that names such a verb with git or gh.
-In this form it reads the target and the text exactly, runs the scripts below on a public target, and blocks the command when they refuse.
+Text comes from `-m`, `--title`, `--body`, `--comment`, `--subject` or `--notes` with plain quoted text, or from an existing file.
+The hook guards any command that names such a verb with git or gh; reads such as `git log` or `gh pr view` pass.
+In this form it reads the target and the text exactly, runs the scripts below on a public target, and blocks the command when they refuse; a push is checked for the repo its remote names.
 It blocks every other form of a guarded command, such as one joined with `&&`, `|` or `;`, text with `$` or backquotes, a here-document, a missing `-C` or `-R`, or a `gh` post the form does not cover, such as `gh api` writes or `--fill`.
 Each block names the form, so rewrite the command and rerun; stage files with `git add` in a call of its own.
 
-Not checked: a commit, push or post made outside an agent session, such as from the user's terminal; commands inside a script file the agent runs; and commits a push sends that are not checked out.
+Not checked: a commit, push or post made outside an agent session, such as from the user's terminal; commands inside a script file or an interpreter, such as `python3 -c`; git or gh aliases already in the user's config; and commits a push sends that are not checked out, such as the messages of commits other git commands made.
 
 ## The scripts
 

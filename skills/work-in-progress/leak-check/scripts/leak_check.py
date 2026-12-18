@@ -541,9 +541,10 @@ def _git_grep(checkout: Path, staged: bool, literals: list[str], *options: str) 
 # The three modes
 
 
-def check_checkout(path: Path | None, staged: bool) -> str:
+def check_checkout(path: Path | None, staged: bool, repo: str | None = None) -> str:
     """Refuses when the tracked files of the checkout at *path* (default: the current one), or
-    its index when *staged*, point outside its project. Returns the outcome line."""
+    its index when *staged*, point outside its project, or *repo*'s project when given, such as
+    the repo a push sends them to. Returns the outcome line."""
 
     def lines(checkout: Path | None, rules: Rules) -> list[Line]:
         assert checkout is not None, "a check by checkout always has one"
@@ -555,6 +556,7 @@ def check_checkout(path: Path | None, staged: bool) -> str:
         lines=lines,
         kind="committed text",
         fix="fix each line as it says, then commit",
+        repo=repo,
     )
 
 
@@ -598,7 +600,8 @@ def _check(
     if repo is None:
         project, checkout = resolve_checkout(path, projects)
     else:
-        project, checkout = project_for_repo(repo, projects), None
+        project = project_for_repo(repo, projects)
+        checkout = _toplevel(path.expanduser()) if path is not None else None
     where = where.format(project=project.name, checkout=checkout)
     if not project.public:
         return f"leak check skipped {where}: the project is private, so it has nothing to check"
@@ -623,6 +626,7 @@ def main(argv: list[str]) -> int:
     staged.add_argument("files", nargs="*", help="ignored: the whole index is checked")
     checkout = modes.add_parser("checkout", help="check a checkout's tracked files")
     checkout.add_argument("checkout", nargs="?", type=Path)
+    checkout.add_argument("--repo", help="check for this GitHub owner/repo's project instead")
     text = modes.add_parser("text", help="check text bound for GitHub")
     text.add_argument("files", nargs="*", help="files to check; none or - reads stdin")
     text.add_argument(
@@ -638,7 +642,7 @@ def main(argv: list[str]) -> int:
         elif args.mode == "staged":
             outcome = check_checkout(None, staged=True)
         else:
-            outcome = check_checkout(args.checkout, staged=False)
+            outcome = check_checkout(args.checkout or (Path.cwd() if args.repo else None), False, args.repo)
     except Refusal as refusal:
         print(f"refused: {refusal}", file=sys.stderr)
         return 1

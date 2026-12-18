@@ -19,6 +19,7 @@ class HookTest(LeakHomeTest):
         for project in (self.proto, self.site):
             self.repo(project, "clean\n")
             self.git(project, "commit", "-q", "-m", "init")
+            self.git(project, "remote", "add", "origin", str(self.tmp / "origin.git"))
 
     def hook(self, command: str, payload: str | None = None):
         data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(self.tmp)}
@@ -85,6 +86,7 @@ class AllowedFormTest(HookTest):
 
     def test_a_push_whose_tracked_files_leak_is_blocked_and_a_clean_one_passes(self):
         self.assert_passes(f"git -C {self.proto} push -u origin main")
+        self.assert_blocked(f"git -C {self.proto} push", "name a remote")
         self.stage(self.proto, LEAK)
         self.git(self.proto, "commit", "-q", "-m", "leak")
 
@@ -102,13 +104,12 @@ class AllowedFormTest(HookTest):
 
     def test_each_text_option_and_a_body_file_is_checked(self):
         body = self.file(LEAK)
-        for command in (f"gh pr create -R owner/proto -t '{LEAK}' -F {self.file('ok')}",
+        for command in (f"gh pr create -R owner/proto -t '{LEAK}'",
                         f"gh pr comment 3 -R owner/proto --body-file {body}",
                         f"gh pr merge 3 -R owner/proto --subject '{LEAK}'",
                         f"gh issue close 4 -R owner/proto --comment '{LEAK}'",
                         f"gh release create v1 -R owner/proto --notes '{LEAK}'"):
             with self.subTest(command=command):
-                self.file(LEAK)
                 self.assert_blocked(command, "text script refused")
 
     def test_clean_text_to_a_public_repo_passes(self):
@@ -118,8 +119,17 @@ class AllowedFormTest(HookTest):
         self.assert_passes(f"gh issue create -R owner/site -t T -b '{LEAK}'")
         self.assert_blocked(f"gh issue create -R other/tool -t T -b '{LEAK}'", "text script refused")
 
-    def test_literal_dollars_and_backquotes_in_single_quotes_pass(self):
+    def test_literal_dollars_backquotes_and_list_items_in_single_quotes_pass(self):
         self.assert_passes("gh pr comment 3 -R owner/proto --body 'uses `x` and $HOME literally'")
+        self.assert_passes("gh pr comment 3 -R owner/proto --body '- a list item'")
+
+    def test_a_push_is_checked_for_the_repo_its_remote_names(self):
+        self.stage(self.site, LEAK)
+        self.git(self.site, "commit", "-q", "-m", "leak")
+        self.git(self.site, "remote", "add", "pub", "git@github.com:owner/proto.git")
+
+        self.assert_passes(f"git -C {self.site} commit -m clean --allow-empty")
+        self.assert_blocked(f"git -C {self.site} push pub main", "checkout script refused")
 
 
 class BlockedShapeTest(HookTest):
@@ -136,6 +146,8 @@ class BlockedShapeTest(HookTest):
             "eval git push", "$'\\x67it' push", "g''it push", "x=gi; ${x}t push",
             "GIT_DIR=x git -C /tmp commit -m x", "sudo git push", "xargs git push",
             "uv run bash -c 'git push'", "echo \"pushed: $(git push)\"", "cat <(git push)",
+            "/usr/bin/gi? push", "/usr/bin/gi[t] push", "{gi,}t push",
+            f"gh issue comment 5 -R owner/proto --body =kaizen",
         ):
             with self.subTest(command=command):
                 self.assert_blocked(command, "run it alone, as one plain command")
@@ -143,7 +155,11 @@ class BlockedShapeTest(HookTest):
     def test_git_without_an_absolute_dash_c_path_is_blocked(self):
         for command in ("git commit -m x", "git push", "cd /tmp && git push", "git -C proto push",
                         f"git -C {self.tmp}/missing push", f"git -C {self.proto} -c alias.p=push p",
-                        f"git -C {self.proto} send-pack origin", "git-push"):
+                        f"git -C {self.proto} send-pack origin", "git-push",
+                        f"git -C {self.proto} submodule foreach 'git commit -am x && git push'",
+                        f"git -C {self.proto} lfs push origin main", f"git -C {self.proto} config alias.p push",
+                        f"git -C {self.proto} rebase --exec 'git push' main",
+                        "git fetch --upload-pack='sh -c \"git push\"'", "git grep -O'git push' x"):
             with self.subTest(command=command):
                 self.assert_blocked(command)
 
@@ -163,6 +179,11 @@ class BlockedShapeTest(HookTest):
             "gh label create x -R owner/proto --description y", "gh repo create owner/x --push",
             "gh api -X POST repos/owner/proto/issues -f body=x", "gh api graphql -f query='mutation {}'",
             "gh api repos/owner/proto/contents/x -X PUT -f content=eA==",
+            "gh api repos/owner/proto/issues/1/comments -fbody=x",
+            "gh api -X GET -X POST repos/owner/proto/issues/1/comments -f body=x",
+            "gh api -X POST repos/owner/proto/issues/1/comments -f body=x -H 'X-A: -X GET'",
+            "gh release create v1 -R owner/proto --notes ok ./private.tar",
+            "gh pr comment --body -R owner/site 12", "gh alias set p 'pr create'",
         ):
             with self.subTest(command=command):
                 self.assert_blocked(command)
@@ -174,7 +195,9 @@ class PassThroughTest(HookTest):
                         "gh pr view 3 --json body", "gh issue list --label ready-for-agent",
                         "grep -n commit notes.md", "uv run pytest -q", "cd \"$HOME\" && ls",
                         "gh api repos/owner/proto/issues/4/comments",
-                        "gh api -X GET search/issues -f q=x", f"git -C {self.proto} log --grep push"):
+                        "gh api -X GET search/issues -f q=x", f"git -C {self.proto} log --grep push",
+                        "git log --grep=commit", "git merge-base main HEAD", "git grep -n 'git push'",
+                        "grep -rn 'git commit' docs"):
             with self.subTest(command=command):
                 self.assert_passes(command)
 
