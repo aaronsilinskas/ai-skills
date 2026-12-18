@@ -20,4 +20,4 @@ Uses the default five triage labels: `needs-triage`, `needs-info`, `ready-for-ag
 
 ### Domain docs
 
-`GLOSSARY-MAP.md` at the repo root points at the glossary. The root `GLOSSARY.md` holds the terms the skills share, and `docs/adr/` the decisions that govern them. See `docs/agents/domain.md`.
+Single-context: the root `GLOSSARY.md` holds the terms the skills share, and `docs/adr/` the decisions that govern them. See `docs/agents/domain.md`.

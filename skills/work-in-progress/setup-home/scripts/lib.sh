@@ -61,9 +61,9 @@ page_names() {
 }
 
 # Classes the page file $1: "readable<TAB>path<TAB>github<TAB>public", or
-# "unreadable<TAB><what is wrong>". The page format: a first line ---,
-# key: value lines, a closing --- required. A value's
-# matching quotes are stripped, and path's trailing / dropped.
+# "unreadable<TAB><what is wrong>". The page format, as project-registry.md
+# gives it: a first line ---, key: value lines, a closing --- required. A
+# value's matching quotes are stripped, and path's trailing / dropped.
 parse_page() {
   awk '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }

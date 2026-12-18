@@ -4,9 +4,9 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-This repo has one context, the terms the skills share.
+This repo is single-context.
 
-- **`GLOSSARY-MAP.md`** at the repo root: it points at the root `GLOSSARY.md`, which holds the terms for homes, projects, the check command, the leak check and hooks.
+- **`GLOSSARY.md`** at the repo root: the terms the skills share, for homes, projects, the check command, the leak check and hooks.
 - **`docs/adr/`**: the decisions that govern the skills. Read ADRs that touch the area you're about to work in.
 
 The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) adds glossary terms and ADRs when terms or decisions actually get resolved.
@@ -15,7 +15,6 @@ The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codeb
 
 ```
 /
-├── GLOSSARY-MAP.md
 ├── GLOSSARY.md           ← terms the skills share
 └── docs/
     └── adr/              ← decisions that govern the skills
