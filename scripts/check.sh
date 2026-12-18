@@ -442,8 +442,8 @@ for copy in scripts/hooks/*; do
   [[ -f $copy ]] || continue
   copies=$((copies + 1))
   sources=()
-  for source in skills/*/*/scripts/"$(basename "$copy")"; do
-    [[ -f $source ]] && sources+=("$source")
+  for skill_script in skills/*/*/scripts/"$(basename "$copy")"; do
+    [[ -f $skill_script ]] && sources+=("$skill_script")
   done
   if [[ ${#sources[@]} -ne 1 ]]; then
     fail "$copy: expected one skill script of its name under skills/*/*/scripts/, found ${#sources[@]}; name it after the skill script it copies"

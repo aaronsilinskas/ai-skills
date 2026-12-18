@@ -10,7 +10,7 @@ The hook is [scripts/prose_marks.py](scripts/prose_marks.py), which runs alone w
 
 To install it in a repo:
 
-1. Copy `scripts/prose_marks.py` into the repo, keeping its name, to `scripts/hooks/` unless the repo names another folder.
+1. Copy `scripts/prose_marks.py` into the repo, keeping its name, to `scripts/hooks/` unless the repo's docs name another folder for hook scripts.
 2. Add this hook to the `hooks:` list of the `repo: local` entry in the repo's `.pre-commit-config.yaml`, adding that entry only if there is none, with the copy's path in `entry`:
 
    ```yaml
