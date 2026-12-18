@@ -1,6 +1,6 @@
 ---
 name: leak-check
-description: "Check that text bound for a public repo names nothing private from the home. It checks private names and paths, not secrets or credentials. Use before a push the commit hook did not see, before posting issue, PR or comment text to a public repo, when the leak-check hook refuses a commit, or to install or update the check in a repo or a home."
+description: "Check that text bound for a public repo names nothing private from the home. It checks private names and paths, not secrets or credentials. Use when the home's leak-check hook blocks a git commit, git push or gh post, before publishing text the hook does not see, or to install or update the hook in a home."
 allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*)
 ---
 
@@ -20,6 +20,7 @@ Each rule refuses what the home's facts don't cover, and the script prints each 
 ## The home
 
 The scripts find the home through `LEAK_CHECK_HOME`, the home's root, or else through `leak-check.toml` in the current folder or above it.
+The hook sets `LEAK_CHECK_HOME` from `CLAUDE_PROJECT_DIR` when it is unset; a run by hand from a project's checkout needs the variable set.
 The patterns stay in the home, never in the public repo:
 
 ```toml
@@ -28,6 +29,22 @@ own = ["<owner>/<home-repo>", "<the home's path>"]
 allow = ["~/<tool-dir>", "<owner>/<archived-repo>"]   # optional: outside paths and repos to allow
 ```
 
+## The hook
+
+The check lives only in the home: a Claude Code `PreToolUse` hook on `Bash` in the home's `.claude/settings.json` runs `scripts/hook.py` from the home's copy of this skill.
+No project repo holds a copy or a commit hook.
+Before an agent's command runs, the hook finds its target, the repo the command acts on (from `git -C <path>`, a leading `cd <path>`, `gh -R <owner>/<repo>`, or else the session's folder), and runs:
+
+- `staged.sh` before `git commit`; with `-a`, `-i`, `-o` or paths, `checkout.sh` too, since that commit takes files from the working tree;
+- `checkout.sh` before `git push`;
+- `text.sh` before `gh` issue or PR `create`, `edit`, `comment` and `pr review`, and `gh api` writes to issue or pull request endpoints, on the text they send, `--body-file`, `-F` and here-document text included.
+
+A refusal blocks the command and shows the findings; fix them and rerun.
+The hook also blocks when it can't tell the target, such as `cd "$dir"`, or text from stdin that is not a here-document.
+It checks before the whole Bash call runs, so it blocks a commit, push or post that follows a command in the same call that may change what it checks, such as `git add` or writing the body file: run that command in its own call first.
+Commands that only read, such as `git status` or these scripts, may come first.
+A commit, push or post made outside an agent session, such as from the user's terminal, is not checked.
+
 ## The scripts
 
 Run each from the project's main checkout or one of its linked worktrees, such as a ticket worktree; that checkout picks the project.
@@ -35,9 +52,11 @@ A worktree outside the project's folder may name its own path only when `leak.al
 
 | Script | Checks | When |
 | --- | --- | --- |
-| `sh "${CLAUDE_SKILL_DIR}/scripts/staged.sh"` | the index; file names passed are ignored | the pre-commit hook runs it on each commit |
-| `sh "${CLAUDE_SKILL_DIR}/scripts/checkout.sh" [<checkout>]` | a checkout's tracked files, default the current one | before a push the hook did not see |
-| `sh "${CLAUDE_SKILL_DIR}/scripts/text.sh" [<file>...]` | the files named, or stdin when none or `-` | before `gh` posts issue, PR or comment text |
+| `sh "${CLAUDE_SKILL_DIR}/scripts/staged.sh"` | the index; file names passed are ignored | the hook runs it before an agent's commit |
+| `sh "${CLAUDE_SKILL_DIR}/scripts/checkout.sh" [<checkout>]` | a checkout's tracked files, default the current one | the hook runs it before an agent's push; run it before a push the hook did not see |
+| `sh "${CLAUDE_SKILL_DIR}/scripts/text.sh" [--repo <owner>/<repo>] [<file>...]` | the files named, or stdin when none or `-`, for `--repo`'s project or else the checkout's | the hook runs it before a `gh` post; run it on text the hook does not see |
+
+`--repo` names the repo the text is bound for, so it may run from any folder; a repo the home doesn't register is checked as public.
 
 Each exits 0 when nothing leaks or the project is private, and prints which.
 Each exits 1 with `refused:` in two cases, and the refusal names its fix:
@@ -52,4 +71,4 @@ The scripts need `python3`, 3.11 or later.
 
 ## Install
 
-To install or update the check in a public repo or in a home, follow [install.md](install.md).
+To install or update the hook in a home, follow [install.md](install.md).

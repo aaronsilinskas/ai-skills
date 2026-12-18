@@ -1,0 +1,214 @@
+"""The Claude Code hook: which Bash commands it checks, on which target, and what it blocks."""
+
+import json
+import subprocess
+import sys
+import unittest
+
+from leak_home import SCRIPTS, TILDE, LeakHomeTest
+
+LEAK = f"see {TILDE}/dev/elsewhere\n"
+
+
+class HookTest(LeakHomeTest):
+    """The hook in the fixture home: ``CLAUDE_PROJECT_DIR`` names it, and ``LEAK_CHECK_HOME`` is
+    unset, as when the home's settings run the hook."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.repo(self.proto, "clean\n")
+        self.git(self.proto, "commit", "-q", "-m", "init")
+        self.repo(self.site, "clean\n")
+        self.git(self.site, "commit", "-q", "-m", "init")
+
+    def hook(self, command: str, cwd=None, payload: str | None = None):
+        """The hook's run on *command*, from the session folder *cwd* (default: the home)."""
+        data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd or self.home)}
+        return subprocess.run(
+            [sys.executable, "-I", str(SCRIPTS / "hook.py")],
+            input=json.dumps(data) if payload is None else payload,
+            capture_output=True,
+            text=True,
+            cwd=self.home,
+            env=self.env(LEAK_CHECK_HOME="", CLAUDE_PROJECT_DIR=str(self.home)),
+        )
+
+    def assert_blocked(self, result) -> str:
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("leak-check hook: blocked", result.stderr)
+        return result.stderr
+
+    def stage(self, project, text: str, name: str = "notes.md") -> None:
+        (project / name).write_text(text)
+        self.git(project, "add", name)
+
+    def body(self, text: str):
+        file = self.tmp / "body.md"
+        file.write_text(text)
+        return file
+
+
+class CommitTest(HookTest):
+    def test_a_commit_staging_a_leak_in_a_public_project_is_blocked_with_the_findings(self):
+        self.stage(self.proto, LEAK)
+
+        refusal = self.assert_blocked(self.hook('git commit -m "Add notes"', cwd=self.proto))
+
+        self.assertIn(f"notes.md:1: outside path {TILDE}/dev/elsewhere", refusal)
+
+    def test_a_clean_commit_passes(self):
+        self.stage(self.proto, "more\n")
+
+        self.assertEqual(self.hook("git commit -m x", cwd=self.proto).returncode, 0)
+
+    def test_git_dash_c_on_a_public_project_run_from_the_home_checks_that_project(self):
+        self.stage(self.proto, LEAK)
+
+        self.assert_blocked(self.hook(f"git -C {self.proto} commit -m x"))
+
+    def test_cd_before_the_commit_picks_the_target(self):
+        self.stage(self.proto, LEAK)
+
+        self.assert_blocked(self.hook(f"cd {self.proto} && git commit -m x"))
+
+    def test_a_commit_after_a_command_that_may_change_the_index_in_the_same_call_is_blocked(self):
+        (self.proto / "notes.md").write_text(LEAK)
+        for command in ("git add notes.md && git commit -m x", "echo hi > f.md; git commit -m x",
+                        "git -C . add -A && git commit -m x"):
+            with self.subTest(command=command):
+                refusal = self.assert_blocked(self.hook(command, cwd=self.proto))
+
+                self.assertIn("in its own call first", refusal)
+
+    def test_a_commit_after_commands_that_only_read_or_check_passes(self):
+        script = SCRIPTS / "checkout.sh"
+        command = f"git -C {self.proto} status && sh {script} && git commit -m x && git push"
+
+        result = self.hook(command, cwd=self.proto)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_commit_inside_sh_dash_c_is_checked(self):
+        self.stage(self.proto, LEAK)
+
+        self.assert_blocked(self.hook(f"sh -c 'git -C {self.proto} commit -m x'"))
+
+    def test_a_commit_in_a_private_project_passes_unchecked(self):
+        self.stage(self.site, LEAK)
+
+        self.assertEqual(self.hook("git commit -m x", cwd=self.site).returncode, 0)
+
+    def test_a_commit_that_stages_tracked_files_itself_checks_the_working_tree(self):
+        (self.proto / "notes.md").write_text(LEAK)
+        for command in ("git commit -am x", "git commit -m x notes.md", "git commit --all -m x",
+                        "git commit -m x -- notes.md"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_commit_with_message_options_is_not_taken_as_staging_files(self):
+        (self.proto / "notes.md").write_text(LEAK)
+
+        result = self.hook('git commit -m "notes.md" --author "a <a@b>" -F msg.txt', cwd=self.proto)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_commit_in_a_folder_the_hook_cannot_tell_is_blocked(self):
+        refusal = self.assert_blocked(self.hook('cd "$TARGET" && git commit -m x'))
+
+        self.assertIn("can't tell which repo", refusal)
+
+    def test_a_commit_in_a_checkout_the_home_does_not_register_is_blocked(self):
+        other = self.repo(self.tmp / "other", "clean\n")
+
+        self.assert_blocked(self.hook("git commit -m x", cwd=other))
+
+
+class PushTest(HookTest):
+    def test_a_push_from_a_public_checkout_whose_tracked_files_leak_is_blocked(self):
+        self.stage(self.proto, LEAK)
+        self.git(self.proto, "commit", "-q", "-m", "leak")
+
+        refusal = self.assert_blocked(self.hook(f"git -C {self.proto} push -u origin main"))
+
+        self.assertIn("checkout script refused", refusal)
+
+    def test_a_push_from_a_clean_public_checkout_passes(self):
+        self.assertEqual(self.hook("git push", cwd=self.proto).returncode, 0)
+
+
+class GhTest(HookTest):
+    def test_a_post_to_a_public_repo_run_from_the_home_is_checked_for_that_repo(self):
+        refusal = self.assert_blocked(
+            self.hook(f"gh issue create -R owner/proto --title Fix --body '{LEAK}'")
+        )
+
+        self.assertIn(f"outside path {TILDE}/dev/elsewhere", refusal)
+
+    def test_clean_text_to_a_public_repo_passes(self):
+        result = self.hook("gh issue comment 4 -R owner/proto --body 'Looks good.'")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_body_file_is_checked(self):
+        body = self.body(LEAK)
+        for option in (f"--body-file {body}", f"-F {body}", f"--body-file={body}"):
+            with self.subTest(option=option):
+                self.assert_blocked(self.hook(f"gh pr create --title T {option}", cwd=self.proto))
+
+    def test_a_here_document_on_stdin_is_checked(self):
+        command = f"gh pr comment 3 --body-file - <<'EOF'\nIt's done.\n{LEAK}EOF"
+
+        self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_body_file_written_earlier_in_the_same_call_is_blocked(self):
+        command = f"cat > b.md <<'EOF'\n{LEAK}EOF\ngh pr create -t T --body-file b.md"
+
+        self.assertIn("in its own call first", self.assert_blocked(self.hook(command, cwd=self.proto)))
+
+    def test_stdin_the_hook_cannot_read_is_blocked(self):
+        refusal = self.assert_blocked(self.hook("cat x | gh pr comment 3 -F -", cwd=self.proto))
+
+        self.assertIn("write it to a file", refusal)
+
+    def test_a_post_with_no_repo_targets_the_folder_it_runs_in(self):
+        self.assert_blocked(self.hook(f"gh pr review 3 --comment -b '{LEAK}'", cwd=self.proto))
+
+    def test_a_post_to_a_private_repo_passes(self):
+        result = self.hook(f"gh issue create -R owner/site -t T -b '{LEAK}'")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_post_to_a_repo_the_home_does_not_register_is_checked_as_public(self):
+        self.assert_blocked(self.hook(f"gh issue create -R other/tool -t T -b '{LEAK}'"))
+
+    def test_an_api_write_to_an_issue_endpoint_is_checked(self):
+        body = self.body(LEAK)
+        for command in (
+            f"gh api repos/owner/proto/issues/4/comments -f body='{LEAK}'",
+            f"gh api -X PATCH repos/owner/proto/pulls/5 -F body=@{body}",
+            f"gh api repos/{{owner}}/{{repo}}/issues --input {body}",
+        ):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_an_api_read_passes(self):
+        result = self.hook("gh api repos/owner/proto/issues/4/comments", cwd=self.proto)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class PassThroughTest(HookTest):
+    def test_commands_that_post_and_commit_nothing_pass_without_a_check(self):
+        for command in ("ls -la", "git status", "git log --grep commit", "gh pr view 3",
+                        'cd "$X" && ls', "echo 'git commit'", "# git push"):
+            with self.subTest(command=command):
+                result = self.hook(command, cwd=self.tmp)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_input_that_is_not_json_is_blocked(self):
+        self.assert_blocked(self.hook("", payload="not json"))
+
+
+if __name__ == "__main__":
+    unittest.main()

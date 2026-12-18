@@ -1,4 +1,4 @@
-"""The ``staged`` script: the leak check on the index, the pre-commit hook's mode."""
+"""The ``staged`` script: the leak check on the index, the mode the home's hook runs before a commit."""
 
 import unittest
 

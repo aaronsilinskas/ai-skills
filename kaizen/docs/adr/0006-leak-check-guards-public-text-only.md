@@ -1,6 +1,6 @@
 # The leak check guards public text only
 
-_Carried by the `leak-check` skill since 2026-12-17 (#372): its `staged`, `checkout` and `text` scripts are the current implementation, and the installed `staged` hook keeps the hard stop below with no skill loaded; kaizen's own leak check, in its hook and commands, stays until #369 removes kaizen, but no skill runs it._
+_Carried by the `leak-check` skill since 2026-12-17 (#372): its `staged`, `checkout` and `text` scripts are the current implementation, and since #397 its Claude Code hook in the home's settings keeps the hard stop below with no skill loaded; kaizen's own leak check, in its hook and commands, stays until #369 removes kaizen, but no skill runs it._
 
 The leak check protects against one harm: a home's details reaching a public repo.
 It runs only for a public project, on commits, on `spec integrate`, on `project leak-check`, and on the issue, spec and PR text kaizen sends to GitHub; a private project is never checked.
@@ -12,8 +12,16 @@ Text crossing between the user's own private repos costs little, since only the 
 
 This narrows ADR 0002's enforcement; its rule that no home names or describes another, in what kaizen prints or writes, stays.
 
+## The hard stop covers agents only
+
+Since #397 (2026-12-18), the hard stop is a Claude Code `PreToolUse` hook that lives only in the home and runs the scripts from the home's copy of the skill.
+It runs before an agent's `git commit`, `git push` and `gh` post of issue, PR or comment text, and no project repo holds a copy or a commit hook.
+So a commit, push or post from the maintainer's own terminal or editor is not checked.
+The maintainer accepted that gap on 2026-12-18, in exchange for one copy of the check, in the home, that no repo's copy can drift from.
+
 ## Considered Options
 
 - **Keep checking every project.** Rejected: its private-side findings were friction with no leak stopped.
 - **Move the check into a skill an agent runs with judgement.** Rejected for now: the narrowed rules are mechanical, and a hard stop before publishing must run without a skill loaded.
+- **Copy the scripts into each public repo and run them from its pre-commit config.** Rejected in #397: it checks terminal commits too, but every repo holds a copy that can drift from the skill.
 - **Allow registered private repos in public text, as before.** Rejected: registering a private repo doesn't make its name safe to publish.

@@ -103,8 +103,10 @@ class Home:
 
 @dataclass(frozen=True)
 class Project:
+    """A project: a registered one, or a repo the home doesn't register, which has no path."""
+
     name: str
-    path: Path
+    path: Path | None
     github: str
     public: bool
 
@@ -320,7 +322,7 @@ def resolve_checkout(path: Path | None, projects: list[Project]) -> tuple[Projec
     wherever it is."""
     root = _toplevel(path.expanduser() if path is not None else None)
     resolved = root.resolve()
-    owner = next((p for p in projects if p.path.resolve() == resolved), None)
+    owner = next((p for p in projects if p.path and p.path.resolve() == resolved), None)
     owner = owner or _linked_worktree_owner(root, projects)
     if owner:
         return owner, root
@@ -333,6 +335,15 @@ def resolve_checkout(path: Path | None, projects: list[Project]) -> tuple[Projec
     )
 
 
+def project_for_repo(repo: str, projects: list[Project]) -> Project:
+    """The project in *projects* whose GitHub repo is *repo*, in any case. A repo the home
+    doesn't register is public, with no folder inside it, since nothing says it is private."""
+    if not GITHUB_REPO.fullmatch(repo):
+        raise Refusal(f"repo: {repo!r} is not owner/repo", "pass the GitHub repo as owner/repo")
+    found = next((p for p in projects if p.github.lower() == repo.lower()), None)
+    return found or Project(repo, None, repo, public=True)
+
+
 def _linked_worktree_owner(root: Path, projects: list[Project]) -> Project | None:
     """The project whose main checkout shares its git directory with the checkout at *root*."""
     cmd = ["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"]
@@ -340,7 +351,7 @@ def _linked_worktree_owner(root: Path, projects: list[Project]) -> Project | Non
     if result.returncode != 0:
         return None
     common = Path(result.stdout.strip()).resolve()
-    return next((p for p in projects if (p.path / ".git").resolve() == common), None)
+    return next((p for p in projects if p.path and (p.path / ".git").resolve() == common), None)
 
 
 def _toplevel(path: Path | None) -> Path:
@@ -376,9 +387,10 @@ class Rules:
     def for_project(
         cls, project: Project, projects: list[Project], home: Home, user_home: Path
     ) -> Rules:
-        """The rules for *project*. Only its main checkout's path and the paths the home allows
-        are inside it: a linked worktree's own path may lie in the home or another project."""
-        paths = [project.path, *home.leak_allow_paths]
+        """The rules for *project*. Only its main checkout's path, when it has one, and the paths
+        the home allows are inside it: a linked worktree's own path may lie in the home or another
+        project."""
+        paths = [*filter(None, [project.path]), *home.leak_allow_paths]
         public_repos = [p.github for p in projects if p.public]
         return cls(
             own=home.leak_own,
@@ -533,7 +545,8 @@ def check_checkout(path: Path | None, staged: bool) -> str:
     """Refuses when the tracked files of the checkout at *path* (default: the current one), or
     its index when *staged*, point outside its project. Returns the outcome line."""
 
-    def lines(checkout: Path, rules: Rules) -> list[Line]:
+    def lines(checkout: Path | None, rules: Rules) -> list[Line]:
+        assert checkout is not None, "a check by checkout always has one"
         return _candidates(checkout, staged, rules.grep_literals)
 
     return _check(
@@ -545,11 +558,12 @@ def check_checkout(path: Path | None, staged: bool) -> str:
     )
 
 
-def check_text(files: list[str]) -> str:
-    """Refuses when the text in *files* (``-`` or none: stdin), bound for the current checkout's
-    project's GitHub repo, points outside it. Returns the outcome line."""
+def check_text(files: list[str], repo: str | None = None) -> str:
+    """Refuses when the text in *files* (``-`` or none: stdin), bound for the GitHub *repo*
+    (default: the current checkout's project's repo), points outside its project. Returns the
+    outcome line."""
 
-    def lines(_checkout: Path, _rules: Rules) -> list[Line]:
+    def lines(_checkout: Path | None, _rules: Rules) -> list[Line]:
         return [
             Line(f"{'stdin' if name == '-' else name} line {number}", line)
             for name in files or ["-"]
@@ -562,6 +576,7 @@ def check_text(files: list[str]) -> str:
         lines=lines,
         kind="text for GitHub",
         fix="fix each line as it says, then rerun",
+        repo=repo,
     )
 
 
@@ -569,16 +584,21 @@ def _check(
     path: Path | None,
     *,
     where: str,
-    lines: Callable[[Path, Rules], list[Line]],
+    lines: Callable[[Path | None, Rules], list[Line]],
     kind: str,
     fix: str,
+    repo: str | None = None,
 ) -> str:
-    """Runs the rules on the *lines* for the project of the checkout at *path*,
-    and returns the outcome line, *where* filled in; a private project is skipped. A refusal
-    names the lines' *kind* and gives *fix*."""
+    """Runs the rules on the *lines* for the project of the checkout at *path*, or for *repo*'s
+    project when given, and returns the outcome line, *where* filled in; a private project is
+    skipped. A refusal names the lines' *kind* and gives *fix*."""
     home = find_home(Path.cwd(), os.environ)
     projects = all_projects(home.registry)
-    project, checkout = resolve_checkout(path, projects)
+    checkout: Path | None
+    if repo is None:
+        project, checkout = resolve_checkout(path, projects)
+    else:
+        project, checkout = project_for_repo(repo, projects), None
     where = where.format(project=project.name, checkout=checkout)
     if not project.public:
         return f"leak check skipped {where}: the project is private, so it has nothing to check"
@@ -605,13 +625,16 @@ def main(argv: list[str]) -> int:
     checkout.add_argument("checkout", nargs="?", type=Path)
     text = modes.add_parser("text", help="check text bound for GitHub")
     text.add_argument("files", nargs="*", help="files to check; none or - reads stdin")
+    text.add_argument(
+        "--repo", help="the GitHub owner/repo the text is bound for; default: the current checkout's"
+    )
     args = parser.parse_args(argv)
     if sys.version_info < (3, 11):
         print("refused: the leak check needs Python 3.11 or later", file=sys.stderr)
         return 1
     try:
         if args.mode == "text":
-            outcome = check_text(args.files)
+            outcome = check_text(args.files, args.repo)
         elif args.mode == "staged":
             outcome = check_checkout(None, staged=True)
         else:
