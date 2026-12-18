@@ -443,9 +443,11 @@ class Rules:
         return found
 
     def _in_container_home(self, path: str) -> bool:
-        """Whether *path* is in a container user's home that is not the user's own."""
+        """Whether *path* is in a container user's home that is not the user's own, in any
+        case."""
         normal = Path(os.path.normpath(path))
-        homes = (home for home in _CONTAINER_HOMES if home != self.user_home)
+        own = str(self.user_home).casefold()
+        homes = (home for home in _CONTAINER_HOMES if str(home).casefold() != own)
         return any(normal.is_relative_to(home) for home in homes)
 
     def _path_allowed(self, path: str) -> bool:
@@ -460,9 +462,8 @@ class Rules:
 
 
 def _trim(match: str) -> str:
-    """*match* without the full stop, slash or ellipsis (``...`` or ``…``) that ends it in prose,
-    or the control bytes, such as a terminal escape's, that end it in a text file."""
-    return match.rstrip("./…" + "".join(map(chr, [*range(0x20), 0x7F])))
+    """*match* without the full stop, slash or ellipsis (``...`` or ``…``) that ends it in prose."""
+    return match.rstrip("./…")
 
 
 def _placeholder(path: str) -> bool:

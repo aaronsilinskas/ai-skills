@@ -185,12 +185,20 @@ class RegressionGuardTest(LeakHomeTest):
             "tilde and a user name with no folder": f"cd {TILDE}other/ now",
             "tilde and a user name before a <...> folder": f"see {TILDE}other/<x>",
             "a binary file": f"a\0b\nsee {TILDE}/dev/priv/x",
+            "an ANSI escape inside a tilde path": f"see {TILDE}/dev\x1b[0m/priv",
+            "an ANSI escape inside a home variable path": f"see {DOLLAR}HOME/dev\x1b[0m/priv",
+            "a character set escape inside a tilde path": f"see {TILDE}/dev\x1b(B/priv",
+            "an ANSI escape after a <...> folder": f"see {TILDE}/<dir>\x1b[0m/priv",
         }
         container_home = f"{SLASH_HOME}/vscode"
         own_home_cases = {
             "the user's home when it is a container user's": (
                 f"see {container_home}/dev/priv",
                 container_home,
+            ),
+            "the user's home when it is a container user's, in another case": (
+                f"see {container_home}/dev/x",
+                f"{SLASH_HOME}/VSCode",
             ),
         }
         for case, (text, user_home) in {
@@ -275,9 +283,6 @@ class PassingTextTest(LeakHomeTest):
             "a version range": "pkg@~1.2/latest",
             "a match operator": "$x !~ /re/ and $y =~/re/",
             "strikethrough": "~~old~~/new",
-            "a placeholder before an ANSI escape": "see {tilde}/<dir>\x1b[0m",
-            "the home alone before an ANSI escape": "{tilde}/\x1b[0m and {dollar}HOME/\x1b[0m",
-            "a placeholder before a bell": "{tilde}/<name>\x07",
         }
         for case, text in cases.items():
             with self.subTest(case):
