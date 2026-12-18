@@ -35,7 +35,7 @@ class ProseMarksTest(unittest.TestCase):
             cwd=self.folder,
         )
 
-    def test_an_em_dash_in_markdown_is_refused_naming_file_line_and_rule(self):
+    def test_an_em_dash_in_markdown_is_refused_naming_file_line_and_mark(self):
         path = self._file("a.md", f"fine\nnot {EM_DASH} fine\n")
 
         result = self._run(path)
@@ -54,13 +54,19 @@ class ProseMarksTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(f"{path}:1: prose mark", result.stderr)
 
-    def test_a_refusal_counts_the_lines_and_ends_with_the_fix(self):
-        path = self._file("a.md", f"{EM_DASH}\n{EM_DASH}\n")
+    def test_a_refusal_counts_each_offending_line_once(self):
+        path = self._file("a.md", f"{EM_DASH} \u201cboth\u201d\n{EM_DASH}\nfine\n")
 
-        lines = self._run(path).stderr.splitlines()
+        first = self._run(path).stderr.splitlines()[0]
 
-        self.assertEqual(lines[0], "prose-marks: 2 line(s) break its rule:")
-        self.assertTrue(lines[-1].startswith("  fix: replace each mark with a plain one"))
+        self.assertEqual(first, "prose-marks: 2 line(s) break its rule:")
+
+    def test_a_refusal_ends_with_the_fix(self):
+        path = self._file("a.md", f"{EM_DASH}\n")
+
+        last = self._run(path).stderr.splitlines()[-1]
+
+        self.assertTrue(last.startswith("  fix: replace each mark with a plain one"))
 
     def test_every_offending_file_is_listed_in_one_refusal(self):
         first = self._file("a.md", f"{EM_DASH}\n")

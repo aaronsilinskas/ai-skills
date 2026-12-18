@@ -33,7 +33,7 @@ def read_text(name: str) -> str | None:
         return None
 
 
-def findings(names: list[str]) -> list[str]:
+def findings(names: list[str]) -> list[tuple[str, int, str]]:
     found = []
     for name in names:
         if Path(name).suffix.lower() not in MARKDOWN or (text := read_text(name)) is None:
@@ -41,7 +41,7 @@ def findings(names: list[str]) -> list[str]:
         for number, line in enumerate(text.splitlines(), start=1):
             for mark, label in MARKS.items():
                 if mark in line:
-                    found.append(f"{name}:{number}: prose mark {label} (U+{ord(mark):04X})")
+                    found.append((name, number, f"{label} (U+{ord(mark):04X})"))
     return found
 
 
@@ -49,9 +49,10 @@ def main(names: list[str]) -> int:
     found = findings(names)
     if not found:
         return 0
-    print(f"prose-marks: {len(found)} line(s) break its rule:", file=sys.stderr)
-    for finding in found:
-        print(f"  {finding}", file=sys.stderr)
+    lines = len({(name, number) for name, number, _ in found})
+    print(f"prose-marks: {lines} line(s) break its rule:", file=sys.stderr)
+    for name, number, mark in found:
+        print(f"  {name}:{number}: prose mark {mark}", file=sys.stderr)
     print(f"  fix: {FIX}", file=sys.stderr)
     return 1
 

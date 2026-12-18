@@ -1,7 +1,7 @@
 # writing-for-agents: sidecar notes
 
 The prose-marks commit hook, beside Matt's `writing-for-agents` skill.
-It enforces the plain-marks convention of the repo these skills come from, which Matt's skill leaves out.
+It enforces plain marks in Markdown, which Matt's skill leaves out.
 A commit fails on each line of a Markdown file (`.md` or `.markdown`) that holds an em dash or a curly quote, and names the file, line and mark.
 En dashes pass, for ranges.
 The hook is [scripts/prose_marks.py](scripts/prose_marks.py), which runs alone with `python3` and the standard library.

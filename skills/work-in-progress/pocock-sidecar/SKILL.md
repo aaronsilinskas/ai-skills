@@ -1,6 +1,6 @@
 ---
 name: pocock-sidecar
-description: "Notes that refine Matt Pocock's ea, research, code-review, implement and implement-spec skills in a home, plus the home's rule for sizing work into a docs change, a lone ticket or a spec. Use before running any of those skills, to-spec or to-tickets; when deciding whether a change needs an issue or a spec; when the user reports PRs merged or drops a ticket; when installing the prose-marks commit hook; or before a read-only audit. Work in progress."
+description: "Notes that refine Matt Pocock's ea, research, code-review, implement and implement-spec skills in a home, plus the home's rule for sizing work into a docs change, a lone ticket or a spec, and a prose-marks commit hook. Use before running any of those skills, to-spec or to-tickets; when deciding whether a change needs an issue or a spec; when the user reports PRs merged or drops a ticket; when installing the prose-marks commit hook; or before a read-only audit. Work in progress."
 ---
 
 # pocock sidecar
