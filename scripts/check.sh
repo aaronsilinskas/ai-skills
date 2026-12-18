@@ -3,7 +3,7 @@
 # check.sh: this repo's one check command, for the skills collection and the
 # kaizen package alike.
 #
-# Runs six checks and exits non-zero if ANY of them fails. All of them run
+# Runs seven checks and exits non-zero if ANY of them fails. All of them run
 # every time (even after an earlier failure) so one run surfaces every problem.
 #
 #   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
@@ -42,6 +42,9 @@
 #      `python3 -B -m unittest discover -s <folder>`, one PASS or FAIL line
 #      per skill. A skill with no tests/ folder passes unchanged; a tests/
 #      folder that runs no test fails (unittest exits 5 on Python 3.12+).
+#   7. Hook copies: each file in scripts/hooks/, which .pre-commit-config.yaml
+#      runs, is byte-identical to the one skills/<bucket>/<skill>/scripts/
+#      file of the same name, and that file exists.
 #
 # Run it before a PR, and after editing skills:
 #
@@ -430,6 +433,28 @@ while IFS= read -r tests_dir; do
 done < <(git ls-files -- 'skills/*/*/tests/*' | sed -E 's#^(skills/[^/]+/[^/]+/tests/).*#\1#' | sort -u)
 if [[ $tested -eq 0 ]]; then
   pass "no skill has a tests/ folder"
+fi
+
+echo
+echo "== Check 7: hook copies (scripts/hooks/) =="
+copies=0
+for copy in scripts/hooks/*; do
+  [[ -f $copy ]] || continue
+  copies=$((copies + 1))
+  sources=()
+  for skill_script in skills/*/*/scripts/"$(basename "$copy")"; do
+    [[ -f $skill_script ]] && sources+=("$skill_script")
+  done
+  if [[ ${#sources[@]} -ne 1 ]]; then
+    fail "$copy: expected one skill script of its name under skills/*/*/scripts/, found ${#sources[@]}; name it after the skill script it copies"
+  elif cmp -s "$copy" "${sources[0]}"; then
+    pass "$copy matches ${sources[0]}"
+  else
+    fail "$copy differs from ${sources[0]}; copy the skill's script over it: cp ${sources[0]} $copy"
+  fi
+done
+if [[ $copies -eq 0 ]]; then
+  pass "no hook copies in scripts/hooks/"
 fi
 
 echo
