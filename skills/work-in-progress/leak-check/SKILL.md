@@ -33,16 +33,16 @@ allow = ["~/<tool-dir>", "<owner>/<archived-repo>"]   # optional: outside paths 
 
 The check lives only in the home: a Claude Code `PreToolUse` hook on `Bash` in the home's `.claude/settings.json` runs `scripts/hook.py` from the home's copy of this skill.
 No project repo holds a copy or a commit hook.
-Before an agent's `git commit`, `git push` or `gh` post of issue, PR, comment or release text, the hook runs the matching script below on the repo the command acts on, the commit message and the post's text included.
+Before an agent's `git commit`, `git push`, git tag or merge message, or `gh` post of issue, PR, comment or release text, the hook runs the matching script below on the repo the command acts on, the message and the post's text included.
 A private project is skipped, as the scripts skip it.
 
 When the hook blocks a command, it says why. Fix that, then rerun:
 
 - **Findings**: fix each line as it says.
-- **It can't tell the target or the text**, such as `cd "$dir"`, `--body "$BODY"`, an alias or a wrapper such as `xargs`: write the command plainly, with literal paths, and the text in a file or a here-document with a quoted delimiter.
+- **It can't tell the target or the text**, such as `cd "$dir"`, `--body "$BODY"`, git or gh inside `$(...)`, an alias, a wrapper such as `xargs`, or a push to a URL: write the command plainly, with literal paths and a named remote, and the text in a file or a here-document with a quoted delimiter, such as `--body "$(cat <<'EOF' ... EOF)"`.
 - **An earlier command in the same call may change what it checks**, such as `git add` or writing the body file: the hook checks before the call runs, so run that command in its own call first. Commands that only read, such as `git status` or these scripts, may come first.
 
-Not checked: a commit, push or post made outside an agent session, such as from the user's terminal; `git push` of commits that are not checked out; and `gh` commands that post no text the hook reads, such as `gh pr create --fill` or `gh gist create`.
+Not checked: a commit, push or post made outside an agent session, such as from the user's terminal; commands inside a script file the agent runs, or behind a shell alias or function; `git push` of commits that are not checked out; and `gh` commands whose text the hook doesn't read, such as `gh pr create --fill`, `gh gist create` or `gh label create`.
 
 ## The scripts
 

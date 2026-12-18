@@ -1,16 +1,20 @@
 """The leak check as a Claude Code ``PreToolUse`` hook on ``Bash``, which a home's settings run.
 
-Reads the hook's JSON on stdin and finds, in the command, each ``git commit``, ``git push`` and
-``gh`` or ``gh api`` post of text. Each runs the matching script on the command's target, the
-repo it acts on, and a refusal blocks the call: exit 2, with the script's findings on stderr for
-the agent. Any other command passes. When the hook can't tell a target or the text sent, or
-fails, it blocks too: a hard stop fails closed.
+Reads the hook's JSON on stdin and finds, in the command, each ``git commit``, ``git push``,
+other git command that writes a message, and ``gh`` or ``gh api`` post of text. Each runs the
+matching script on the command's target, the repo it acts on, and a refusal blocks the call:
+exit 2, with the script's findings on stderr for the agent. Any other command passes.
+
+A hard stop fails closed: when the hook can't tell which command runs, its target or the text it
+sends, and git or gh might run, it blocks. So a form it doesn't follow, such as ``git`` inside
+``$(...)`` or behind ``xargs``, is blocked, not passed.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import secrets
 import shlex
 import subprocess
 import sys
@@ -24,33 +28,28 @@ BLOCK = 2
 
 # A token of only these characters separates commands, such as ``&&``, ``|`` or ``);``.
 SEPARATOR_CHARACTERS = set(";&|()\n")
-REDIRECT = re.compile(r"\d*(?:[<>]+&?|&>>?)")
-HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)([\w.-]+)\2")
-HEREDOC_WORD = "__leak_check_heredoc_"
-# Words before a command that leave it the command to check, shell keywords included.
+REDIRECT = re.compile(r"\d*(?:<<<|[<>]+&?|&>>?)")
+HEREDOC = re.compile(r"<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\?[\w.-])+)")
+# Words before a command that leave it the command to check: precommand modifiers and keywords.
 PREFIXES = {
-    "command", "exec", "time", "nohup", "builtin",
+    "command", "exec", "time", "nohup", "builtin", "noglob", "nocorrect",
     "if", "then", "else", "elif", "while", "until", "do", "{", "!",
 }
-# Commands that run another command the hook can't follow.
-WRAPPERS = {"sudo", "doas", "eval", "xargs", "nice", "timeout", "watch", "parallel", "find", "env"}
+# Commands that may name git or gh as an argument without running it.
+NAMES_ONLY = {"echo", "printf", "which", "type", "man", "whence", "where"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
-# A word the shell would expand, so the folder or file it names is not the word itself.
-EXPANDS = re.compile(r"[$`*?]")
-# Text the shell would expand, so the text sent is not the word itself; and the one such form
-# the hook reads: ``"$(cat <<'EOF' ... EOF)"``, whose quoted delimiter stops any expansion.
-TEXT_EXPANDS = re.compile(r"\$[\w{(@*#?!$-]|`")
-CAT_HEREDOC = re.compile(r"\$\(cat <<-?[ \t]*(['\"])([\w.-]+)\1[ \t]*\n(.*\n)?[ \t]*\2[ \t]*\n?\)", re.S)
+STDIN_FILES = {"-", "/dev/stdin", "/dev/fd/0"}
+# Text the shell would expand, so the text sent is not the word itself.
+TEXT_EXPANDS = re.compile(r"\$\S|`")
+MENTIONS_GIT = re.compile(r"\b(?:git|gh)\b")
 
 # Commands that change no file, index or text to post, so a check may follow them in one call.
-READS = {"cd", "pushd", "true", "test", "[", "ls", "pwd", "}"}
+READS = {"cd", "pushd", "true", "test", "[", "ls", "pwd", "}"} | NAMES_ONLY
 GIT_READS = {"status", "diff", "log", "show", "rev-parse", "fetch"}
 GH_READS = {"view", "list", "status", "checks", "diff"}
 LEAK_CHECK_SCRIPT = re.compile(r"(?:^|/)leak-check/scripts/(?:staged|checkout|text)\.sh$")
 
 GIT_VALUES = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
-# Variables and options that pick the repo git acts on, in place of its folder.
-GIT_TARGETS = ("GIT_DIR", "GIT_WORK_TREE")
 # git's own commands; any other is an alias, which the hook can't follow, or not a command.
 GIT_COMMANDS = {
     "add", "am", "apply", "archive", "bisect", "blame", "branch", "bundle", "cat-file",
@@ -58,29 +57,46 @@ GIT_COMMANDS = {
     "describe", "diff", "difftool", "fetch", "format-patch", "fsck", "gc", "grep", "help", "init",
     "log", "ls-files", "ls-remote", "ls-tree", "merge", "merge-base", "mergetool", "mv", "notes",
     "pull", "push", "range-diff", "rebase", "reflog", "remote", "reset", "restore", "rev-list",
-    "rev-parse", "revert", "rm", "shortlog", "show", "show-ref", "sparse-checkout", "stash",
-    "status", "submodule", "switch", "symbolic-ref", "tag", "update-index", "version",
+    "rev-parse", "revert", "rm", "send-pack", "shortlog", "show", "show-ref", "sparse-checkout",
+    "stash", "status", "submodule", "switch", "symbolic-ref", "tag", "update-index", "version",
     "worktree",
 }
+GIT_PUSHES = {"push", "send-pack", "http-push"}
+# Commands whose ``-m``/``-F`` message ends up in the repo's history.
+GIT_MESSAGES = {"commit", "tag", "merge", "notes"}
 # ``git commit``: options whose value is the next word, options that stage files, and the
-# options that give the message.
+# options whose value is message text or a message file.
 COMMIT_VALUES = {
     "-m", "-F", "-C", "-c", "-t", "--message", "--file", "--reuse-message", "--reedit-message",
     "--template", "--author", "--date", "--fixup", "--squash", "--cleanup", "--trailer",
 }
 COMMIT_SHORT_STAGES = set("aio")
 COMMIT_STAGES = {"--all", "--include", "--only", "--pathspec-from-file"}
-COMMIT_MESSAGES = {"-m", "--message"}
-COMMIT_MESSAGE_FILES = {"-F", "--file"}
+MESSAGE_TEXTS = {"-m", "--message", "--trailer"}
+MESSAGE_FILES = {"-F", "--file"}
+MESSAGE_LONG = ("--message", "--file", "--trailer")
 
-GH_POSTS = {
-    ("issue", "create"), ("issue", "edit"), ("issue", "comment"),
-    ("pr", "create"), ("pr", "edit"), ("pr", "comment"), ("pr", "review"), ("pr", "merge"),
-    ("release", "create"), ("release", "edit"),
+# Each ``gh`` post: its options whose value is text, and those whose value is a file of text.
+_BODY = {"-b", "--body"}
+_BODY_FILE = {"-F", "--body-file"}
+_COMMENT = {"-c", "--comment"}
+GH_POSTS: dict[tuple[str, str], tuple[set[str], set[str]]] = {
+    ("issue", "create"): ({"-t", "--title"} | _BODY, _BODY_FILE),
+    ("issue", "edit"): ({"-t", "--title"} | _BODY, _BODY_FILE),
+    ("issue", "comment"): (_BODY, _BODY_FILE),
+    ("issue", "close"): (_COMMENT, set()),
+    ("issue", "reopen"): (_COMMENT, set()),
+    ("pr", "create"): ({"-t", "--title"} | _BODY, _BODY_FILE),
+    ("pr", "edit"): ({"-t", "--title"} | _BODY, _BODY_FILE),
+    ("pr", "comment"): (_BODY, _BODY_FILE),
+    ("pr", "review"): (_BODY, _BODY_FILE),
+    ("pr", "merge"): ({"-t", "--subject"} | _BODY, _BODY_FILE),
+    ("pr", "close"): (_COMMENT, set()),
+    ("pr", "reopen"): (_COMMENT, set()),
+    ("release", "create"): ({"-t", "--title", "-n", "--notes"}, {"-F", "--notes-file"}),
+    ("release", "edit"): ({"-t", "--title", "-n", "--notes"}, {"-F", "--notes-file"}),
 }
-GH_TEXTS = {"-t", "--title", "-b", "--body", "--subject", "-n", "--notes"}
-GH_FILES = {"-F", "--body-file", "--notes-file"}
-GH_VALUES = GH_TEXTS | GH_FILES | {"-R", "--repo"}
+GH_URL = re.compile(r"(?:https?://)?github\.com/([\w.-]+/[\w.-]+)(?:[/#?]|$)")
 GH_API_VALUES = {
     "-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-H", "--header",
     "-q", "--jq", "-t", "--template", "--hostname", "-p", "--preview", "--cache",
@@ -105,8 +121,8 @@ Folder = Union[Path, Unknown]
 @dataclass
 class Command:
     """A simple command: its *words*, the variables assigned before it, whether it writes a file
-    through a redirection, and its stdin: a here-document's text, a file, or ``"pipe"``. A
-    subshell's ``(`` and ``)`` are commands of one word."""
+    through a redirection or is part of a pipeline, and its stdin, as text or a file, when a
+    redirection gives it. A subshell's ``(`` and ``)`` are commands of one word."""
 
     words: list[str]
     assigned: dict[str, str] = field(default_factory=dict)
@@ -146,15 +162,17 @@ def main() -> int:
 def find_checks(command: str, cwd: Folder) -> list[Check]:
     """The checks *command*, run from *cwd*, needs before it may run."""
     try:
-        commands = _commands(command)
+        script = Script(command)
     except ValueError as exc:
-        if re.search(r"\b(git|gh)\b", command):
+        if MENTIONS_GIT.search(re.sub(r"['\"\\]", "", command)):
             raise Blocked(f"can't parse the command ({exc}); simplify it and rerun") from exc
         return []
+    if script.mentions_git:
+        raise Blocked("the hook can't follow git or gh inside $(...) or backquotes; run it as its own command")
     checks: list[Check] = []
     changed = None
     outer: list[Folder] = []
-    for each in commands:
+    for each in script.commands:
         words = each.words
         found: list[Check] = []
         reads_only = True
@@ -166,7 +184,7 @@ def find_checks(command: str, cwd: Folder) -> list[Check]:
             target = _folder(words[1] if len(words) > 1 else "~", cwd)
             cwd = Unknown(" ".join(words)) if each.piped else target
         else:
-            found, reads_only = _command_checks(each, cwd)
+            found, reads_only = _command_checks(each, cwd, script)
         if found and changed:
             raise Blocked(
                 f"{changed!r} runs first in the same call and may change what the check must"
@@ -179,136 +197,273 @@ def find_checks(command: str, cwd: Folder) -> list[Check]:
     return checks
 
 
-def _command_checks(command: Command, cwd: Folder) -> tuple[list[Check], bool]:
+def _command_checks(command: Command, cwd: Folder, script: Script) -> tuple[list[Check], bool]:
     """The checks *command* needs, and whether it changes no file, index or text to post."""
     words = command.words
-    name = Path(words[0]).name
+    first = re.sub(r"\$(?:\{(HOME|CLAUDE_PROJECT_DIR)\}|(HOME|CLAUDE_PROJECT_DIR)\b)",
+                   lambda m: os.environ.get(m.group(1) or m.group(2), "$"), words[0])
+    if script.unknown(first):
+        raise Blocked(f"can't tell which command {words[0]!r} runs; write its name plainly")
+    name = Path(first.removeprefix("=")).name
     if name in SHELLS:
-        if len(words) > 2 and re.fullmatch(r"-\w*c\w*", words[1]):
-            return find_checks(words[2], cwd), False
-        return [], len(words) > 1 and bool(LEAK_CHECK_SCRIPT.search(words[1]))
-    if name == "git":
-        return _git(words[1:], cwd, command)
+        runs_check = len(words) > 1 and bool(LEAK_CHECK_SCRIPT.search(words[1]))
+        return _shell(words, cwd, command), runs_check
+    if name == "git" or name.startswith("git-"):
+        subcommand = [name.removeprefix("git-")] if name != "git" else []
+        return _git(subcommand + words[1:], cwd, command, script)
     if name == "gh":
-        return _gh(words[1:], cwd, command)
-    if name in WRAPPERS and any(re.search(r"\b(git|gh)\b", word) for word in words[1:]):
+        return _gh(words[1:], cwd, command, script)
+    if name not in NAMES_ONLY and any(MENTIONS_GIT.fullmatch(Path(w).name) for w in words[1:]):
         raise Blocked(f"the hook can't follow git or gh run through {name}; run it directly")
     return [], name in READS
+
+
+def _shell(words: list[str], cwd: Folder, command: Command) -> list[Check]:
+    """The checks for a shell run with ``-c <command>``, or with a here-document as its script.
+    A script file it runs is not followed."""
+    for index, word in enumerate(words[1:], 1):
+        if re.fullmatch(r"-\w*c\w*", word) and index + 1 < len(words):
+            return find_checks(words[index + 1], cwd)
+    if command.stdin_text is not None:
+        return find_checks(command.stdin_text, cwd)
+    if any(MENTIONS_GIT.search(word) for word in words[1:]):
+        raise Blocked(f"the hook can't follow git or gh run through {words[0]}; run it directly")
+    return []
 
 
 # Parsing the command
 
 
-def _commands(command: str) -> list[Command]:
-    """The simple commands in *command*, without comments, redirections, variable assignments
-    or prefixes such as ``command``."""
-    text, bodies = _here_documents(command)
-    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>\n")
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    commands = [Command([])]
-    redirect = None
-    for token in lexer:
-        if redirect is not None:
-            _redirect(commands[-1], redirect, token, bodies)
-            redirect = None
-        elif token and set(token) <= SEPARATOR_CHARACTERS:
-            piped = "|" in token.replace("||", "")
-            commands[-1].piped |= piped
-            commands += [Command([c]) for c in token if c in "()"]
-            commands.append(Command([], piped=piped))
-        elif REDIRECT.fullmatch(token):
-            redirect = token
-        else:
-            commands[-1].words.append(token)
-    simple = []
-    for each in commands:
-        while each.words and (re.fullmatch(r"\w+=.*", each.words[0], re.S) or each.words[0] in PREFIXES):
-            name, equals, value = each.words.pop(0).partition("=")
-            if equals:
-                each.assigned[name] = value
-        if each.words:
-            simple.append(each)
-    return simple
+class Script:
+    """A Bash tool command parsed into simple commands.
 
+    Before splitting into words, each here-document's body is taken out, and each command or
+    process substitution, ``$(...)``, backquotes, ``<(...)`` or ``>(...)``, is replaced by a
+    placeholder word, so the shell's words are what is left. One form is read: a substitution
+    ``$(cat <<'EOF' ... EOF)``, whose quoted delimiter stops any expansion, stands for its body.
+    """
 
-def _redirect(command: Command, operator: str, target: str, bodies: list[str]) -> None:
-    if ">" in operator:
-        command.writes = True
-    elif target.startswith(HEREDOC_WORD):
-        command.stdin_text = bodies[int(target.removeprefix(HEREDOC_WORD))]
-    elif operator.endswith("<"):
-        command.stdin_file = target
+    def __init__(self, command: str) -> None:
+        self._mark = f"@@{secrets.token_hex(4)}"
+        self.bodies: list[str] = []
+        self.expanding: set[int] = set()
+        self.substitutions: list[str] = []
+        text = self._scan(command)
+        self.mentions_git = any(
+            MENTIONS_GIT.search(re.sub(r"['\"\\]", "", s)) for s in self.substitutions
+        )
+        self.commands = self._split(text)
 
+    def unknown(self, word: str) -> bool:
+        """Whether *word* holds something the shell would expand, so the hook can't read it."""
+        return bool(TEXT_EXPANDS.search(word)) or f"{self._mark}s" in word
 
-def _here_documents(command: str) -> tuple[str, list[str]]:
-    """*command* with each here-document's body taken out and its delimiter replaced by a
-    numbered word, and the bodies, in order. Quotes and comments are followed, so ``<<`` in
-    them starts nothing, and a line continuation joins its lines."""
-    out: list[str] = []
-    bodies: list[str] = []
-    pending: list[tuple[str, bool]] = []
-    quote = None
-    index = 0
-    while index < len(command):
-        char = command[index]
-        pair = command[index : index + 2]
-        if quote:
-            if pair == "\\\n" and quote == '"':
+    def text(self, value: str) -> str:
+        """The text the shell sends for the word *value*; blocks when the hook can't read it."""
+        value = re.sub(
+            rf"{self._mark}b(\d+)@@", lambda m: self.bodies[int(m.group(1))], value
+        )
+        if self.unknown(value):
+            raise Blocked(
+                "the text holds a $variable, $(command) or backquote the shell would expand,"
+                " which the hook can't read; write it to a file and pass the file, or use a"
+                " here-document with a quoted delimiter"
+            )
+        return value
+
+    def body(self, word: str) -> str | None:
+        """The here-document body a placeholder *word* stands for, or ``None``."""
+        match = re.fullmatch(rf"{self._mark}h(\d+)@@", word)
+        if match is None:
+            return None
+        number = int(match.group(1))
+        if number in self.expanding and TEXT_EXPANDS.search(self.bodies[number]):
+            raise Blocked(
+                "the here-document's delimiter is not quoted, so the shell expands its text;"
+                " quote the delimiter, as in <<'EOF'"
+            )
+        return self.bodies[number]
+
+    def _scan(self, command: str) -> str:
+        out: list[str] = []
+        pending: list[tuple[int, str, bool]] = []
+        quote = None
+        index = 0
+        while index < len(command):
+            char, pair = command[index], command[index : index + 2]
+            if quote == "'":
+                quote = None if char == "'" else quote
+                out.append(char)
+                index += 1
+            elif pair == "\\\n":
                 index += 2
-                continue
-            if char == "\\" and quote == '"':
+            elif char == "\\":
                 out.append(pair)
                 index += 2
-                continue
-            quote = None if char == quote else quote
-            out.append(char)
-            index += 1
-        elif pair == "\\\n":
-            index += 2
-        elif char == "\\":
-            out.append(pair)
-            index += 2
+            elif pair in ("$(", "<(", ">(") or char == "`":
+                if pair[0] in "<>" and quote:
+                    out.append(char)
+                    index += 1
+                    continue
+                end, word = self._substitution(command, index)
+                out.append(word)
+                index = end
+            elif char == '"':
+                quote = None if quote else '"'
+                out.append(char)
+                index += 1
+            elif quote:
+                out.append(char)
+                index += 1
+            elif char == "'":
+                quote = "'"
+                out.append(char)
+                index += 1
+            elif char == "#" and (index == 0 or command[index - 1] in " \t\n;&|()"):
+                end = command.find("\n", index)
+                index = len(command) if end < 0 else end
+            elif command.startswith("<<<", index):
+                out.append("<<<")
+                index += 3
+            elif match := HEREDOC.match(command, index):
+                delimiter = match.group(2)
+                plain = re.sub(r"['\"\\]", "", delimiter)
+                number = len(self.bodies) + len(pending)
+                pending.append((number, plain, match.group(1) == "-"))
+                if plain == delimiter:
+                    self.expanding.add(number)
+                out.append(f"<< {self._mark}h{number}@@ ")
+                index = match.end()
+            elif char == "\n" and pending:
+                out.append(char)
+                index += 1
+                for _, delimiter, strip_tabs in pending:
+                    body, index = _read_body(command, index, delimiter, strip_tabs)
+                    self.bodies.append(body)
+                pending = []
+            else:
+                out.append(char)
+                index += 1
+        if quote:
+            raise ValueError("no closing quotation")
+        self.bodies += ["" for _ in pending]
+        return "".join(out)
+
+    def _substitution(self, command: str, start: int) -> tuple[int, str]:
+        """The end of the substitution at *start*, and the placeholder word for it."""
+        cat = re.compile(r"\$\(cat <<-?[ \t]*(['\"])([\w.-]+)\1[ \t]*\n")
+        if match := cat.match(command, start):
+            body, index = _read_body(command, match.end(), match.group(2), False)
+            closing = re.compile(r"[ \t\n]*\)").match(command, index)
+            if closing:
+                self.bodies.append(body)
+                return closing.end(), f"{self._mark}b{len(self.bodies) - 1}@@"
+        if command[start] == "`":
+            end = command.find("`", start + 1)
+            if end < 0:
+                raise ValueError("no closing backquote")
+            end += 1
+        else:
+            end = _closing_paren(command, start + 2)
+        self.substitutions.append(command[start:end])
+        return end, f"{self._mark}s{len(self.substitutions) - 1}@@"
+
+    def _split(self, text: str) -> list[Command]:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>\n")
+        lexer.whitespace = " \t\r"
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        commands = [Command([])]
+        redirect = None
+        for token in lexer:
+            if redirect is not None:
+                self._redirect(commands[-1], redirect, token)
+                redirect = None
+            elif token and set(token) <= SEPARATOR_CHARACTERS:
+                piped = "|" in token.replace("||", "")
+                commands[-1].piped |= piped
+                commands += [Command([c]) for c in token if c in "()"]
+                commands.append(Command([], piped=piped))
+            elif REDIRECT.fullmatch(token):
+                redirect = token
+            else:
+                commands[-1].words.append(token)
+        return [c for c in map(_without_prefixes, commands) if c.words]
+
+    def _redirect(self, command: Command, operator: str, target: str) -> None:
+        if ">" in operator:
+            command.writes = True
+        elif operator.endswith("<<<"):
+            command.stdin_text, command.stdin_file = self.text(target) + "\n", None
+        elif (body := self.body(target)) is not None:
+            command.stdin_text, command.stdin_file = body, None
+        elif operator.endswith("<"):
+            command.stdin_text, command.stdin_file = None, target
+
+
+def _read_body(command: str, index: int, delimiter: str, strip_tabs: bool) -> tuple[str, int]:
+    """The here-document body from *index* to the line holding only *delimiter*, and the index
+    after that line."""
+    lines = []
+    while index < len(command):
+        end = command.find("\n", index)
+        end = len(command) if end < 0 else end
+        line, index = command[index:end], end + 1
+        if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+            break
+        lines.append(line + "\n")
+    return "".join(lines), min(index, len(command))
+
+
+def _closing_paren(command: str, index: int) -> int:
+    """The index after the ``)`` that closes a ``(`` just before *index*, quotes followed."""
+    depth = 1
+    quote = None
+    while index < len(command):
+        char = command[index]
+        if quote:
+            if char == "\\" and quote == '"':
+                index += 1
+            elif char == quote:
+                quote = None
         elif char in "'\"":
             quote = char
-            out.append(char)
+        elif char == "\\":
             index += 1
-        elif char == "#" and (index == 0 or command[index - 1] in " \t\n;&|()"):
-            end = command.find("\n", index)
-            index = len(command) if end < 0 else end
-        elif (match := HEREDOC.match(command, index)) and command[index : index + 3] != "<<<":
-            out.append(f"<< {HEREDOC_WORD}{len(bodies) + len(pending)} ")
-            pending.append((match.group(3), match.group(1) == "-"))
-            index = match.end()
-        elif char == "\n" and pending:
-            out.append(char)
-            index += 1
-            for delimiter, strip_tabs in pending:
-                lines = []
-                while index < len(command):
-                    end = command.find("\n", index)
-                    end = len(command) if end < 0 else end
-                    line, index = command[index:end], end + 1
-                    if (line.lstrip("\t") if strip_tabs else line) == delimiter:
-                        break
-                    lines.append(line + "\n")
-                bodies.append("".join(lines))
-            pending = []
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        index += 1
+    raise ValueError("no closing parenthesis")
+
+
+def _without_prefixes(command: Command) -> Command:
+    """*command* without leading variable assignments and prefixes such as ``command -p``."""
+    words = command.words
+    while words:
+        if re.fullmatch(r"\w+=.*", words[0], re.S):
+            name, _, value = words.pop(0).partition("=")
+            command.assigned[name] = value
+        elif words[0] in PREFIXES:
+            words.pop(0)
+            while words and re.fullmatch(r"-[a-z]", words[0]):
+                words.pop(0)
         else:
-            out.append(char)
-            index += 1
-    if quote:
-        raise ValueError("no closing quotation")
-    bodies += ["" for _ in pending]
-    return "".join(out), bodies
+            break
+    return command
 
 
 def _folder(word: str, cwd: Folder) -> Folder:
     """The folder *word* names, from *cwd*."""
-    if EXPANDS.search(word.removeprefix("~")) or word == "-":
+    if re.search(r"[$`*?]|@@", word.removeprefix("~")) or word == "-":
         return Unknown(word)
-    path = Path(word).expanduser()
+    try:
+        path = Path(word).expanduser()
+    except RuntimeError:
+        return Unknown(word)
     if path.is_absolute():
         return path
     return cwd if isinstance(cwd, Unknown) else cwd / path
@@ -325,7 +480,8 @@ def _known(folder: Folder) -> Path:
 
 def _options(words: list[str], valued: set[str]) -> list[tuple[str, str | None]]:
     """*words* as ``(option, value)`` pairs, for options in *valued* written as ``-x v``,
-    ``-xv`` or ``--long=v``; any other word has the value ``None``."""
+    ``-xv``, inside a cluster such as ``-am v``, or as ``--long=v``; any other word, and each
+    flag of a cluster, has the value ``None``."""
     pairs: list[tuple[str, str | None]] = []
     rest = iter(words)
     for word in rest:
@@ -334,29 +490,20 @@ def _options(words: list[str], valued: set[str]) -> list[tuple[str, str | None]]
             pairs.append((option, value))
         elif word in valued:
             pairs.append((word, next(rest, "")))
-        elif not word.startswith("--") and word[:2] in valued and len(word) > 2:
-            pairs.append((word[:2], word[2:]))
+        elif re.fullmatch(r"-[^-].+", word):
+            for position, letter in enumerate(word[1:], 2):
+                if f"-{letter}" in valued:
+                    pairs.append((f"-{letter}", word[position:] or next(rest, "")))
+                    break
+                pairs.append((f"-{letter}", None))
         else:
             pairs.append((word, None))
     return pairs
 
 
-def _text(value: str) -> str:
-    """The text the shell sends for the word *value*; blocks when it would expand."""
-    if match := CAT_HEREDOC.fullmatch(value):
-        return match.group(3) or ""
-    if TEXT_EXPANDS.search(value):
-        raise Blocked(
-            "the text holds a $variable, $(command) or backquote the shell would expand, which"
-            " the hook can't read; write it to a file and pass the file, or use a here-document"
-            " with a quoted delimiter"
-        )
-    return value
-
-
 def _read_from(name: str, command: Command, cwd: Folder) -> tuple[list[str], list[str]]:
-    """The texts and files to check for the file *name*, ``-`` for *command*'s stdin."""
-    if name != "-":
+    """The texts and files to check for the file *name*; ``-`` or ``/dev/stdin`` is stdin."""
+    if name not in STDIN_FILES:
         return [], [str(_known(_folder(name, cwd)))]
     if command.stdin_text is not None:
         return [command.stdin_text], []
@@ -368,92 +515,119 @@ def _read_from(name: str, command: Command, cwd: Folder) -> tuple[list[str], lis
     )
 
 
+def _checkout_check(cwd: Folder) -> Check:
+    return Check("checkout", _known(cwd), [str(_known(cwd))])
+
+
 # git
 
 
-def _git(words: list[str], cwd: Folder, command: Command) -> tuple[list[Check], bool]:
+def _git(
+    words: list[str], cwd: Folder, command: Command, script: Script
+) -> tuple[list[Check], bool]:
     index = 0
     while index < len(words) and words[index].startswith("-"):
-        option, equals, value = words[index].partition("=") if words[index].startswith("--") else (words[index], "", "")
+        word = words[index]
+        option, equals, value = word.partition("=") if word.startswith("--") else (word, "", "")
         if option in GIT_VALUES and not equals:
             value = words[index + 1] if index + 1 < len(words) else ""
             index += 1
         index += 1
         if option == "-C":
             cwd = _folder(value, cwd)
-        elif option in ("--git-dir", "--work-tree"):
+        elif option in ("--git-dir", "--work-tree", "--exec-path"):
             cwd = Unknown(f"{option}={value}")
-        elif option == "-c" and value.lower().startswith("alias."):
-            raise Blocked("the hook can't follow a git alias; run the git command it stands for")
-    if target := next((v for v in GIT_TARGETS if v in command.assigned or v in os.environ), None):
-        cwd = Unknown(f"${target}")
+        elif option == "--config-env" or (option == "-c" and re.match(r"(alias|include)", value, re.I)):
+            raise Blocked("the hook can't follow git config set on the command line; drop it")
+    if any(name.startswith("GIT_") for name in command.assigned) or any(
+        name in os.environ for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
+    ):
+        cwd = Unknown("GIT_* variables")
     subcommand, rest = (words[index], words[index + 1 :]) if index < len(words) else ("", [])
-    if subcommand and subcommand not in GIT_COMMANDS and _git_alias(subcommand, cwd):
-        raise Blocked(
-            f"git {subcommand} is an alias, which the hook can't follow; run the git command it"
-            " stands for"
-        )
-    if subcommand == "push":
+    if subcommand and subcommand not in GIT_COMMANDS:
+        if isinstance(cwd, Unknown) or _git_alias(subcommand, cwd):
+            raise Blocked(
+                f"git {subcommand} may be an alias, which the hook can't follow; run the git"
+                " command it stands for"
+            )
+    if subcommand in GIT_PUSHES:
+        if any(word.startswith(("--repo", "--receive-pack", "--exec")) for word in rest):
+            raise Blocked("the hook checks a push to a named remote only; add the remote, then push to it")
+        positional = [word for word, value in _options(rest, {"-o", "--push-option"}) if value is None and not word.startswith("-")]
+        if positional and re.search(r"://|^[\w.-]+@|^[/.~]", positional[0]):
+            raise Blocked("the hook checks a push to a named remote only; add the remote, then push to it")
         return [_checkout_check(cwd)], True
-    if subcommand == "commit":
-        return _commit(rest, cwd, command), True
+    if subcommand in GIT_MESSAGES:
+        return _message_checks(subcommand, rest, cwd, command, script), True
     return [], subcommand in GIT_READS
 
 
-def _git_alias(subcommand: str, cwd: Folder) -> bool:
-    folder = None if isinstance(cwd, Unknown) or not cwd.is_dir() else cwd
+def _git_alias(subcommand: str, cwd: Path) -> bool:
+    folder = cwd if cwd.is_dir() else None
     cmd = ["git", "config", "--get", f"alias.{subcommand}"]
     return subprocess.run(cmd, cwd=folder, capture_output=True).returncode == 0
 
 
-def _checkout_check(cwd: Folder) -> Check:
-    return Check("checkout", _known(cwd), [str(_known(cwd))])
-
-
-def _commit(words: list[str], cwd: Folder, command: Command) -> list[Check]:
-    """The checks for ``git commit`` with *words*: the index; with ``-a``, ``-i``, ``-o`` or
-    paths, the working tree it also takes files from; and the message."""
-    checks = [Check("staged", _known(cwd))]
+def _message_checks(
+    subcommand: str, words: list[str], cwd: Folder, command: Command, script: Script
+) -> list[Check]:
+    """The checks for a git command that writes a message: its ``-m``, ``-F`` and ``--trailer``
+    text; and for ``commit``, the index and, with ``-a``, ``-i``, ``-o`` or paths, the working
+    tree it also takes files from."""
+    checks = [Check("staged", _known(cwd))] if subcommand == "commit" else []
     stages = False
     texts: list[str] = []
     files: list[str] = []
-    pairs = _options(words, COMMIT_VALUES)
-    for index, (option, value) in enumerate(pairs):
+    words = [_long_option(word) for word in words]
+    for index, (option, value) in enumerate(_options(words, COMMIT_VALUES)):
         if option == "--":
-            stages |= index + 1 < len(pairs)
+            stages |= index + 1 < len(words)
             break
         if value is None:
-            short = option.startswith("-") and not option.startswith("--")
-            stages |= option in COMMIT_STAGES or (short and bool(set(option) & COMMIT_SHORT_STAGES))
-            stages |= not option.startswith("-")
-            stages |= option.startswith("--pathspec-from-file")
-        elif option in COMMIT_MESSAGES:
-            texts.append(_text(value))
-        elif option in COMMIT_MESSAGE_FILES:
+            stages |= option in COMMIT_STAGES or option.startswith("--pathspec-from-file")
+            stages |= option[1:] in COMMIT_SHORT_STAGES or not option.startswith("-")
+        elif option in MESSAGE_TEXTS:
+            texts.append(script.text(value))
+        elif option in MESSAGE_FILES:
             read_texts, read_files = _read_from(value, command, cwd)
             texts += read_texts
             files += read_files
-    if stages:
+    if stages and subcommand == "commit":
         checks.append(_checkout_check(cwd))
     if texts or files:
         checks.append(Check("text", _known(cwd), [], files, texts))
     return checks
 
 
+def _long_option(word: str) -> str:
+    """*word* with an abbreviated message option, such as ``--mess``, spelled out, as git
+    accepts it."""
+    option, equals, value = word.partition("=")
+    if len(option) > 3 and option.startswith("--"):
+        option = next((o for o in MESSAGE_LONG if o.startswith(option)), option)
+    return option + equals + value
+
+
 # gh
 
 
-def _gh(words: list[str], cwd: Folder, command: Command) -> tuple[list[Check], bool]:
+def _gh(
+    words: list[str], cwd: Folder, command: Command, script: Script
+) -> tuple[list[Check], bool]:
     if words[:1] == ["api"]:
-        return _gh_api(words[1:], cwd, command), False
-    pairs = _options(words, GH_VALUES)
-    positional = tuple(option for option, value in pairs if value is None)
-    if positional[:2] not in GH_POSTS:
+        return _gh_api(words[1:], cwd, command, script), False
+    positional = [w for w, v in _options(words, {"-R", "--repo"}) if v is None and not w.startswith("-")]
+    post = tuple(positional[:2])
+    if post == ("repo", "create"):
+        return _gh_repo_create(words, cwd), False
+    if post not in GH_POSTS:
         return [], len(positional) > 1 and positional[1] in GH_READS
-    texts = [_text(value) for option, value in pairs if option in GH_TEXTS and value is not None]
+    text_options, file_options = GH_POSTS[post]  # type: ignore[index]
+    pairs = _options(words, text_options | file_options | {"-R", "--repo"})
+    texts = [script.text(v) for o, v in pairs if o in text_options and v is not None]
     files: list[str] = []
     for option, value in pairs:
-        if option in GH_FILES and value is not None:
+        if option in file_options and value is not None:
             read_texts, read_files = _read_from(value, command, cwd)
             texts += read_texts
             files += read_files
@@ -461,16 +635,27 @@ def _gh(words: list[str], cwd: Folder, command: Command) -> tuple[list[Check], b
 
 
 def _gh_repo(pairs: list[tuple[str, str | None]], command: Command) -> str | None:
-    """The repo ``gh`` posts to as ``owner/repo``: its ``-R`` option, or ``GH_REPO``, or else
-    ``None`` for the repo of its folder."""
+    """The repo ``gh`` posts to as ``owner/repo``: its ``-R`` option, a GitHub URL argument,
+    or ``GH_REPO``; or else ``None`` for the repo of its folder."""
     repo = next((value for option, value in pairs if option in ("-R", "--repo")), None)
+    urls = (GH_URL.match(option) for option, value in pairs if value is None)
+    repo = repo or next((url.group(1) for url in urls if url), None)
     repo = repo or command.assigned.get("GH_REPO") or os.environ.get("GH_REPO")
     if repo is None:
         return None
     return re.sub(r"^(?:https?://)?github\.com/", "", repo).removesuffix(".git")
 
 
-def _gh_api(words: list[str], cwd: Folder, command: Command) -> list[Check]:
+def _gh_repo_create(words: list[str], cwd: Folder) -> list[Check]:
+    """``gh repo create --push`` pushes the ``--source`` checkout, so it gets the push check."""
+    pairs = _options(words, {"-s", "--source"})
+    if not any(option == "--push" for option, value in pairs):
+        return []
+    source = next((value for option, value in pairs if option in ("-s", "--source")), ".")
+    return [_checkout_check(_folder(source or ".", cwd))]
+
+
+def _gh_api(words: list[str], cwd: Folder, command: Command, script: Script) -> list[Check]:
     """The text check for a ``gh api`` write."""
     pairs = _options(words, GH_API_VALUES)
     endpoint = next((option for option, value in pairs if value is None), "")
@@ -485,14 +670,14 @@ def _gh_api(words: list[str], cwd: Folder, command: Command) -> list[Check]:
         if option in ("-F", "--field") and typed.startswith("@"):
             source = typed[1:]
         elif option in ("-f", "--raw-field", "-F", "--field"):
-            texts.append(_text(value))
+            texts.append(script.text(value))
         elif option == "--input":
             source = value
         if source is not None:
             read_texts, read_files = _read_from(source, command, cwd)
             texts += read_texts
             files += read_files
-    if method in (None, "GET") and not texts and not files:
+    if method == "GET" or (method is None and not texts and not files):
         return []
     if endpoint == "graphql":
         if not any("mutation" in text for text in texts) and not files:

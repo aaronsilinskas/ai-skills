@@ -174,6 +174,87 @@ class ShellFormTest(HookTest):
                 self.assert_blocked(self.hook(command, cwd=self.proto))
 
 
+class BypassTest(HookTest):
+    """Forms a bypass hunt found, each of which must be checked or blocked."""
+
+    def test_a_message_given_in_a_flag_cluster_or_abbreviated_is_checked(self):
+        self.stage(self.proto, "more\n")
+        for command in (f"git commit -qm '{LEAK}'", f"git commit -am '{LEAK}'",
+                        f"git commit --mess '{LEAK}'", f"git commit -m x --trailer 'Ref: {LEAK}'"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_tag_and_merge_messages_are_checked(self):
+        for command in (f"git tag -a v1 -m '{LEAK}'", f"git merge --no-ff -m '{LEAK}' main"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_git_or_gh_inside_a_substitution_is_blocked(self):
+        for command in ('url="$(gh pr create -t T -b x)"', 'echo "pushed: $(git push 2>&1)"',
+                        "echo `git push`", "cat <(git push)"):
+            with self.subTest(command=command):
+                self.assertIn("inside $(...)", self.assert_blocked(self.hook(command, cwd=self.proto)))
+
+    def test_a_post_naming_a_pull_request_url_targets_its_repo(self):
+        url = "https://github.com/owner/proto/pull/3"
+        self.assert_blocked(self.hook(f"gh pr comment {url} --body '{LEAK}'"))
+
+    def test_close_and_reopen_comments_are_checked(self):
+        for command in (f"gh issue close 4 --comment '{LEAK}'", f"gh pr close 3 -c '{LEAK}'"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_an_unquoted_here_document_the_shell_expands_is_blocked(self):
+        command = "gh pr comment 3 --body-file - <<EOF\nsee $HOME/x\nEOF"
+
+        self.assertIn("quote the delimiter", self.assert_blocked(self.hook(command, cwd=self.proto)))
+
+    def test_dev_stdin_is_read_as_stdin(self):
+        command = f"git commit -F /dev/stdin <<'EOF'\n{LEAK}EOF"
+        self.stage(self.proto, "more\n")
+
+        self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_push_to_a_url_and_gh_repo_create_push_are_checked_or_blocked(self):
+        self.stage(self.proto, LEAK)
+        self.git(self.proto, "commit", "-q", "-m", "leak")
+        for command in ("git push git@github.com:owner/proto.git HEAD:main",
+                        "gh repo create owner/x --public --source=. --push"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_shells_and_wrappers_that_hide_git_are_followed_or_blocked(self):
+        self.stage(self.proto, LEAK)
+        self.git(self.proto, "commit", "-q", "-m", "leak")
+        for command in ("bash -e -c 'git push'", "bash -o pipefail -c 'git push'",
+                        "bash <<'EOF'\ngit push\nEOF", "uv run git push", "=git push",
+                        "function p { git push }", "echo $((1<<2))\ngit push",
+                        "$'\\x67it' push", "git send-pack origin", "git-push"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_here_document_cut_at_its_first_delimiter_is_read_so(self):
+        command = f"git commit -m \"$(cat <<'EOF'\nfix\nEOF\ncat notes.md\nEOF\n)\""
+
+        self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_the_last_stdin_redirection_wins(self):
+        leak = self.body(LEAK)
+        command = f"gh pr comment 3 -F - <<'X' < {leak}\nclean\nX"
+
+        self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_get_with_fields_is_a_read(self):
+        result = self.hook("gh api -X GET search/issues -f q=repo:owner/proto", cwd=self.proto)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_folder_of_an_unknown_user_is_not_a_crash(self):
+        result = self.hook("cd ~nosuchuser-leak-check && ls", cwd=self.proto)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class PushTest(HookTest):
     def test_a_push_from_a_public_checkout_whose_tracked_files_leak_is_blocked(self):
         self.stage(self.proto, LEAK)
