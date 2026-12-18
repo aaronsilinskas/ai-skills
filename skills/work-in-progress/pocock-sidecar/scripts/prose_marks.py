@@ -32,10 +32,10 @@ FIX = (
 class Finding:
     path: str
     line: int
-    mark: str
+    description: str
 
     def __str__(self) -> str:
-        return f"{self.path}:{self.line}: prose mark {self.mark}"
+        return f"{self.path}:{self.line}: prose mark {self.description}"
 
 
 def read_text(name: str) -> Optional[str]:
