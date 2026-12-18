@@ -1,6 +1,6 @@
 ---
 name: comments-backpressure
-description: "Push back on code comments: sort each into remove, design change, test, ADR or keep, and try those four before writing one. Use when about to write a comment or docstring, when reviewing or auditing them, or when asked to add docs or document code."
+description: "Push back on code comments: sort each into remove, design change, test, ADR or keep, and try those four before writing one. Use when about to write a comment or docstring, when reviewing or auditing them, when asked to add docs or document code, or when installing its section-banners or work-tracking commit hook."
 argument-hint: "file or symbol to write or review"
 ---
 
@@ -59,6 +59,10 @@ The hooks are in `.pre-commit-config.yaml`.
 - **Work tracking.** Follow-up work goes in the issue tracker. File it there and delete the TODO, ticket number, "later ticket" or "slice N", which go stale once the work lands.
 - **Tests.** The test name states the guarantee and the assertion message explains a failure. Phase labels and Arrange / Act / Assert comments go; the `test-quality` skill owns the layout.
 - **Tool directives and headers.** License headers, shebangs, encoding lines and tool directives (`# noqa`, `# type: ignore`, `// eslint-disable-next-line`) stay as they are: tools read them. When a suppression's reason is non-obvious, state it on the same line.
+
+## Commit Hooks
+
+To install the `section-banners` and `work-tracking` commit hooks, which refuse those two kinds of comment mechanically, follow [hooks.md](hooks.md).
 
 ## Language-Specific Formatting
 

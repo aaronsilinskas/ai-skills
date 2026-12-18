@@ -1,0 +1,209 @@
+"""Tests for scripts/comment_hooks.py, run as pre-commit runs it: a subprocess given a rule and
+the files to check."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "comment_hooks.py"
+
+COMMENTED = {
+    "a.py": "# {}\n",
+    "a.sh": "# {}\n",
+    "a.yaml": "# {}\n",
+    "a.toml": "# {}\n",
+    "a.c": "// {}\n",
+    "a.ts": "// {}\n",
+    "a.kt": "// {}\n",
+    "a.rs": "// {}\n",
+    "a.sql": "-- {}\n",
+    "a.lua": "-- {}\n",
+}
+"""A one-line file per supported language, a comment holding the ``{}`` text."""
+
+
+class HookTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+
+    def file(self, name: str, text: str) -> str:
+        path = self.tmp / name
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    def commented(self, name: str, comment: str) -> str:
+        return self.file(name, "x = 1\n" + COMMENTED[name].format(comment))
+
+    def run_hook(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-B", str(SCRIPT), *args], capture_output=True, text=True
+        )
+
+
+class SectionBannersTest(HookTestCase):
+    def test_a_banner_comment_is_refused_in_each_language(self) -> None:
+        for name in COMMENTED:
+            for banner in ["-" * 10, "=" * 24, "--- name ---", "=== Setup ==="]:
+                with self.subTest(name=name, banner=banner):
+                    path = self.commented(name, banner)
+
+                    result = self.run_hook("section-banners", path)
+
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(f"{path}:2: section banner", result.stderr)
+
+    def test_a_comment_that_is_no_banner_passes(self) -> None:
+        for name in COMMENTED:
+            for comment in ["-" * 9, "a plain comment", "x --- y", "see --help"]:
+                with self.subTest(name=name, comment=comment):
+                    path = self.commented(name, comment)
+
+                    result = self.run_hook("section-banners", path)
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_sql_banner_written_with_the_prefix_as_its_rule_is_refused(self) -> None:
+        for line in ["-" * 12, "--- name ---"]:
+            with self.subTest(line=line):
+                path = self.file("a.sql", f"select 1;\n{line}\n")
+
+                self.assertEqual(self.run_hook("section-banners", path).returncode, 1)
+
+    def test_banner_text_in_strings_and_code_passes(self) -> None:
+        for name, text in [
+            ("a.py", 'RULE = "# ' + "-" * 20 + '"\nTITLE = """\n# --- name ---\n"""\n'),
+            ("a.py", "x = 1  - 2\n"),
+            ("a.ts", 'const rule = "' + "=" * 20 + '";\n'),
+        ]:
+            with self.subTest(name=name, text=text):
+                path = self.file(name, text)
+
+                self.assertEqual(self.run_hook("section-banners", path).returncode, 0)
+
+    def test_python_the_tokenizer_cant_read_is_skipped(self) -> None:
+        path = self.file("a.py", 'x = """never closed\n# ' + "-" * 20 + "\n")
+
+        self.assertEqual(self.run_hook("section-banners", path).returncode, 0)
+
+
+class WorkTrackingTest(HookTestCase):
+    def test_a_work_tracking_reference_in_a_comment_is_refused_in_each_language(self) -> None:
+        for name in COMMENTED:
+            for comment, match in [
+                ("done in a later ticket", "later ticket"),
+                ("see Slice 3 for the rest", "Slice 3"),
+                ("tracked as issue 42", "issue 42"),
+                ("tracked as issue #42", "issue #42"),
+                ("works around #42", "#42"),
+            ]:
+                with self.subTest(name=name, comment=comment):
+                    path = self.commented(name, comment)
+
+                    result = self.run_hook("work-tracking", path)
+
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(f"{path}:2: work-tracking reference {match}", result.stderr)
+
+    def test_full_references_urls_and_other_text_pass(self) -> None:
+        for name in COMMENTED:
+            for comment in [
+                "works around owner/repo#42",
+                "see https://github.com/owner/repo/issues/42",
+                "a ticket worktree, sliced 3 ways",
+                "colour #ff0000",
+            ]:
+                with self.subTest(name=name, comment=comment):
+                    path = self.commented(name, comment)
+
+                    result = self.run_hook("work-tracking", path)
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_python_comment_that_starts_with_an_issue_number_is_refused(self) -> None:
+        path = self.file("a.py", "x = 1  #42\n")
+
+        self.assertEqual(self.run_hook("work-tracking", path).returncode, 1)
+
+    def test_issue_text_in_strings_and_code_passes(self) -> None:
+        for name, text in [
+            ("a.py", 'assert out == "closed #42 in a later ticket"\n'),
+            ("a.py", 'URL = "issue 42"  # the issue URL\n'),
+            ("a.sh", 'echo "see issue 42"\n'),
+            ("a.ts", 'const ref = "#42";\n'),
+        ]:
+            with self.subTest(name=name, text=text):
+                path = self.file(name, text)
+
+                self.assertEqual(self.run_hook("work-tracking", path).returncode, 0)
+
+
+class BothRulesTest(HookTestCase):
+    RULES = ["section-banners", "work-tracking"]
+
+    def test_a_refusal_lists_every_finding_then_the_fix(self) -> None:
+        first = self.file("a.py", "# " + "-" * 20 + "\n")
+        second = self.file("b.sh", "echo ok\n# === Setup ===\n")
+
+        result = self.run_hook("section-banners", first, second)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(
+            result.stderr.splitlines(),
+            [
+                "section-banners: 2 line(s) break its rule:",
+                f"  {first}:1: section banner # {'-' * 20}",
+                f"  {second}:2: section banner # === Setup ===",
+                "  fix: delete the banner; if the file needs sections, split it into modules or "
+                "functions",
+            ],
+        )
+        self.assertEqual(result.stdout, "")
+
+    def test_clean_files_pass_silently(self) -> None:
+        path = self.file("a.py", "x = 1  # a plain comment\n")
+        for rule in self.RULES:
+            with self.subTest(rule=rule):
+                result = self.run_hook(rule, path)
+
+                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_a_file_of_an_unknown_language_is_skipped(self) -> None:
+        path = self.file("notes.txt", "# " + "-" * 20 + "\n# fixed in a later ticket\n")
+        for rule in self.RULES:
+            with self.subTest(rule=rule):
+                self.assertEqual(self.run_hook(rule, path).returncode, 0)
+
+    def test_a_path_that_cant_be_read_is_skipped(self) -> None:
+        dangling = self.tmp / "dangling.py"
+        dangling.symlink_to(self.tmp / "missing")
+        folder = self.tmp / "folder.py"
+        folder.mkdir()
+        for rule in self.RULES:
+            for path in [dangling, folder]:
+                with self.subTest(rule=rule, path=path.name):
+                    result = self.run_hook(rule, str(path))
+
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+
+    def test_the_script_s_own_source_passes_both_rules(self) -> None:
+        for rule in self.RULES:
+            with self.subTest(rule=rule):
+                result = self.run_hook(rule, str(SCRIPT))
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_an_unknown_rule_is_a_usage_error(self) -> None:
+        result = self.run_hook("prose-marks", self.file("a.py", "x = 1\n"))
+
+        self.assertEqual(result.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
