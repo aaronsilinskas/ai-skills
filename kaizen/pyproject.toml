@@ -1,7 +1,7 @@
 [project]
 name = "kaizen-kit"
 dynamic = ["version"]
-description = "The deterministic parts of agent workflows: tickets, specs and the leak check for every project a home registers"
+description = "Retired: its leak check, hooks and workflow now live in the aaronsilinskas/ai-skills skills"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
