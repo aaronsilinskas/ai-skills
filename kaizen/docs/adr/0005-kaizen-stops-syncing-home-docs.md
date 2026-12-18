@@ -4,6 +4,8 @@ _Done on 2026-12-17 (#357): `kaizen home init`, `kaizen home sync` and its PyPI 
 
 _#378 deleted `setup-kaizen`, so no skill owns the items below that it owned. The leak-check skill's install step sets up the leak check's own home file and variable._
 
+_Since 2026-12-18 (#406), the leak-check skill has no install step, home file or variable._
+
 The release that adds this ADR is the final sync.
 It edits kaizen's templates one last time, to remove every reference to the commands and options it drops and every instruction to sync, and each home runs `kaizen home sync` once on it.
 After that, kaizen's templates are frozen: no fix or change goes into them, and `kaizen home sync` is phased out, along with the prompts to run it.

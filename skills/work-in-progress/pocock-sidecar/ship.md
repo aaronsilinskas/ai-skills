@@ -6,8 +6,7 @@ A spec's ticket never ships: its implementer commits and reports done, and the o
 Once the work is committed, the PR opens only when:
 
 - the project's check command passed from the worktree's root, as **Commit** in [implement.md](implement.md) says;
-- the leak check passed on the worktree: call the Skill tool with "leak-check" and run its `checkout` script there. It passes a private project with a message; in a public one, fix every finding and commit;
-- in a public project, the leak check's `text` script passed on the PR body file, and on the title through stdin.
+- in a public project, the leak check passed on the commits to push, the PR title and the body file: call the Skill tool with "leak-check" and fix every leak as it says.
 
 Write the body with the Skill tool's "pr", to a file outside the worktree.
 Add `Closes #<N>` to it for a ticket, and nothing for a docs change.
@@ -20,6 +19,6 @@ Leave the PR's checks to the user unless they ask you to wait for them.
 
 ## After review fixes
 
-Commit, pass the check and the `checkout` leak check again, and push without force.
-When the change grew, update the body file, pass the `text` script on it, and send it with `gh pr edit -R <owner>/<repo> <PR> --body-file <file>`.
+Commit, pass the check and, in a public project, pass the leak check on the commits to push again, and push without force.
+When the change grew, update the body file, in a public project pass the leak check on it, and send it with `gh pr edit -R <owner>/<repo> <PR> --body-file <file>`.
 When the auto-merge skill is on, call it again after each push: a push can move the PR to a level that may not auto-merge.
