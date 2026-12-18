@@ -36,7 +36,6 @@ Put reminders in the issue tracker (an issue or a comment) or on a wiki page, fo
 
 ## Several homes on one machine
 
-A home is the repo that sessions start in, with the projects it works on.
 When one machine holds several homes, keep each session to its own. [research.md](research.md) says which transcripts a research or audit agent reads.
 
 - **Cloud routines.** Reach a routine by the trigger ID this home records for it, in its wiki, with `RemoteTrigger` `get` or `list_runs`. Never call `RemoteTrigger` `list`: it returns every routine on the account, other homes' prompts included.

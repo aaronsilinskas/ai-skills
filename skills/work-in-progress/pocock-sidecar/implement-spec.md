@@ -1,7 +1,7 @@
 # implement-spec: sidecar notes
 
 Refinements to the `implement-spec` skill, for its orchestrator.
-Read [implement.md](implement.md) too: its notes on running checks, the review base and review findings hold here, and the implementer briefs point into it.
+Read [implement.md](implement.md) too: its notes on running checks, the review base and review findings hold here.
 
 The integration branch is `spec-<S>` on `origin`, for spec `<S>`, and it moves only through the steps below.
 Implementers build, test and commit inside their ticket worktree, and nothing more: they never push, open a PR or merge.
@@ -16,10 +16,6 @@ The main checkout may hold unrelated uncommitted work, and its default branch ma
 Implementers work from the integration branch on `origin`, so read repo files in the ticket's own worktree, not from the main checkout:
 an uncommitted draft in the checkout looks committed when read from disk.
 Ticket worktrees share refs, and each integration fetches, so `origin/spec-<S>` moves under every running ticket as others integrate, while the worktree's own commits stay put.
-
-The same holds for reads outside a ticket.
-A read-only audit, and any repo evidence cited in an issue, reads the default branch on `origin`, never the main checkout's working tree, or it may cite stale code or plan work that has already merged.
-Fetch first, then read with `git -C <repo> show origin/<default>:<path>` and `git -C <repo> grep <pattern> origin/<default>`, or read in a fresh worktree from `origin/<default>`, as the **Start** note in [implement.md](implement.md) makes.
 
 ## Start the integration branch (skill step 3)
 
@@ -46,16 +42,8 @@ git worktree add -b spec-<S>-fix-<N>-<slug> .claude/worktrees/spec-<S>-fix-<N>-<
 
 It goes where the **Start** note in [implement.md](implement.md) says, and starts from the integration branch, so the implementer has nothing to reset.
 Start a ticket only once each of its blockers is integrated, as **Work the frontier** below says, unless starting early is intended.
-Tell the implementer to work only inside that path and to report done in its handback once its work is committed there.
+Brief each implementer: follow [implement.md](implement.md) in the worktree you made for it, read repo files and work only in `<path>`, and report done in the handback once the work is committed there.
 The skill's "merges the integration branch tip into its own branch before reporting done" is dropped: a refused integration is the only thing that starts a conflict fix.
-
-Each implementer brief also:
-
-- points to the **Seams** note in [implement.md](implement.md), which settles the seams `tdd` asks the user to confirm, since an implementer cannot reach the user;
-- points to the **Comparing against the base** and **A failing test outside the change** notes there, which settle a failing test on the ticket and its base, and to **The review base** and **Review findings**;
-- points to **A no-op run is not evidence** there, so the write path runs on a scratch copy of the real data and the report names that run;
-- says to read repo files in its ticket worktree, as **The main checkout is not the integration base** above explains;
-- says never to run `pre-commit install` in the worktree, as the **Start** note there explains.
 
 A ticket that adds a rule to the check command or a hook must pass it across the whole integration branch (`origin/<default>...spec-<S>`), not just on the ticket's diff.
 The integration runs the check command across that whole branch.
@@ -79,17 +67,20 @@ Then integrate inline, not through a merger sub-agent.
 The check command is the `check` key of the project's page in the home's `projects/`.
 When the page has no `check` key, ask the user for the command before the first integration: the merge needs one, and `none` must be a choice.
 
-1. Run `git fetch origin`, then stop before any change when `git -C <worktree> status --porcelain` prints anything, or the ticket branch has no commits ahead of `origin/spec-<S>`.
-2. Add a scratch worktree with `git worktree add --detach <scratch> origin/spec-<S>`, and in it run `git merge --no-ff <ticket branch>`.
-   On a conflict, run `git merge --abort` and note the conflicting files.
-3. Run the check command from the scratch worktree's root, unless it is `none`.
-4. Push only when the merge and the check passed: `git -C <scratch> push origin HEAD:spec-<S>`, without force.
-   When origin's `spec-<S>` moved since the fetch, the push is refused: that is a push race.
-5. Remove the scratch worktree whatever happened.
-   After a push, also remove the ticket worktree (after checking the shared hook, as the **Start** note in [implement.md](implement.md) says) and delete its local branch with `git branch -D`.
+The integration holds these guarantees:
 
-Hard rules: push to `spec-<S>` only a merge that passed the check, and never push the ticket branch.
-The integration does not run the leak check: in a repo with the leak-check hook installed, each ticket commit already passed it, and a merge commit adds no text.
+- After a fetch, it stops before any change when the ticket worktree has uncommitted work, or the ticket branch has no commits ahead of `origin/spec-<S>` (`git rev-list --count origin/spec-<S>..<ticket branch>` is 0).
+- It merges with `--no-ff` in a scratch worktree, detached at `origin/spec-<S>` under `.claude/worktrees/`, so neither the main checkout nor the ticket worktree changes.
+- It pushes to `spec-<S>` only a merge that passed the check command, run from the scratch worktree's root unless it is `none`.
+- In a public project, it also passes the leak-check skill's `checkout` script in the scratch worktree before the push. A ticket commit may have skipped the commit hook, such as in a clone where it is not installed.
+- It pushes `HEAD:spec-<S>` without force, and never pushes the ticket branch.
+
+Gotchas:
+
+- On a conflict, record the conflicting files with `git diff --name-only --diff-filter=U` before `git merge --abort`, which clears them.
+- A refused push means `origin`'s `spec-<S>` moved since the fetch: a push race, not a failure of the ticket.
+- Remove the scratch worktree whatever happened. After a failed merge or check it holds a half-done merge, so remove it with `--force`.
+- After a push, remove the ticket worktree and delete its local branch with `git branch -D`, after the hook check in [finish.md](finish.md).
 
 When the integration stops, nothing is pushed.
 Route the work by who can do it, then integrate again:
@@ -118,10 +109,10 @@ Hand the PR URL to the user.
 Each time a ticket is integrated, add its `Closes` line to the body file and update the PR with `gh pr edit spec-<S> --body-file <file>`.
 At step 8, rewrite the body the same way, keeping every `Closes` line, and check it with the `text` script before `gh pr edit` sends it.
 Check each review report with the `text` script too before `gh pr comment` posts it, then mark the PR ready with `gh pr ready spec-<S>`.
-Don't wait on the PR's checks unless the user asks, as [implement.md](implement.md) says.
+Leave the PR's checks to the user unless they ask you to wait for them.
 Before the PR merges, verify that the spec's acceptance criteria are met, and report any that are not.
 
 ## Finish (skill step 9)
 
 Integration already removed every ticket worktree, so the skill's cleanup waits for the merge.
-After the user says the PR merged, finish `spec-<S>` from the project's main checkout as the **Finish** note in [implement.md](implement.md) finishes a ticket, with no worktree to remove: confirm the PR from `spec-<S>` merged, delete a local `spec-<S>` only when the PR holds its commits and no worktree has it checked out, prune, and fast-forward the main checkout.
+After the user says the PR merged, finish the spec as **Finish a spec** in [finish.md](finish.md) says.
