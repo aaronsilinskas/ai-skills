@@ -1,11 +1,9 @@
 # Homes never reference each other
 
-_Carried by `setup-home` since 2026-12-17 (#376): the home-rules seed, which every home's `## Home` section equals, holds the rule that no home names or describes another._
-
 A user may keep separate homes for unrelated areas of work, and the main risk is information crossing between them.
-So no home names or describes another, not even in a git-ignored file, and every isolation check kaizen runs is an allowlist built from the current home's own facts: its root, its registered project paths and repos, and the owners those repos imply.
-Anything outside that is refused, whichever home it belongs to.
-kaizen itself follows the same rule: nothing it prints, writes or checks names another home, and its templates and tests name no real home, owner or project.
+So no home names or describes another, not even in a git-ignored file, and every isolation rule is built from the current home's own facts: its name, repo and path, its registered projects, and the owners those repos imply.
+`setup-home` carries the rule in its home-rules seed, which every home's `## Home` section equals, and the `leak-check` skill applies it to public text.
+The skills follow the same rule: their text, seeds and tests name no real home, owner or project.
 
 ## Considered Options
 
@@ -16,10 +14,7 @@ kaizen itself follows the same rule: nothing it prints, writes or checks names a
 
 ## Consequences
 
-An unregistered repo under one of the home's own owners, or a local path outside the home, fails the leak check even when it is legitimate.
-Some legitimate text names a path or repo that can't be registered, such as a tool's settings folder or an archived repo, so the home marker may list such paths and repos as allowed, naming only this home's facts.
-The fix for a finding is therefore to register it, allow it in the home marker, or remove it.
+Built from the home's own facts alone, the rules flag some legitimate text, such as a tool's settings folder or an archived repo.
+So the home may hold, in a section of its own in `AGENTS.md` outside the seeded `## Home` section, an allow list of outside paths and repos that public text may name, naming only this home's facts.
 Third-party owners are never flagged.
-
-_Narrowed on 2026-12-03 by [ADR 0006](0006-leak-check-guards-public-text-only.md): the leak check now runs only for public projects, and refuses a registered private repo and a registered project's path in public text too._
-_Registering no longer fixes a finding, so its fix is to remove it, write a path as a placeholder, or allow it in the home marker._
+Since 2026-12-03, [ADR 0006](0006-leak-check-guards-public-text-only.md) narrows enforcement to public projects, and sets what the leak check treats as private.
