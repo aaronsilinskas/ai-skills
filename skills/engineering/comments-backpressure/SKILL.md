@@ -1,6 +1,6 @@
 ---
 name: comments-backpressure
-description: "Push back on code comments: sort each into remove, design change, test, ADR or keep, and try those four before writing one. Use when about to write a comment or docstring, when reviewing or auditing them, when asked to add docs or document code, or when installing its section-banners or work-tracking commit hook."
+description: "Push back on code comments: sort each into remove, design change, test, ADR or keep, and try those four before writing one. Use when about to write a comment or docstring, when reviewing or auditing them, when asked to add docs or document code, or when installing its section-banners or work-tracking commit hooks."
 argument-hint: "file or symbol to write or review"
 ---
 
@@ -62,7 +62,7 @@ The hooks are in `.pre-commit-config.yaml`.
 
 ## Commit Hooks
 
-To install the `section-banners` and `work-tracking` commit hooks, which refuse those two kinds of comment mechanically, follow [hooks.md](hooks.md).
+To install the `section-banners` and `work-tracking` commit hooks, which refuse banner and work-tracking comments at commit time, follow [hooks.md](hooks.md).
 
 ## Language-Specific Formatting
 

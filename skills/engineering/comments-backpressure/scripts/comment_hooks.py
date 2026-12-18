@@ -9,8 +9,6 @@ comments by their prefix in shell, YAML and TOML (#), C-family languages, JavaSc
 Kotlin and Rust (//), and SQL and Lua (--). A comment after code on the same line is read only in
 Python, since telling it from a string needs the language's own tokenizer. Files of other
 languages, files that are not UTF-8 text and Python the tokenizer can't read are skipped.
-
-Standard library only, so a repo can copy this one file and run it with python3.
 """
 
 from __future__ import annotations
@@ -64,8 +62,7 @@ class Finding:
 
 
 def read_text(name: str) -> Optional[str]:
-    """The file's text, or None when it is not UTF-8 text or can't be read, such as a dangling
-    symlink or a folder."""
+    """The file's text, or None when it is not UTF-8 text or can't be read."""
     try:
         return Path(name).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -115,7 +112,6 @@ def banners(comment: Comment) -> Iterator[str]:
 WORK_REFERENCE = re.compile(
     r"\blater tickets?\b|\bslice\s+\d+\b|\bissue\s+#?\d+\b|(?<![\w/.-])#\d+\b", re.IGNORECASE
 )
-"""owner/repo#N and an issue URL's /issues/N don't match."""
 
 
 def work_references(comment: Comment) -> Iterator[str]:
@@ -126,7 +122,7 @@ def work_references(comment: Comment) -> Iterator[str]:
 
 @dataclass(frozen=True)
 class Rule:
-    words: str
+    label: str
     matches: Callable[[Comment], Iterator[str]]
     fix: str
 
@@ -150,11 +146,13 @@ def findings(rule: Rule, names: list[str]) -> Iterator[Finding]:
     for name in names:
         for comment in comments(name):
             for match in rule.matches(comment):
-                yield Finding(name, comment.line, rule.words, match)
+                yield Finding(name, comment.line, rule.label, match)
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(
+        description="Refuse comments that break a comments-backpressure rule."
+    )
     parser.add_argument("rule", choices=sorted(RULES))
     parser.add_argument("files", nargs="*", help="the files to check, as pre-commit passes them")
     args = parser.parse_args(argv)
@@ -162,7 +160,8 @@ def main(argv: list[str]) -> int:
     found = list(findings(rule, args.files))
     if not found:
         return 0
-    lines = [f"{args.rule}: {len(found)} line(s) break its rule:"]
+    offending_lines = {(finding.path, finding.line) for finding in found}
+    lines = [f"{args.rule}: {len(offending_lines)} line(s) break its rule:"]
     lines += [f"  {finding}" for finding in found]
     lines.append(f"  fix: {rule.fix}")
     print("\n".join(lines), file=sys.stderr)
