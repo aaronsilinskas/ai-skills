@@ -105,12 +105,15 @@ class AllowedFormTest(HookTest):
     def test_each_text_option_and_a_body_file_is_checked(self):
         body = self.file(LEAK)
         for command in (f"gh pr create -R owner/proto -t '{LEAK}'",
-                        f"gh pr comment 3 -R owner/proto --body-file {body}",
-                        f"gh pr merge 3 -R owner/proto --subject '{LEAK}'",
-                        f"gh issue close 4 -R owner/proto --comment '{LEAK}'",
-                        f"gh release create v1 -R owner/proto --notes '{LEAK}'"):
+                        f"gh pr comment -R owner/proto 3 --body-file {body}",
+                        f"gh pr merge -R owner/proto 3 --subject '{LEAK}'",
+                        f"gh issue close -R owner/proto 4 --comment '{LEAK}'",
+                        f"gh release create -R owner/proto v1 --notes '{LEAK}'"):
             with self.subTest(command=command):
                 self.assert_blocked(command, "text script refused")
+
+    def test_a_pr_revert_is_checked_like_a_pr_create(self):
+        self.assert_blocked(f"gh pr revert -R owner/proto 3 --title T --body '{LEAK}'", "text script refused")
 
     def test_clean_text_to_a_public_repo_passes(self):
         self.assert_passes(f"gh pr create -R owner/proto --title 'Fix it' --body-file {self.file('Why.')}")
@@ -120,8 +123,8 @@ class AllowedFormTest(HookTest):
         self.assert_blocked(f"gh issue create -R other/tool -t T -b '{LEAK}'", "text script refused")
 
     def test_literal_dollars_backquotes_and_list_items_in_single_quotes_pass(self):
-        self.assert_passes("gh pr comment 3 -R owner/proto --body 'uses `x` and $HOME literally'")
-        self.assert_passes("gh pr comment 3 -R owner/proto --body '- a list item'")
+        self.assert_passes("gh pr comment -R owner/proto 3 --body 'uses `x` and $HOME literally'")
+        self.assert_passes("gh pr comment -R owner/proto 3 --body '- a list item'")
 
     def test_a_push_is_checked_for_the_repo_its_remote_names(self):
         self.stage(self.site, LEAK)
@@ -130,6 +133,86 @@ class AllowedFormTest(HookTest):
 
         self.assert_passes(f"git -C {self.site} commit -m clean --allow-empty")
         self.assert_blocked(f"git -C {self.site} push pub main", "checkout script refused")
+
+
+class BypassTest(HookTest):
+    """Forms that once let text or a target past the hook, each now blocked or checked."""
+
+    def test_a_push_to_a_remote_whose_push_urls_name_two_targets_is_blocked(self):
+        self.stage(self.site, LEAK)
+        self.git(self.site, "commit", "-q", "-m", "leak")
+        self.git(self.site, "config", "--add", "remote.origin.url", "git@github.com:owner/proto.git")
+
+        self.assert_blocked(f"git -C {self.site} push origin main", "more than one")
+
+    def test_a_push_to_a_remote_with_two_urls_off_github_is_blocked(self):
+        self.git(self.proto, "config", "--add", "remote.origin.url", str(self.tmp / "other.git"))
+
+        self.assert_blocked(f"git -C {self.proto} push origin main", "more than one")
+
+    def test_a_remote_with_two_urls_for_one_repo_is_checked_for_that_repo(self):
+        self.git(self.proto, "remote", "set-url", "origin", "git@github.com:owner/proto.git")
+        self.git(self.proto, "config", "--add", "remote.origin.url", "https://github.com/owner/proto.git")
+
+        self.assert_passes(f"git -C {self.proto} push origin main")
+        self.stage(self.proto, LEAK)
+        self.git(self.proto, "commit", "-q", "-m", "leak")
+        self.assert_blocked(f"git -C {self.proto} push origin main", "checkout script refused")
+
+    def test_a_push_url_that_is_neither_a_local_path_nor_a_github_repo_is_blocked(self):
+        for n, url in enumerate(("ssh://git@github.com:22/owner/proto.git", "https://GitHub.com/owner/proto",
+                                 "ssh://git@ssh.github.com:443/owner/proto.git")):
+            with self.subTest(url=url):
+                self.git(self.site, "remote", "set-url", "origin", url)
+                self.stage(self.site, LEAK, f"notes{n}.md")
+                self.git(self.site, "commit", "-q", "-m", "leak")
+
+                self.assert_blocked(f"git -C {self.site} push origin main", "checkout script refused")
+        self.git(self.site, "remote", "set-url", "origin", "git@gh-alias:owner/proto.git")
+        self.assert_blocked(f"git -C {self.site} push origin main", "not a GitHub repo or a local path")
+
+    def test_an_unknown_gh_option_and_any_word_after_a_double_dash_is_checked(self):
+        for command in (f"gh pr create -R owner/proto -t T -b ok --head '--{LEAK}'",
+                        f"gh release create -R owner/proto --notes ok -- '--{LEAK}'"):
+            with self.subTest(command=command):
+                self.assert_blocked(command, "text script refused")
+
+    def test_a_gh_post_must_name_its_repo_right_after_the_verb(self):
+        for command in (f"gh release create --notes-start-tag -R owner/site --notes '{LEAK}'",
+                        f"gh pr edit --remove-label -R owner/site 3 --body '{LEAK}'",
+                        f"gh pr comment 3 -R owner/site --body '{LEAK}'",
+                        f"gh pr comment --repo=owner/site 3 --body '{LEAK}'"):
+            with self.subTest(command=command):
+                self.assert_blocked(command, "right after")
+
+    def test_a_commit_tag_or_merge_whose_message_the_hook_cannot_read_is_blocked(self):
+        self.stage(self.proto, "more")
+        for verb in ("commit", "commit --no-edit", "commit --amend --no-edit", "commit --amend",
+                     "merge --squash main", "merge main", "merge --no-edit -m x main", "commit --no-edit -m x",
+                     "tag -a v1", "tag --annotate v1", "tag -s v1"):
+            with self.subTest(verb=verb):
+                self.assert_blocked(f"git -C {self.proto} {verb}", "-m")
+
+    def test_a_lightweight_tag_needs_no_message(self):
+        self.assert_passes(f"git -C {self.proto} tag v1")
+
+    def test_an_unknown_gh_option_value_after_an_equals_sign_is_checked(self):
+        self.assert_blocked(f"gh release create -R owner/proto v1 --notes ok --target='{LEAK}'",
+                            "text script refused")
+
+    def test_ref_names_on_the_command_line_are_checked_as_text(self):
+        for verb in ("tag owner/home", "push origin HEAD:owner/home", "merge -m x owner/home"):
+            with self.subTest(verb=verb):
+                self.assert_blocked(f"git -C {self.proto} {verb}", "text script refused")
+
+    def test_other_gh_verbs_that_send_text_are_blocked(self):
+        for command in ("gh issue develop -R owner/proto 3 --name x", "gh workflow run -R owner/proto ci.yml -f a=x",
+                        "gh repo rename -R owner/proto other", "gh repo fork owner/proto --fork-name x",
+                        "gh issue transfer -R owner/site 3 owner/proto", "gh project copy 1 --title x",
+                        "gh variable set -R owner/proto X --body x",
+                        "gh repo sync owner/proto --source owner/site --force"):
+            with self.subTest(command=command):
+                self.assert_blocked(command)
 
 
 class BlockedShapeTest(HookTest):
@@ -147,7 +230,7 @@ class BlockedShapeTest(HookTest):
             "GIT_DIR=x git -C /tmp commit -m x", "sudo git push", "xargs git push",
             "uv run bash -c 'git push'", "echo \"pushed: $(git push)\"", "cat <(git push)",
             "/usr/bin/gi? push", "/usr/bin/gi[t] push", "{gi,}t push",
-            f"gh issue comment 5 -R owner/proto --body =kaizen",
+            f"gh issue comment -R owner/proto 5 --body =kaizen",
         ):
             with self.subTest(command=command):
                 self.assert_blocked(command, "run it alone, as one plain command")
@@ -172,17 +255,17 @@ class BlockedShapeTest(HookTest):
 
     def test_gh_posts_outside_the_allowed_form_are_blocked(self):
         for command in (
-            f"gh pr create -t T -b '{LEAK}'", "gh issue comment 3 -R '$REPO' -b x",
-            "gh pr comment https://github.com/owner/proto/pull/3 -R owner/site -b x",
-            "gh pr create -R owner/proto --fill", "gh pr comment 3 -R owner/proto -F -",
-            "gh pr comment 3 -R owner/proto -bhidden", "gh gist create x.md",
+            f"gh pr create -t T -b '{LEAK}'", "gh issue comment -R '$REPO' 3 -b x",
+            "gh pr comment -R owner/site https://github.com/owner/proto/pull/3 -b x",
+            "gh pr create -R owner/proto --fill", "gh pr comment -R owner/proto 3 -F -",
+            "gh pr comment -R owner/proto 3 -bhidden", "gh gist create x.md",
             "gh label create x -R owner/proto --description y", "gh repo create owner/x --push",
             "gh api -X POST repos/owner/proto/issues -f body=x", "gh api graphql -f query='mutation {}'",
             "gh api repos/owner/proto/contents/x -X PUT -f content=eA==",
             "gh api repos/owner/proto/issues/1/comments -fbody=x",
             "gh api -X GET -X POST repos/owner/proto/issues/1/comments -f body=x",
             "gh api -X POST repos/owner/proto/issues/1/comments -f body=x -H 'X-A: -X GET'",
-            "gh release create v1 -R owner/proto --notes ok ./private.tar",
+            "gh release create -R owner/proto v1 --notes ok ./private.tar",
             "gh pr comment --body -R owner/site 12", "gh alias set p 'pr create'",
         ):
             with self.subTest(command=command):
