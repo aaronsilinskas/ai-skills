@@ -1,88 +1,61 @@
 # Add-project mode
 
-`/setup-home add <path>` registers one more project: its **Page**, its **README link** in `projects/README.md`, its page's **Check** key, its **Folder access** entry, and its workflow **Labels** in its GitHub repo.
-Follow this file in place of steps 2 to 6 of `SKILL.md`.
-The summary still goes out in a turn of its own, the questions are still batched with their drafts, and nothing is written until every question is answered, as steps 3 to 5 say; this file names only what differs for one project.
+`/setup-home add <path>` registers one more project: its **Page**, its **README link**, its page's **Check** key, its **Folder access** entry, and its **Labels** in its GitHub repo.
+Follow this file in place of steps 2 to 6 of `SKILL.md`; the summary, the batched questions with full drafts, and confirming everything before any write work as those steps say.
 Close with step 7.
 
 ## Before exploring
 
-1. Run all of `SKILL.md`'s **Prerequisites**, as in a full run: `nested.sh`, `new-home.sh`, then both `prereqs.sh` calls of **Checks**.
+1. Run all of `SKILL.md`'s **Prerequisites**.
 2. With no path after `add`, ask the user for the project's folder.
-3. A home with no registry yet can't take a project: when `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --check` prints `absent`, or the **New home** check prints `new home`, tell the user to run `/setup-home` first, and stop.
+3. When the home is new or has no `projects/README.md`, tell the user to run `/setup-home` first, and stop.
 
 ## Refusals
 
-This prints the first refusal that applies, as `refused:` and the reason, or `ok`; pass the path as given, quoted so the shell keeps a leading `~`:
+Refuse, with the reason and no write, the first of these that applies to the folder, a leading `~` expanded:
 
-```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/add-check.sh" "<the path>"
-```
+- it is not a git checkout's root (`git -C <folder> rev-parse --show-toplevel` is not the **Same folder**);
+- it is a checkout of the home's own repo (its `git rev-parse --git-common-dir`, resolved with `pwd -P`, is the home's);
+- it is inside the root or the home's main checkout;
+- the **Origin URL** pipeline prints no `owner/repo`, or `gh repo view <owner/repo>` can't reach it, with gh's first line.
 
-It refuses a path that isn't a git checkout's root, any checkout of the home's own repo, a path inside the home, and a checkout whose `origin` is not a GitHub repo `gh` reaches.
-A refusal ends the run with its reason, and writes nothing.
-
-On `ok`, read the project's **facts**, passing the path the same way:
-
-```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" facts "<the path>"
-```
-
-It prints the values its page would hold, `path`, `github` and `public`, and `name`, the page name.
-An exit 1 there, such as `gh` failing since the check, is a refusal too, with the reason it printed.
+Otherwise read the project's **facts**, as [project-registry.md](project-registry.md) defines them, and its page name.
 
 ## Explore
 
-Read only the parts below, not the other sections, and skip the home's issue tracker: only **Labels** depends on a tracker, the project's own.
+Read only these parts, not the other sections or the home's tracker:
 
-- **Page**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --check "<the path>"` prints `in step: <name>` for the readable page whose `path` names the project's folder, `missing:` when there is none, or `taken:` for a taken page name.
-- **README link**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --check <name>` prints `linked` (in step) or `missing`; `<name>` is the one `page --check` printed when in step, and the facts' `name` otherwise.
-- **Check**: as **Check** in [project-registry.md](project-registry.md), for this project's page.
-- **Folder access**: first run `sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" shape`; a `finding:` makes the part a finding with no edit, as in **Settings** ([settings.md](settings.md)).
-  Otherwise pass `settings.sh dirs` the facts' `path` alone; it names the same folder as an existing page's `path`, since folders compare in any form.
-  The folder is held when the read prints no `missing:` line.
-  Ignore every `extra:` line: it names another project's entry, which the full run audits.
-- **Labels**: **Project labels** in [workflow-labels.md](workflow-labels.md), for this one project, with the facts' `github`.
-  Its gate is `sh "${CLAUDE_SKILL_DIR}/scripts/tracker.sh" "<the path>"`: on `other` the part is **skipped**, because the project's tracker is not GitHub Issues.
-  Otherwise read it with `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --check --project "<the path>" -R <github>`, which prints as the home's labels read does, the triage names taken from the project's own `docs/agents/triage-labels.md`; a `labels.sh:` failure is a finding of the part.
+- **Page**: in step when a readable page's `path` is the **Same folder**; a **taken page name** when `projects/<page name>.md` exists but names another folder; missing otherwise.
+- **README link**: in step when `projects/README.md`'s `## Pages` list links the page: the in-step page's name, or the page name.
+- **Check**: as **Check** in [project-registry.md](project-registry.md), for this page.
+- **Folder access**: as in [settings.md](settings.md), for this folder only; an entry for another project is the full run's to audit.
+- **Labels**: as **Project labels** in [workflow-labels.md](workflow-labels.md), for this project.
 
-A project whose every part is in step, or **Labels** skipped, is **registered**: say so and write nothing.
-A taken page name is a finding with no write, as **Project registry** ([project-registry.md](project-registry.md)) lists it, and the run writes nothing for this project.
-Otherwise each part that is missing, or for **Labels** differs, is proposed in its own question with its draft:
+A project whose every part is in step, or **Labels** skipped, is already **registered**: say so and write nothing.
+A taken page name is a finding, and the run writes nothing for this project.
+Otherwise propose each missing part, and **Labels** when it differs, in its own question:
 
-- the **Page**, from [seeds/project-page.md](seeds/project-page.md), which `registry.sh page --print "<the path>"` prints in full;
-- its **README link**, shown as `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --print <name> | diff -u projects/README.md -`; the link is written only when the page exists or its part was confirmed;
-- its page's **Check** key, shown as the page's diff, or in the proposed page when **Page** is missing; the key is written only when the page exists or its part was confirmed;
-- its folder's entry appended to `permissions.additionalDirectories`, shown as the `settings.sh --print add-dir` diff, or the settings file's shape as a finding;
-- its **Labels**, in one question whose preview is `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --print --project "<the path>" -R <github>`.
+- "Create `projects/<name>.md` for `<github>`?", the filled [seeds/project-page.md](seeds/project-page.md);
+- "Link `<name>` in `projects/README.md`?", the README's diff;
+- "Set `check: <command>` on `projects/<name>.md`?", naming where the command was found, or the several-candidate question of **Check**;
+- "Open `<path>` to sessions started in the home?", the settings file's diff;
+- the **Labels** question worded as [workflow-labels.md](workflow-labels.md) words it, naming `<github>`.
 
-Word the **Page**, **README link**, **Check** and **Folder access** questions as "Create `projects/<name>.md` for `<github>`?", "Link `<name>` in `projects/README.md`?", "Set `check: <command>` on `projects/<name>.md`?", naming where the command was found (with several candidates, the question **Check** in [project-registry.md](project-registry.md) asks), and "Open `<path>` to sessions started in the home?", each with **Yes** (recommended) and **No**.
-Word the **Labels** question as [workflow-labels.md](workflow-labels.md) words the home's, naming `<github>`, such as "Create these N labels in `<github>`?", with the same options.
+Each takes **Yes** (recommended) and **No**, but **Labels**, which takes its own options.
+The link and the `check` line are written only when the page exists or its part was confirmed.
 
 ## Summary
 
-The summary's first line, in place of the tracker line, is `Project: <github> at <path>`, with the facts' `github` and `path`, such as `Project: acme/widgets at ~/<folder>`.
-Its table has one row per part: Project registry's **Page**, **README link** and **Check**, Settings' **Folder access**, and Workflow labels' **Labels**, its Notes counting the missing and differing labels as the home's row does.
-The **Page** row's Notes name the page file, `projects/<name>.md`, and, when `<name>` differs from the folder's name, say the page is named after the GitHub repo, not the folder.
-Whether the project's page agrees with GitHub, and every other page, settings entry and project's labels, are the full run's to audit: the summary leaves them out, and this mode proposes no change to them.
+The summary's first line, in place of the tracker line, is `Project: <github> at <path>`.
+Its table has one row per part above, **Labels**' Notes counting missing and differing labels.
+The **Page** row names `projects/<name>.md`, and, when `<name>` differs from the folder's name, says the page is named after the GitHub repo.
+Every other page, settings entry and project's labels are the full run's to audit; this mode leaves them out and changes none of them.
 
 ## Write
 
-Write each confirmed part in this order; `<path>` is the facts' `path`:
+Write the page, then the link, the `check` line, the settings entry and the labels.
 
-```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page "<the path>"
-sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" <name>
-sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" add-dir "<path>"
-sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --project "<the path>" -R <github>
-sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --create-only --project "<the path>" -R <github>
-```
-
-Run the labels write with no flag for **Yes** or **Create and update**, or with `--create-only` for **Create only**; it creates without `--force` and ends on `verified: <n> of <m> labels`, as the home's labels write does.
-Add the confirmed `check` line by hand after the page is written, as **Check** in [project-registry.md](project-registry.md) says.
-Record each output as step 6 says.
-
-**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `docs/agents/` files and of the files that hold its check candidates: every file it writes is in the home.
-Against its GitHub repo it runs `gh repo view` and, for **Labels**, `gh label` reads and the confirmed creates and edits; labels are the repo's GitHub state, not its files.
+**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `docs/agents/` files and its check candidates' files: every file it writes is in the home.
+Against its GitHub repo it runs `gh repo view`, `gh label list`, and the confirmed label creates and edits.
 
 Done when the run is refused or stopped with its reason, or every part is in step, skipped, written, declined, or a finding recorded for the end report.

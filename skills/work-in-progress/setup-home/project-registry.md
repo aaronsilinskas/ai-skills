@@ -6,65 +6,53 @@ The registry is `projects/README.md`, which links every page under `## Pages`, a
 A page's first line is `---`, then a **frontmatter** block of `key: value` lines, then a closing `---`, then a `# <page name>` heading and free notes.
 This skill writes three keys on a new page, in this order, and then a fourth, `check`:
 
-- `path`: the project's folder, its checkout root, in the form of the home path.
-- `github`: the project's GitHub repo as `owner/repo`, GitHub's own answer from `gh repo view`.
+- `path`: the project's checkout root, as a **Home path**.
+- `github`: the project's repo as `owner/repo`, GitHub's own `nameWithOwner`.
 - `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
 - `check`: the project's check command, run from its checkout's root, or `none` when it has nothing to run.
 
-Other tools add keys of their own as more lines in the same block; this skill reads only its four, so a page with extra keys is in step while those four are.
-A page is **readable** when it follows this format, which `scripts/lib.sh`'s `parse_page` checks.
-The **page name** is the repo part of the `owner/repo` the project's `origin` names.
+A page is **readable** when it has the closing `---` and sets `path`, `github` and `public`, with `path` absolute or from `~`, `github` as `owner/repo`, and `public` as `true` or `false`; a value's matching quotes don't count.
+Other tools add keys of their own; this skill reads only its four.
+The **page name** is the repo part of the project's origin `owner/repo`.
+A project's **facts** are the values its page would hold: read them with the **Origin URL** pipeline and `gh repo view <owner/repo> --json nameWithOwner,visibility`.
+The **home's page** is the readable page whose `path` is the **Same folder** as the root.
 
-`scripts/registry.sh` makes every read, preview and write of this section but the `check` key's, which you make by hand as **Check** says.
+## Read
 
-**Read**, in calls of this section's own:
+1. Class each page, `projects/*.md` but `README.md`, as readable or not, naming what is wrong with an unreadable one.
+2. For each readable page, compare its `github` (ignoring letter case) and `public` with `gh repo view <github> --json nameWithOwner,visibility`.
+3. Read the home's facts, and find the home's page.
+4. Read `projects/README.md`: which pages its `## Pages` list links, as `- [<name>](<name>.md)`, and which links name no page.
+5. For each readable page that sets no `check`, and the home's page when **Page** proposes it, find the **check candidates** in its checkout, which you only read: the commands that test, lint or type-check the whole repo from its root, found in `scripts/check.sh` (as `bash scripts/check.sh`), the `run:` steps of `.github/workflows/`, the root's `package.json` scripts, `Makefile` or `justfile` targets, or pytest configured in its `pyproject.toml` (as `uv run pytest` when the root has a `uv.lock`, else `pytest`). One command found in several places is one candidate.
 
-```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" pages
-sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --check
-sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --check
-```
+## Propose
 
-`pages` classes each page as `readable:` or `unreadable:`, marks the **home's page**, the readable page whose `path` names the root, and gives GitHub's answer for each readable one.
+Each part has its own summary row and question:
 
-For each readable page, and for a home's page that **Page** proposes, read whether its frontmatter sets `check`.
-For each page that doesn't, find the **check candidates** in its checkout, its `path`, which you only read: the commands that test, lint or type-check the whole repo from its root, found in `scripts/check.sh` (as `bash scripts/check.sh`), the `run:` steps of `.github/workflows/`, the root's `package.json` scripts, `Makefile` or `justfile` targets, or pytest configured in its `pyproject.toml` (as `uv run pytest` when the root has a `uv.lock`, else `pytest`).
-One command found in several places is one candidate.
-
-**Propose** each part below with its own summary row, proposed and confirmed on its own, so the user can take one without the other:
-
-- **Page**: when `page --check` prints `missing:`, the home's page from [seeds/project-page.md](seeds/project-page.md), with its placeholders filled from the home's facts, which `page --print` prints in full.
-  It is in step when `page --check` prints `in step:`.
-- **README link**: every page's link in the README's `## Pages` list, the page the **Page** part proposes included.
-  `readme --print` prints the README as the write would leave it: with no README, the new file from [seeds/registry-readme.md](seeds/registry-readme.md), shown in full; otherwise shown as its diff, `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --print | diff -u projects/README.md -`.
-  It is in step when `readme --check` prints `in step`, or only `no page:` lines.
+- **Page**: when there is no home's page, propose [seeds/project-page.md](seeds/project-page.md) filled from the home's facts, as `projects/<page name>.md`.
+- **README link**: every page's link in the README's `## Pages` list, the proposed page's included.
+  With no README, the draft is [seeds/registry-readme.md](seeds/registry-readme.md) with its `- [<name>](<name>.md)` line replaced by the links.
+  Otherwise insert each missing link among the list's links in name order, ignoring letter case, or after them; with no `## Pages` heading, add the section at the end.
 - **Check**: each page's missing `check` key, the home's page first, then the others in name order, one question per page.
-  It is in step when every readable page sets `check`: an existing `check` is never rewritten, whatever its value.
-  Its one summary row takes its state from all the pages as step 3 says, and its Notes name each page that is not in step.
-  The draft is `check: <command>` for one candidate, naming where it was found, or `check: none` for no candidate; show it as the page's diff.
+  The draft is `check: <command>` for one candidate, naming where it was found, or `check: none` for none, shown as the page's diff.
   When a candidate looks wrong, such as one that checks nothing, say so beside the draft.
-  With several candidates, ask one question for the page, with each candidate as an option, naming where it was found, and `none`; the answer is the draft.
+  With several candidates, offer each as an option, naming where it was found, and `none`.
+  The part is in step when every readable page sets `check`, whatever its value.
 
-Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a `no page:` link in **README link**'s, the last one in **Check**'s, and the rest in **Page**'s:
+Each of these is a finding with no write, listed under **Left for you**; the summary names a `no page` link in **README link**'s row, a page whose checkout can't be read in **Check**'s, and the rest in **Page**'s:
 
-- an `unreadable:` page, naming what is wrong with it;
-- a readable page that `differs from GitHub`, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
-- a **taken page name**: `page --check` prints `taken:`, a page of that name that names another folder; the user renames one of the two projects;
-- a `no page:` link, to a page that doesn't exist;
-- a page whose `path` is no checkout's root, so its candidates can't be read: the folder moved or isn't cloned here.
+- an unreadable page, naming what is wrong;
+- a readable page that differs from GitHub, naming the key and GitHub's answer, or whose repo `gh repo view` can't reach;
+- a **taken page name**: `projects/<page name>.md` exists but names another folder, or is unreadable; the user renames one of the two projects;
+- a link to a page that doesn't exist;
+- a page whose `path` is no checkout's root, such as a folder that moved or isn't cloned here.
 
-An existing page is never rewritten, whatever its state: the page is the user's once written, and **Check** only adds a `check` line to a page that sets none.
-The section is in step when every part is and it has no finding.
+An existing page is the user's once written: never rewrite it, and add only a `check` line to a page that sets none.
 
-**Write** each confirmed part, the page first:
+## Write
 
-```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page
-sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme
-```
-
-`readme` links only the pages that exist, so a declined page gets no link.
-Then add each confirmed `check: <command>` line by hand, just before the closing `---` of a page that exists, keeping every other line; skip a page that doesn't exist, such as a declined home's page.
+Write the page first, then the README, linking only pages that exist, so a declined page gets no link.
+Then add each confirmed `check: <command>` line just before the closing `---` of a page that exists.
 A `check` is one line, and never empty, `true` or `false`.
 
-Done when the README exists, a readable page names the root, every page has its link and sets `check`, or the user declined what is missing, and every finding is recorded for the end report.
+Done when the README exists, a readable page names the root, every page has its link and sets `check`, or the user declined what is missing, and every finding is recorded.
