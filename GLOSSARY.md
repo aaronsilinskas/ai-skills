@@ -1,6 +1,6 @@
 # Skills
 
-The terms that more than one skill in this repo uses: the home the skills run from, the projects it registers, the leak check and the commit hooks the skills carry.
+The terms that more than one skill in this repo uses: the home the skills run from, the projects it registers and their check commands, the leak check and the commit hooks the skills carry.
 Decisions that govern them are in `docs/adr/`.
 
 ## Language
@@ -19,6 +19,11 @@ _Avoid_: target repo, project repo
 **Project registry**:
 The facts about each **Project** (where it lives, its GitHub repo, whether it is public, its check command), kept as one page per project in the **Home**'s `projects/` folder.
 _Avoid_: project config, project list
+
+**Check command**:
+The single command that runs everything a **Project**'s CI checks (tests, lint, types), from its checkout's root.
+The project's page in the **Project registry** records it, or declares that the project has nothing to run.
+_Avoid_: test command, test suite (when the whole check is meant)
 
 **Leak check**:
 The agent's own review, before it commits, pushes, tags, merges or posts to a public **Project**, that the text names nothing private from the **Home**.

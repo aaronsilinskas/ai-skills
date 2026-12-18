@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 #
-# check.sh: this repo's one check command, for the skills collection and the
-# kaizen package alike.
+# check.sh: this repo's one check command, for its skills and plugins.
 #
-# Runs seven checks and exits non-zero if ANY of them fails. All of them run
+# Runs six checks and exits non-zero if ANY of them fails. All of them run
 # every time (even after an earlier failure) so one run surfaces every problem.
 #
 #   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
@@ -36,13 +35,11 @@
 #   4. Plugins: `claude plugin validate .` passes and `claude plugin test`
 #      passes for each plugin. Prints SKIP when the claude CLI isn't on the
 #      PATH; CI installs it.
-#   5. kaizen: kaizen/scripts/check.sh, the kaizen package's own check,
-#      exits 0.
-#   6. Skill tests: each skills/<bucket>/<skill>/tests/ folder git tracks passes
+#   5. Skill tests: each skills/<bucket>/<skill>/tests/ folder git tracks passes
 #      `python3 -B -m unittest discover -s <folder>`, one PASS or FAIL line
 #      per skill. A skill with no tests/ folder passes unchanged; a tests/
 #      folder that runs no test fails (unittest exits 5 on Python 3.12+).
-#   7. Hook copies: each file in scripts/hooks/, which .pre-commit-config.yaml
+#   6. Hook copies: each file in scripts/hooks/, which .pre-commit-config.yaml
 #      runs, is byte-identical to the one skills/<bucket>/<skill>/scripts/
 #      file of the same name, and that file exists.
 #
@@ -421,11 +418,7 @@ else
 fi
 
 echo
-echo "== Check 5: kaizen (kaizen/scripts/check.sh) =="
-run_quiet "kaizen/scripts/check.sh" bash kaizen/scripts/check.sh
-
-echo
-echo "== Check 6: skill tests (skills/<bucket>/<skill>/tests/) =="
+echo "== Check 5: skill tests (skills/<bucket>/<skill>/tests/) =="
 tested=0
 while IFS= read -r tests_dir; do
   tested=$((tested + 1))
@@ -436,7 +429,7 @@ if [[ $tested -eq 0 ]]; then
 fi
 
 echo
-echo "== Check 7: hook copies (scripts/hooks/) =="
+echo "== Check 6: hook copies (scripts/hooks/) =="
 copies=0
 for copy in scripts/hooks/*; do
   [[ -f $copy ]] || continue
