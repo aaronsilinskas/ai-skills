@@ -45,28 +45,31 @@ The scripts need `python3`, 3.11 or later.
 
 ## Install
 
-The install step puts the check where it runs with no skill loaded, and keeps it current.
-Run it from the root of the repo or home it installs into, as `sh "${CLAUDE_SKILL_DIR}/scripts/install.sh" <where> <mode>`:
+Install the check where it runs with no skill loaded, and rerun the install to keep it current.
+Show the user every change as a diff, and write only what they confirm.
+When nothing differs, report "in step" and write nothing.
 
-- `repo` copies `leak_check.py`, `staged.sh`, `checkout.sh` and `text.sh` into the repo's `.leak-check/` folder, and adds this local hook to its `.pre-commit-config.yaml`, in place of kaizen's leak-check entry when the config holds one:
+**In a public repo**, from its root:
 
-  ```yaml
-  - id: leak-check
-    name: leak check
-    entry: sh .leak-check/staged.sh
-    language: system
-    pass_filenames: false
-  ```
+1. Copy `leak_check.py`, `staged.sh`, `checkout.sh` and `text.sh` from this skill's `scripts/` into the repo's `.leak-check/`, replacing each copy that differs.
+2. Add this hook to a `repo: local` item of `.pre-commit-config.yaml`, in place of kaizen's `kaizen hook leak-check` entry when the config holds one, so one leak check runs per commit:
 
-- `home` creates `leak-check.toml` from the `[leak]` table of `kaizen.toml`, and adds `env.LEAK_CHECK_HOME` beside `KAIZEN_HOME` in `.claude/settings.json`.
-  It never edits `kaizen.toml` or `KAIZEN_HOME`: kaizen's hooks still read them.
+   ```yaml
+   - id: leak-check
+     name: leak check
+     entry: sh .leak-check/staged.sh
+     language: system
+     pass_filenames: false
+   ```
 
-Each `<where>` takes three modes, in this order:
+The copies and the entry name no home and no home path.
+Then the user commits `.leak-check/` and the config, and runs `pre-commit install` in the main checkout when the hook is not yet installed.
 
-1. `check` prints one line per part to change (`missing:`, `differs:`, `replace:` or `remove:`) and one per `finding:`, or `in step`. It exits 0 only for `in step`; then stop.
-2. `diff` prints every change: a diff of each edited or drifted file, and one line per new copy. Show it to the user in full, with each `finding:`, and ask to write it.
-3. `write`, only after the user confirms, makes those changes and prints `written: <file>` for each.
+**In a home**, from its root:
 
-A `finding:` is a part the write leaves alone, such as `leak-check.toml` and `kaizen.toml` holding different `[leak]` tables: tell the user its fix.
-After a `repo` write, the user commits `.leak-check/` and the config, and runs `pre-commit install` in the main checkout when the hook is not yet installed.
-After a `home` write, the session must restart in the home to read the new variable.
+1. Create `leak-check.toml` holding a copy of the `[leak]` table of `kaizen.toml`.
+2. Set `env.LEAK_CHECK_HOME` in `.claude/settings.json` to the home's main checkout, written from `~`, beside `KAIZEN_HOME`.
+
+Leave `kaizen.toml` and `KAIZEN_HOME` as they are: kaizen's hooks still read them.
+When `leak-check.toml` already exists and its `[leak]` table differs from `kaizen.toml`'s, tell the user, and let them choose which to keep.
+After the write, the session must restart in the home to read the new variable.

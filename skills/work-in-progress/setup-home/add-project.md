@@ -37,8 +37,7 @@ Read only the five parts, not the other sections, and skip the home's issue trac
 
 - **Page**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --check "<the path>"` prints `in step: <name>` for the readable page whose `path` names the project's folder, `missing:` when there is none, or `taken:` for a taken page name.
 - **README link**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --check <name>` prints `linked` (in step) or `missing`; `<name>` is the one `page --check` printed when in step, and the facts' `name` otherwise.
-- **Check**: when **Page** is in step, `sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --check projects/<name>.md`; when it is missing, the page it proposes, `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --print "<the path>" | sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --check -`.
-  The part is in step on `set:`, and otherwise follows **Check** in [project-registry.md](project-registry.md): the same detection, the same draft, `check: none` when no candidate is found, and a finding listing the candidates, with `check` unset and no question asked, when there are several.
+- **Check**: in step when the project's page sets `check`; otherwise follow **Check** in [project-registry.md](project-registry.md): the same check candidates, the same draft, `check: none` when no candidate is found, and a finding listing the candidates, with `check` unset and no question asked, when there are several.
 - **Folder access**: first run `sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" shape`; a `finding:` makes the part a finding with no edit, as in **Settings** ([settings.md](settings.md)).
   Otherwise pass `settings.sh dirs` the facts' `path` alone; it names the same folder as an existing page's `path`, since folders compare in any form.
   The folder is held when the read prints no `missing:` line.
@@ -53,7 +52,7 @@ Otherwise each part that is missing, or for **Labels** differs, is proposed in i
 
 - the **Page**, from [seeds/project-page.md](seeds/project-page.md), which `registry.sh page --print "<the path>"` prints in full;
 - its **README link**, shown as `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --print <name> | diff -u projects/README.md -`; the link is written only when the page exists or its part was confirmed;
-- its page's **Check** key, shown as `sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --print projects/<name>.md | diff -u projects/<name>.md -` when **Page** is in step, and as `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --print "<the path>" | sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" --print -`, the whole page, when it is missing; the key is written only when the page exists or its part was confirmed, so skip its write when the page part was declined;
+- its page's **Check** key, shown as the page's diff, or in the proposed page when **Page** is missing; the key is written only when the page exists or its part was confirmed;
 - its folder's entry appended to `permissions.additionalDirectories`, shown as the `settings.sh --print add-dir` diff, or the settings file's shape as a finding;
 - its **Labels**, in one question whose preview is `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --print --project "<the path>" -R <github>`.
 
@@ -74,17 +73,16 @@ Write each confirmed part in this order; `<path>` is the facts' `path`:
 ```sh
 sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page "<the path>"
 sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" <name>
-sh "${CLAUDE_SKILL_DIR}/scripts/check-key.sh" projects/<name>.md
 sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" add-dir "<path>"
 sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --project "<the path>" -R <github>
 sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --create-only --project "<the path>" -R <github>
 ```
 
 Run the labels write with no flag for **Yes** or **Create and update**, or with `--create-only` for **Create only**; it creates without `--force` and ends on `verified: <n> of <m> labels`, as the home's labels write does.
-Pass `check-key.sh` the confirmed command as its last argument when the user edited the draft.
+Add the confirmed `check` line by hand after the page is written, as **Check** in [project-registry.md](project-registry.md) says.
 Record each output as step 6 says.
 
-**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `docs/agents/` files and of the files `check-key.sh` looks in for candidates: every file it writes is in the home.
+**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `docs/agents/` files and of the files that hold its check candidates: every file it writes is in the home.
 Against its GitHub repo it runs `gh repo view` and, for **Labels**, `gh label` reads and the confirmed creates and edits; labels are the repo's GitHub state, not its files.
 
 Done when the run is refused or stopped with its reason, or each of the five parts is in step, skipped, written, declined, or a finding recorded for the end report.

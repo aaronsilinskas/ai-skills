@@ -18,6 +18,7 @@ Skills follow [Matt's authoring conventions](https://github.com/mattpocock/skill
 - A skill's directory takes its frontmatter `name:`.
 - Every skill ships `agents/openai.yaml` in Matt's shape. User-invoked skills set `policy.allow_implicit_invocation: false`.
 - Spell it "sub-agent".
+- Write a skill as instructions an agent carries out with judgement. Keep a script only where it must run with no agent present, such as a commit hook's body, or where its logic is too fiddly to state in prose.
 
 One exception to Matt's conventions: skill frontmatter keeps `argument-hint` wherever a skill has one, so the slash-command prompt still hints at what to pass.
 
