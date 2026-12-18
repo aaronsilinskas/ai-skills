@@ -15,7 +15,7 @@ This narrows ADR 0002's enforcement; its rule that no home names or describes an
 ## The hard stop covers agents only
 
 Since #397 (2026-12-18), the hard stop is a Claude Code `PreToolUse` hook that lives only in the home and runs the scripts from the home's copy of the skill.
-It runs before an agent's `git commit`, `git push` and `gh` post of issue, PR or comment text, and blocks such a command when it can't read the command's target or text; no project repo holds a copy or a commit hook.
+It guards an agent's `git commit`, `push`, `tag` and `merge` and `gh` posts: each must be one plain command naming its target (`git -C <path>`, `gh -R <owner>/<repo>`) and its text, or the hook blocks it; no project repo holds a copy or a commit hook.
 So a commit, push or post from the maintainer's own terminal or editor is not checked.
 The maintainer accepted that gap on 2026-12-18, in exchange for one copy of the check, in the home, that no repo's copy can drift from.
 

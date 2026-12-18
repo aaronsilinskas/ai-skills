@@ -30,6 +30,8 @@ From the home's root:
    The hook runs the scripts from the skill's folder, so updating the home's copy of the skill updates the check.
    `|| exit 2` blocks the command when `python3` can't start, since any other exit code lets it run.
 
+4. Add the **Rule for agents** from [SKILL.md](SKILL.md) to the home's `AGENTS.md`, so agents write guarded commands in the form the hook allows.
+
 After the write, the session must restart in the home to load the hook and the variable.
 
 Transitional, until kaizen's hooks are gone: when the home has a `kaizen.toml`, copy its `[leak]` table into `leak-check.toml`, and set `LEAK_CHECK_HOME` beside `KAIZEN_HOME`.
