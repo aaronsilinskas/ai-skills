@@ -104,7 +104,7 @@ With more than four to ask, send each later batch only once the user has answere
 - A section or part that is **in step** or **skipped** asks nothing: the summary reported it.
 - Show the **draft** in the question, in full: each new file's proposed content, each existing file's diff, and each command the section would run, written out as it will run with its values filled in, such as each `gh label create`.
   The user confirms only what they have read, so a one-line description of a file or a command is a summary, not a draft.
-  Put the draft in the recommended option's `preview`, which Claude Code's `AskUserQuestion` shows as monospace Markdown; with a question tool that has no preview, send the draft in a message just before the question.
+  Put the draft in the recommended option's `preview`, which Claude Code's `AskUserQuestion` shows as monospace Markdown; with a question tool that has no preview or rejects it, send the draft in a message just before the question.
 - Take each file's draft from its section's `--print` command, which writes it to stdout and leaves the home alone: show that output for a new file, or pipe it to `diff -u <file> -` for an existing one, so every diff is built from the file as it is in this run.
 
 Done when every section or part not in step has been asked with its full draft.

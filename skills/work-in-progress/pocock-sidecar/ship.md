@@ -21,5 +21,5 @@ Leave the PR's checks to the user unless they ask you to wait for them.
 ## After review fixes
 
 Commit, pass the check and the `checkout` leak check again, and push without force.
-When the change grew, update the body file, pass the `text` script on it, and send it with `gh pr edit <PR> --body-file <file>`.
+When the change grew, update the body file, pass the `text` script on it, and send it with `gh pr edit -R <owner>/<repo> <PR> --body-file <file>`.
 When the auto-merge skill is on, call it again after each push: a push can move the PR to a level that may not auto-merge.
