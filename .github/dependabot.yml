@@ -8,3 +8,11 @@ updates:
       github-actions-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+  - package-ecosystem: pre-commit
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      pre-commit-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
