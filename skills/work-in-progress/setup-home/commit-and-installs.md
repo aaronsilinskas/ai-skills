@@ -10,7 +10,7 @@ This part shows whenever a setup file is pending, on a run that wrote nothing to
 Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR:
 
 - name every pending setup file in `git add`;
-- keep the `git switch -c` line unless the home is on a branch other than its default one (`gh repo view --json defaultBranchRef`);
+- keep the `git switch -c` line on the default branch (`gh repo view --json defaultBranchRef`, else `origin/HEAD`), on a detached HEAD, or when neither names one; leave it out on any other branch, which already holds the work;
 - fill in the root's absolute path for `<root>` and its `owner/repo`, so an agent can run each line too.
 
 When the block stages the output of `/setup-matt-pocock-skills` (`docs/agents/issue-tracker.md`, `triage-labels.md`, `domain.md`, or a `## Agent skills` block that HEAD's copy lacks), say so, naming those files, and say they belong to the home, since every session started in it reads them.
@@ -30,7 +30,7 @@ When the block also stages setup files beyond that project's page, the README an
 
 ## Skill installs
 
-This part shows only on a run that wrote the home, and only when `git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json` lists an untracked install.
+This part shows only on a run that wrote a setup file, and only when `git ls-files --others --exclude-standard --directory -- .agents .claude/skills skills-lock.json` lists an untracked install.
 Say what each choice means and leave it to the user:
 
 - committing them vendors the skills into the home, so every clone gets the same copies and each update arrives as a diff reviewed in a PR;

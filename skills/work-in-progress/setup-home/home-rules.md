@@ -3,18 +3,16 @@
 The home rules are a `## Home` section, from [seeds/home-rules.md](seeds/home-rules.md), telling an agent in the home where it is, which project a request targets, and where that project's facts live.
 The section is this skill's, kept equal to the seed, so the seed's opening line tells the user a home's own rules go in a section of their own.
 
-Two parts, each with its own row and question: the **`## Home` section** and the **CLAUDE.md import**.
-
 ## `## Home` section
 
-**The section** runs from its `## Home` line to the line before the next `## ` heading, or to the file's end. It is in step when, its trailing blank lines aside, it equals the seed.
+**The section** runs from the first **`## Home` line** to the line before the next `## ` heading, or to the file's end. It is in step when, its trailing blank lines aside, it equals the seed.
 
 **The file.** One file at the root holds the section; this part never creates the other:
 
 - Only `AGENTS.md`, or only `CLAUDE.md`: that file.
-- Both, and `CLAUDE.md` holds only `@AGENTS.md` lines: `AGENTS.md`.
+- Both, and every line of `CLAUDE.md` that isn't blank is the import: `AGENTS.md`.
 - Both with their own content, and exactly one holds an in-step section: that one.
-- Both with their own content otherwise: ask the user which file, leading with the one holding a `## Home` line when exactly one does, else the one holding the `## Agent skills` line; the summary row says the file is the user's to choose.
+- Both with their own content otherwise: the file is the user's to choose, in this part's question, leading with the one holding a `## Home` line when exactly one does, else the one holding the `## Agent skills` line; the summary row says so.
 
 **Propose:**
 
@@ -23,7 +21,7 @@ Two parts, each with its own row and question: the **`## Home` section** and the
 
 ## CLAUDE.md import
 
-Claude Code loads `CLAUDE.md` and never `AGENTS.md` on its own, so a Claude session gets `AGENTS.md` only when `CLAUDE.md` imports it with a line `@AGENTS.md` (or `@./AGENTS.md`).
+Claude Code loads `CLAUDE.md` and never `AGENTS.md` on its own, so a Claude session gets `AGENTS.md` only when `CLAUDE.md` imports it: the **import** is a line `@AGENTS.md` or `@./AGENTS.md`, whitespace aside.
 The part is in step when `AGENTS.md` is absent or the import is there.
 Otherwise propose:
 

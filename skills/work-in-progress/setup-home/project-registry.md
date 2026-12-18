@@ -11,11 +11,12 @@ This skill writes three keys on a new page, in this order, and then a fourth, `c
 - `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
 - `check`: the project's check command, run from its checkout's root, or `none` when it has nothing to run.
 
-A page is **readable** when it has the closing `---` and sets `path`, `github` and `public`, with `path` absolute or from `~`, `github` as `owner/repo`, and `public` as `true` or `false`; a value's matching quotes don't count.
+A page is **readable** when every frontmatter line is `key: value` (blank and `#` lines aside), the closing `---` is there, and it sets `path` absolute or from `~`, `github` as `owner/repo`, and `public` as `true` or `false`; a value's matching quotes don't count.
 Other tools add keys of their own; this skill reads only its four.
 The **page name** is the repo part of the project's origin `owner/repo`.
 A project's **facts** are the values its page would hold: read them with the **Origin URL** pipeline and `gh repo view <owner/repo> --json nameWithOwner,visibility`.
 The **home's page** is the readable page whose `path` is the **Same folder** as the root.
+A **taken page name** is a `projects/<page name>.md` that exists but is unreadable or names another folder: the user renames one of the two projects.
 
 ## Read
 
@@ -27,14 +28,13 @@ The **home's page** is the readable page whose `path` is the **Same folder** as 
 
 ## Propose
 
-Each part has its own summary row and question:
 
 - **Page**: when there is no home's page, propose [seeds/project-page.md](seeds/project-page.md) filled from the home's facts, as `projects/<page name>.md`.
 - **README link**: every page's link in the README's `## Pages` list, the proposed page's included.
   With no README, the draft is [seeds/registry-readme.md](seeds/registry-readme.md) with its `- [<name>](<name>.md)` line replaced by the links.
   Otherwise insert each missing link among the list's links in name order, ignoring letter case, or after them; with no `## Pages` heading, add the section at the end.
 - **Check**: each page's missing `check` key, the home's page first, then the others in name order, one question per page.
-  The draft is `check: <command>` for one candidate, naming where it was found, or `check: none` for none, shown as the page's diff.
+  The draft is `check: <command>` for one candidate, naming where it was found, or `check: none` for none, shown as a diff against the page, or against the **Page** draft.
   When a candidate looks wrong, such as one that checks nothing, say so beside the draft.
   With several candidates, offer each as an option, naming where it was found, and `none`.
   The part is in step when every readable page sets `check`, whatever its value.
@@ -43,7 +43,7 @@ Each of these is a finding with no write, listed under **Left for you**; the sum
 
 - an unreadable page, naming what is wrong;
 - a readable page that differs from GitHub, naming the key and GitHub's answer, or whose repo `gh repo view` can't reach;
-- a **taken page name**: `projects/<page name>.md` exists but names another folder, or is unreadable; the user renames one of the two projects;
+- a taken page name;
 - a link to a page that doesn't exist;
 - a page whose `path` is no checkout's root, such as a folder that moved or isn't cloned here.
 
@@ -55,4 +55,4 @@ Write the page first, then the README, linking only pages that exist, so a decli
 Then add each confirmed `check: <command>` line just before the closing `---` of a page that exists.
 A `check` is one line, and never empty, `true` or `false`.
 
-Done when the README exists, a readable page names the root, every page has its link and sets `check`, or the user declined what is missing, and every finding is recorded.
+Done when each part is in step, written, declined, or a recorded finding.
