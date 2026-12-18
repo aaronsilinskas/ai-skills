@@ -196,6 +196,32 @@ class BypassTest(HookTest):
     def test_a_lightweight_tag_needs_no_message(self):
         self.assert_passes(f"git -C {self.proto} tag v1")
 
+    def test_a_merge_abort_quit_or_continue_with_no_text_passes(self):
+        for command in ("git merge --abort", f"git -C {self.proto} merge --abort", f"git -C {self.proto} merge --quit",
+                        f"git -C {self.proto} merge --continue"):
+            with self.subTest(command=command):
+                self.assert_passes(command)
+
+    def test_a_merge_recovery_with_more_words_is_checked_as_a_merge(self):
+        for command in (f"git -C {self.proto} merge --abort -m '{LEAK}'", f"git -C {self.proto} merge --continue main",
+                        f"git -c core.editor=true -C {self.proto} merge --continue",
+                        f"git -C {self.proto} merge --abort && git -C {self.proto} push"):
+            with self.subTest(command=command):
+                self.assert_blocked(command)
+
+    def test_a_fast_forward_merge_needs_no_message_and_its_ref_is_checked(self):
+        self.assert_passes(f"git -C {self.proto} merge --ff-only main")
+        self.assert_blocked(f"git -C {self.proto} merge --ff-only owner/home", "text script refused")
+        self.assert_blocked(f"git -C {self.proto} merge --ff-only -m '{LEAK}' main", "text script refused")
+
+    def test_a_release_notes_start_tag_is_text_not_an_asset(self):
+        self.assert_passes("gh release create -R owner/proto v9 --notes-start-tag v1 --notes ok")
+        self.assert_blocked("gh release create -R owner/proto v9 --notes-start-tag owner/home --notes ok",
+                            "text script refused")
+
+    def test_a_gh_option_the_hook_cannot_read_is_blocked_in_its_equals_form(self):
+        self.assert_blocked("gh pr create -R owner/proto --fill=true", "--fill")
+
     def test_an_unknown_gh_option_value_after_an_equals_sign_is_checked(self):
         self.assert_blocked(f"gh release create -R owner/proto v1 --notes ok --target='{LEAK}'",
                             "text script refused")
@@ -234,6 +260,27 @@ class BlockedShapeTest(HookTest):
         ):
             with self.subTest(command=command):
                 self.assert_blocked(command, "run it alone, as one plain command")
+
+    def test_a_git_or_gh_write_that_a_wrapper_shell_or_spelling_hides_is_blocked(self):
+        p = self.proto
+        push = f"git -C {p} push origin main"
+        for command in (
+            f"env {push}", f"command {push}", f"time {push}", f"LC_ALL=C {push}", f"echo push | xargs git -C {p}",
+            f"echo '{push}' | sh", f"bash <<'EOF'\n{push}\nEOF", f"cat <<EOF\n$({push})\nEOF",
+            "X='git push'; eval \"$X\"", "X='git push'; sh -c \"$X\"", f"={push}", f"{{git,}} -C {p} push origin main",
+            f"echo x #'\n{push}\n'", f"ls *(e:'{push}':)", f"cat =({push})", f"git>x -C {p} push origin main",
+            f"{push} &", f"{{ {push}; }}", f"if true; then {push}; fi", f"find . -exec {push} ';'",
+            "\"$GH\" pr comment -R owner/proto 3 --body x", f"gh pr -R owner/proto create -b '{LEAK}'",
+            f"git -C {p} rebase --exec 'gh pr create -R owner/proto -b x' main",
+            f"git -C {p} config alias.p '!gh issue create -R owner/proto -b x'",
+            "git -c core.pager='git push' log", f"git -C {p} rebase --exec=git-push main",
+            f"git -C {p} pu$'s'h origin main", f"x=; git -C {p} pu${{x}}sh origin main",
+            f"git -C {p} {{push,}} origin main", f"git -C {p} pus? origin main", "gh pr cr${x}eate -R owner/proto -b x",
+            "G=git; $G $P origin main", "echo push | bash /dev/stdin", "echo push | bash -o pipefail",
+            "alias p='git push'", "echo 'git push' | source /dev/stdin",
+        ):
+            with self.subTest(command=command):
+                self.assert_blocked(command)
 
     def test_git_without_an_absolute_dash_c_path_is_blocked(self):
         for command in ("git commit -m x", "git push", "cd /tmp && git push", "git -C proto push",
@@ -281,6 +328,29 @@ class PassThroughTest(HookTest):
                         "gh api -X GET search/issues -f q=x", f"git -C {self.proto} log --grep push",
                         "git log --grep=commit", "git merge-base main HEAD", "git grep -n 'git push'",
                         "grep -rn 'git commit' docs"):
+            with self.subTest(command=command):
+                self.assert_passes(command)
+
+    def test_a_guarded_word_that_is_not_a_git_or_gh_write_passes(self):
+        p = self.proto
+        for command in (
+            "grep -rn 'git push' docs | head", "echo \"run git commit when done\" && git status",
+            "gh issue view 3 -R owner/proto --json labels --jq '.labels[] | .name'",
+            f"git -C {p} switch -c develop", f"git -C {p} branch sync", f"git -C {p} checkout copy",
+            "cd \"$HOME\" && npx skills add owner/proto --skill auto-merge -y",
+            f"git -C {p} add scripts/auto-merge.py",
+            f"cat > {self.tmp}/notes.txt <<'EOF'\ngit push and gh pr create\nEOF",
+        ):
+            with self.subTest(command=command):
+                self.assert_passes(command)
+
+    def test_reads_chained_or_piped_pass(self):
+        for command in ("gh issue view 3 -R owner/proto | grep label", f"cd {self.proto} && git log --grep push",
+                        f"git -C {self.proto} status && git -C {self.proto} diff | grep commit",
+                        "gh pr list -R owner/proto --json number,title | grep -i merge",
+                        "cd \"$(git rev-parse --show-toplevel)\" && git status",
+                        "gh pr view $(git branch --show-current) -R owner/proto", "mv \"$a\" \"$b\"", "ls *.md",
+                        "bash scripts/check.sh 2>&1 | tail -5"):
             with self.subTest(command=command):
                 self.assert_passes(command)
 

@@ -43,10 +43,12 @@ gh issue|pr|release <verb> -R <owner>/<repo> --title "<plain text>" --body-file 
 ```
 
 Text comes from `-m`, `--title`, `--body`, `--comment`, `--subject` or `--notes` with plain quoted text, or from an existing file.
-A commit, a merge and an annotated or signed tag must give their message with `-m` or `-F`, never `--no-edit`.
+A commit, a merge and an annotated or signed tag must give their message with `-m` or `-F`, never `--no-edit`; a `--ff-only` merge writes none and needs neither.
+`git merge --abort`, `--quit` or `--continue`, alone, passes.
 A gh post names `-R` right after its verb.
 Ref names on the command line, such as a tag's name, and every other option value of a gh post are checked as text too.
-The hook guards any command that names such a verb with git or gh; reads such as `git log` or `gh pr view` pass.
+The hook guards a command when one of its parts, split at `&&`, `|`, `;` and the like, runs git or gh with such a verb, or when something could hide one: a variable, glob or path in place of git or gh, a wrapper such as `env` or `xargs`, `eval`, or a shell given `-c` or its input.
+Reads such as `git log` or `gh pr view` pass, alone or chained, and so does text that only names a verb, such as a grep pattern or a branch name.
 In this form it reads the target and the text exactly, runs the scripts below on a public target, and blocks the command when they refuse; a push is checked for the repo its remote names, and a remote whose push URLs name more than one repo, or a URL that is neither a GitHub repo nor a local path, is blocked.
 It blocks every other form of a guarded command, such as one joined with `&&`, `|` or `;`, text with `$` or backquotes, a here-document, a missing `-C` or `-R`, or a `gh` post the form does not cover, such as `gh api` writes or `--fill`.
 Each block names the form, so rewrite the command and rerun; stage files with `git add` in a call of its own.

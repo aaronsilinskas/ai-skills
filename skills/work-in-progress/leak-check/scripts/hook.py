@@ -1,8 +1,9 @@
 """The leak check as a Claude Code ``PreToolUse`` hook on ``Bash``, in a home's settings.
 
-A command that may commit, push, tag, merge or post text is guarded: it runs only in ``FORM``,
-whose target and text the hook reads exactly, and only when the skill's scripts pass it. Any
-other form of a guarded command is blocked (exit 2), naming the form. Other commands pass.
+A command is guarded when one of its segments is a git or gh write, or when something in it,
+such as ``$(...)``, a shell or a wrapper, could hide one. A guarded command runs only in
+``FORM``, whose target and text the hook reads exactly, and only when the skill's scripts pass
+it. Any other form of a guarded command is blocked (exit 2), naming the form. Other commands pass.
 """
 from __future__ import annotations
 
@@ -28,15 +29,20 @@ FORM = (
 VERBS = re.compile(
     r"(?<!\w)(?:commit|push|tag|merge|create|comment|edit|close|reopen|review|release|gist|label"
     r"|alias|api|am|commit-tree|subtree|lfs|submodule|filter-branch|notes|exec|send-pack|http-push"
-    r"|develop|workflow|rename|fork|transfer|copy|variable|sync|revert)(?![\w-])"
+    r"|develop|workflow|rename|fork|transfer|copy|variable|sync|revert|new)(?![\w-])"
 )
-NAMES_GIT = re.compile(r"(?<![\w.-])(?:git|gh)(?![\w.])")
-HIDES = re.compile(r"[$`\\?*\[{]|\beval\b")
+GIT_WORD = re.compile(r"(?<![\w./-])(?:git-)?(?:commit|push|tag|merge|am|commit-tree|subtree|lfs|submodule"
+                      r"|filter-branch|notes|send-pack|http-push|revert)(?![\w./-])")
+GIT_VALUED = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish"}
+SHELL_VALUED = {"<", ">", "-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
+HIDES = re.compile(r"[$`*?\[{]")
+ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=")
+HEREDOC = re.compile(r"<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;&|()<>])+)")
 # One bare character or one quoted string per step, so a match never backtracks.
 WORD = re.compile(r"(?:[\w./:@%+=,-]|'[^']*'|\"[^\"$`\\]*\")+")
-READS = {"grep", "ls", "cat", "head", "tail", "wc", "echo", "printf"}
 GIT_READS = {"status", "diff", "log", "show", "grep", "merge-base", "rev-parse", "blame"}
-GH_READS = {"view", "list", "status", "checks", "diff", "download"}
+GH_READS = {"view", "list", "status", "checks", "diff", "download", "checkout"}
 
 # The flags each guarded git command may take, beside -m and -F; none lets git write a message.
 GIT_FLAGS = {
@@ -52,7 +58,8 @@ GH_POSTS = {
     ("pr", "revert"): (_TEXT, _FILE),
     **{(n, v): ("-c --comment", "") for n in ("issue", "pr") for v in ("close", "reopen")},
     ("pr", "merge"): ("-t --subject -b --body", _FILE),
-    **{("release", v): ("-t --title -n --notes", "-F --notes-file") for v in ("create", "edit")},
+    **{("release", v): ("-t --title -n --notes --notes-start-tag --target --discussion-category", "-F --notes-file")
+       for v in ("create", "edit")},
 }
 GH_UNREAD = set("--fill --fill-first --fill-verbose --generate-notes --notes-from-tag -T --template"
                 " -e --editor -w --web --recover".split())
@@ -80,10 +87,152 @@ def main() -> int:
 
 
 def guarded(command: str) -> bool:
-    """Whether *command* names a guarded verb, and git or gh or something that could hide them,
-    such as ``$``, a glob, a backquote or ``eval``."""
-    plain = re.sub(r"['\"\\]", "", command)
-    return bool(VERBS.search(plain) and (NAMES_GIT.search(plain) or HIDES.search(command)))
+    """Whether a segment of *command* is a git or gh write, or could hide one. A command that
+    names no guarded verb, even in quotes, and holds no ``$``, backquote, glob or brace, is not."""
+    if not VERBS.search(re.sub(r"['\"\\]", "", command)) and not HIDES.search(command):
+        return False
+    try:
+        return any(map(_segment_guarded, _lex(command, 0, "")[0]))
+    except ValueError:
+        return True
+
+
+def _lex(command: str, i: int, closer: str) -> tuple[list[list[tuple[str, str]]], int]:
+    """The segments of *command* from *i* to an unquoted *closer* or its end, and the index after
+    it. Segments split at ``; & | ( )`` and newlines, and hold ``(raw, value)`` words, with ``<``
+    and ``>`` words of their own; each ``$(...)``, backquote or ``<(...)`` adds its own segments,
+    and here-document bodies and comments are left out. Raises ``ValueError`` on what it can't
+    follow, such as an unclosed quote, a zsh glob qualifier or ``$(`` in a here-document."""
+    segments: list[list[tuple[str, str]]] = [[]]
+    inner: list[list[tuple[str, str]]] = []
+    raw = value = ""
+    docs: list[tuple[str, bool, bool]] = []
+    depth = 0
+    while i < len(command):
+        c, start = command[i], i
+        if c == closer and not depth:
+            break
+        if c == "`" or command[i : i + 2] in ("$(", "<(", ">("):
+            found, i = _lex(command, i + 1 + (c != "`"), "`" if c == "`" else ")")
+            inner += found
+            raw, value = raw + command[start:i], value + command[start:i]
+        elif c == "'":
+            if not (quoted := re.compile(r"'([^']*)'").match(command, i)):
+                raise ValueError("an unclosed quote")
+            raw, value, i = raw + quoted[0], value + quoted[1], quoted.end()
+        elif c == '"':
+            i += 1
+            while command[i : i + 1] not in ('"', ""):
+                if command[i] == "`" or command[i : i + 2] == "$(":
+                    found, i = _lex(command, i + 1 + (command[i] == "$"), "`" if command[i] == "`" else ")")
+                    inner += found
+                else:
+                    i += 2 if command[i] == "\\" else 1
+            if i >= len(command):
+                raise ValueError("an unclosed quote")
+            raw, value = raw + command[start : i + 1], value + re.sub(r'\\([$`"\\\n])', r"\1", command[start + 1 : i])
+            i += 1
+        elif c == "\\":
+            raw, value, i = raw + command[i : i + 2], value + command[i + 1 : i + 2].strip("\n"), i + 2
+        elif c == "#" and not raw:
+            i = command.find("\n", i) % (len(command) + 1)
+        elif c in " \t\n;&|()<>":
+            if c == "(" and (raw or segments[-1]):
+                raise ValueError("a ( inside a command, such as a zsh glob qualifier")
+            if raw:
+                segments[-1].append((raw, value))
+                raw = value = ""
+            if doc := HEREDOC.match(command, i):
+                delimiter = re.sub(r"['\"\\]", "", doc[2])
+                docs.append((delimiter, delimiter != doc[2], bool(doc[1])))
+                segments[-1].append((doc[0], doc[0]))
+                i = doc.end()
+                continue
+            depth += (c == "(") - (c == ")" and depth > 0)
+            if c in "<>":
+                segments[-1].append((c, c))
+            elif c not in " \t" and segments[-1]:
+                segments.append([])
+            i += 1
+            while c == "\n" and docs:
+                delimiter, quoted_delimiter, dash = docs.pop(0)
+                while i < len(command):
+                    end = command.find("\n", i) % (len(command) + 1)
+                    line, i = command[i:end], end + 1
+                    if (line.lstrip("\t") if dash else line) == delimiter:
+                        break
+                    if not quoted_delimiter and re.search(r"`|\$[({]", line):
+                        raise ValueError("a substitution in a here-document")
+        else:
+            raw, value, i = raw + c, value + c, i + 1
+    if closer and i >= len(command):
+        raise ValueError(f"no closing {closer}")
+    if raw:
+        segments[-1].append((raw, value))
+    return [segment for segment in segments if segment] + inner, i + bool(closer)
+
+
+def _segment_guarded(segment: list[tuple[str, str]]) -> bool:
+    """Whether *segment* is a git or gh write, or could hide one: a shell or ``eval`` that runs
+    text the hook can't see, or a word that could be git or gh, such as a variable, a path or a
+    wrapper's argument, followed by a write."""
+    start = next((n for n, (raw, _) in enumerate(segment) if not ASSIGNMENT.match(raw)), len(segment))
+    for n in range(start, len(segment)):
+        raw, value = segment[n]
+        name, rest = value.lstrip("=").rsplit("/", 1)[-1], [v for _, v in segment[n + 1 :]]
+        if n == start and raw in ("git", "gh"):
+            return _git_writes(rest) if raw == "git" else _gh_writes(rest)
+        shell = name in SHELLS or (n == start and name in ("source", "."))
+        if name == "eval" or (n == start and name == "alias") or (
+                shell and (not _script(rest) or any(re.fullmatch(r"-\w*[cs]\w*", w) for w in rest))):
+            return True
+        if n == start and name.startswith("git-"):
+            name, rest = "git", [name[4:], *rest]
+        if name in ("git", "gh") or HIDES.search(raw) or raw[:1] == "=":
+            spawns = n > start and segment[start][1].rsplit("/", 1)[-1] in ("xargs", "parallel")
+            named = n == start or name in ("git", "gh")
+            if spawns or (name != "gh" and _git_writes(rest, named)) or (name != "git" and _gh_writes(rest, named)):
+                return True
+    return False
+
+
+def _script(rest: list[str]) -> bool:
+    """Whether a shell given *rest* runs a script file, rather than commands from its input."""
+    return any(not (w[:1] in "-+<>" or w.startswith("/dev/") or "".join(rest[k - 1 : k]) in SHELL_VALUED
+                    or (w.isdigit() and rest[k + 1 : k + 2] in (["<"], [">"])))
+               for k, w in enumerate(rest))
+
+
+def _git_writes(rest: list[str], named: bool = True) -> bool:
+    """Whether ``git`` with *rest* may write: a guarded command, or an alias, a pager or command
+    text that could run one, or, when git is *named*, a command spelled with ``$``, a glob or a
+    brace. A read's own arguments are not looked at."""
+    n = 0
+    while n < len(rest) and rest[n].startswith("-"):
+        n += 2 if rest[n] in GIT_VALUED else 1
+    options, command, args = rest[:n], "".join(rest[n : n + 1]), rest[n + 1 :]
+    if named and HIDES.search(command):
+        return True
+    if command == "merge" and args in (["--abort"], ["--quit"], ["--continue"]) and options[::2] in ([], ["-C"]):
+        return False
+    pager = any(w.startswith(("-O", "--open-files-in-pager")) for w in args)
+    return any(GIT_WORD.search(w) or "alias." in w or w.startswith(("-O", "--open-files-in-pager"))
+               or (re.search(r"[\s=!]", w) and VERBS.search(w))
+               for w in (options if command in GIT_READS and not pager else rest))
+
+
+def _gh_writes(rest: list[str], named: bool = True) -> bool:
+    """Whether ``gh`` with *rest* may post: a ``gh api`` write, or a guarded noun or verb in its
+    first three words that are not options, or, when gh is *named*, one spelled with ``$``, a
+    glob or a brace."""
+    if rest[:1] == ["api"]:
+        methods = [(w, "".join(rest[i + 1 : i + 2])) for i, w in enumerate(rest) if w.startswith(("-X", "--method"))]
+        posts = any(w.startswith(("-f", "-F", "--field", "--raw-field", "--input")) for w in rest)
+        return not (all(w in ("-X", "--method") and v.upper() == "GET" for w, v in methods) and (methods or not posts))
+    if rest[1:2] and rest[1] in GH_READS:
+        return False
+    names = [w for w in rest if not w.startswith("-")][:3]
+    return any(VERBS.fullmatch(w) or (named and n < 2 and HIDES.search(w)) for n, w in enumerate(names))
 
 
 def words(command: str) -> list[str]:
@@ -100,13 +249,9 @@ def words(command: str) -> list[str]:
 
 def checks(argv: list[str], cwd: Path) -> list[tuple[str, Path, list[str], list[str]]]:
     """The scripts to run for *argv*, ``(script, folder, args, texts)``; blocks a guarded
-    command in any form but ``FORM``. A command that only reads passes."""
-    git_verb = argv[3] if argv[:2] == ["git", "-C"] and len(argv) > 3 else "".join(argv[1:2])
-    runs_pager = any(w.startswith(("-O", "--open-files-in-pager")) for w in argv)
-    if argv[0] in READS or (argv[0] == "git" and git_verb in GIT_READS and not runs_pager):
-        return []
-    if argv[:2] == ["git", "-C"] and git_verb in GIT_FLAGS:
-        return _git(Path(argv[2]), git_verb, argv[4:])
+    command in any form but ``FORM``."""
+    if argv[:2] == ["git", "-C"] and len(argv) > 3 and argv[3] in GIT_FLAGS:
+        return _git(Path(argv[2]), argv[3], argv[4:])
     if argv[0] == "gh" and len(argv) > 2:
         return _gh(argv[1:], cwd)
     raise Blocked(f"the hook allows only git commit, push, tag and merge, and gh posts; {FORM}")
@@ -124,7 +269,8 @@ def _git(path: Path, verb: str, rest: list[str]) -> list[tuple[str, Path, list[s
                 *([("text", path, [], positional[1:])] if positional[1:] else [])]
     if verb == "commit" and positional:
         raise Blocked(f"stage the files with git add in a call of its own, then commit; {FORM}")
-    writes_message = verb != "tag" or bool({"-a", "--annotate", "-s", "--sign"} & set(rest))
+    writes_message = {"commit": True, "merge": "--ff-only" not in rest}.get(
+        verb, bool({"-a", "--annotate", "-s", "--sign"} & set(rest)))
     if writes_message and not texts + files:
         raise Blocked(f"give the {verb} message with -m or -F, so the hook can read it; {FORM}")
     checks_ = [("staged", path, [], [])] if verb == "commit" else []
@@ -149,18 +295,12 @@ def _push_repo(path: Path, remote: str) -> str | None:
 
 
 def _gh(rest: list[str], cwd: Path) -> list[tuple[str, Path, list[str], list[str]]]:
-    if len(rest) > 1 and rest[1] in GH_READS and rest[0] != "api":
-        return []
     if rest[0] == "api":
-        methods = [(w, "".join(rest[i + 1 : i + 2])) for i, w in enumerate(rest) if w.startswith(("-X", "--method"))]
-        posts = any(w.startswith(("-f", "-F", "--field", "--raw-field", "--input")) for w in rest)
-        if all(w in ("-X", "--method") and v.upper() == "GET" for w, v in methods) and (methods or not posts):
-            return []
         raise Blocked(f"the hook doesn't allow gh api writes; use gh issue, pr or release; {FORM}")
     text_options, file_options = GH_POSTS.get(tuple(rest[:2]), (None, None))  # type: ignore[arg-type]
     if text_options is None:
         raise Blocked(f"the hook checks only gh issue, pr and release posts; {FORM}")
-    if unread := GH_UNREAD & set(rest):
+    if unread := GH_UNREAD & {w.partition("=")[0] for w in rest}:
         raise Blocked(f"{sorted(unread)[0]} sends text the hook can't read; {FORM}")
     kinds = {**dict.fromkeys(text_options.split(), "text"), **dict.fromkeys(file_options.split(), "file"),
              "-R": "repo", "--repo": "repo"}
