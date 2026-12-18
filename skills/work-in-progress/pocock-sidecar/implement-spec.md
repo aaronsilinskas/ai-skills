@@ -79,8 +79,8 @@ Then integrate inline, not through a merger sub-agent.
 The check command is the `check` key of the project's page in the home's `projects/`.
 When the page has no `check` key, ask the user for the command before the first integration: the merge needs one, and `none` must be a choice.
 
-1. Refuse before any change when `git -C <worktree> status --porcelain` prints anything, or the ticket branch has no commits ahead of `origin/spec-<S>` after `git fetch origin`.
-2. In a scratch worktree, `git worktree add --detach <scratch> origin/spec-<S>`, run `git merge --no-ff <ticket branch>`.
+1. Run `git fetch origin`, then stop before any change when `git -C <worktree> status --porcelain` prints anything, or the ticket branch has no commits ahead of `origin/spec-<S>`.
+2. Add a scratch worktree with `git worktree add --detach <scratch> origin/spec-<S>`, and in it run `git merge --no-ff <ticket branch>`.
    On a conflict, run `git merge --abort` and note the conflicting files.
 3. Run the check command from the scratch worktree's root, unless it is `none`.
 4. Push only when the merge and the check passed: `git -C <scratch> push origin HEAD:spec-<S>`, without force.
