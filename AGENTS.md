@@ -12,7 +12,7 @@ This repo is a skill source, and it also uses Matt Pocock's skills while working
 
 `kaizen/` is a Python package, the `kaizen` CLI, separate from the skills and plugins. Read `kaizen/docs/domain.md` before changing its code.
 
-No skill runs kaizen's workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. The workflow lives in `pocock-sidecar`, the leak check in the `leak-check` skill and the auto-merge choice in the `auto-merge` skill; don't point a skill or doc at a kaizen workflow command. kaizen's commit hooks stay until then.
+No skill runs kaizen's workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. The workflow lives in `pocock-sidecar`, the leak check in the `leak-check` skill and the auto-merge choice in the `auto-merge` skill; don't point a skill or doc at a kaizen workflow command. kaizen's `hook` commands stay until then; this repo's own commits run the skills' hook copies in `scripts/hooks/`.
 
 - **Python only through `uv`, from `kaizen/`.** Run `cd kaizen && uv run ...`, never bare `python` or `pip`.
 - **Standard library only at runtime.** `dependencies` in `kaizen/pyproject.toml` stays empty. Dev tools (pytest, ruff, mypy, import-linter) go in its `dev` dependency group.
@@ -32,4 +32,4 @@ Uses the default five triage labels: `needs-triage`, `needs-info`, `ready-for-ag
 
 ### Domain docs
 
-Multi-context: `GLOSSARY-MAP.md` at the repo root points at each context's glossary. kaizen is the one context, with `kaizen/GLOSSARY.md`, its ADRs in `kaizen/docs/adr/` and its domain map in `kaizen/docs/domain.md`. See `docs/agents/domain.md`.
+Multi-context: `GLOSSARY-MAP.md` at the repo root points at each context's glossary. The root `GLOSSARY.md` holds the terms the skills share, and `docs/adr/` the decisions that govern them. kaizen remains a context until [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) deletes it, with `kaizen/GLOSSARY.md`, its ADRs in `kaizen/docs/adr/` and its domain map in `kaizen/docs/domain.md`. See `docs/agents/domain.md`.

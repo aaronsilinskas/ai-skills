@@ -4,7 +4,7 @@ A few extra, optional [Agent Skills](https://agentskills.io/) that build on [Mat
 
 The overlay sits on top of Matt's skills and depends on them, so install his first. Huge thanks to Matt for the foundation.
 
-The repo also hosts two Claude Code plugins and kaizen, a workflow CLI that the skills don't use. None of them needs the skills.
+The repo also hosts two Claude Code plugins, which don't need the skills, and kaizen, a retired command-line tool.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [code-quality](skills/engineering/code-quality/SKILL.md) | You or model | A language-neutral review bar for production code: readability, right-sized optimization, public-API discipline, type coverage. It judges against the project's `GLOSSARY.md`, ADRs and standards files, and hands embedded targets to `embedded-python`. |
-| [comments-backpressure](skills/engineering/comments-backpressure/SKILL.md) | You or model | Makes the code carry its own intent. Each comment is sorted into remove, design change, test, ADR or keep, and only a non-obvious why survives. |
+| [comments-backpressure](skills/engineering/comments-backpressure/SKILL.md) | You or model | Makes the code carry its own intent. Each comment is sorted into remove, design change, test, ADR or keep, and only a non-obvious why survives. It carries section-banners and work-tracking commit hooks that refuse banner comments and work-tracking references in comments. |
 | [embedded-python](skills/engineering/embedded-python/SKILL.md) | You or model | Rules for CircuitPython, MicroPython and other constrained hardware, where allocations and GC pauses matter: no allocation on hot paths, mutate in place, plain loops, runtime-safe typing. The agent applies them while writing the code, not only at review. |
 | [test-quality](skills/engineering/test-quality/SKILL.md) | You or model | A quality bar for the tests themselves (naming, one behavior per test, coverage traced to guarantees) plus per-language mocking guides. Matt's `tdd` owns the red-green loop; this is the review pass. |
 | [to-idea](skills/engineering/to-idea/SKILL.md) | You | Captures a discovery as a lightweight `idea`-labeled issue: a stub to come back to, not a spec. It reads the label from the project's triage-labels doc. |
@@ -47,8 +47,8 @@ These skills are still being vetted, and their behaviour may change.
 | --- | --- | --- |
 | [auto-merge](skills/work-in-progress/auto-merge/SKILL.md) | You or model | In a home `setup-home` made, lets a PR merge itself when its risk level allows it. A PR that changes nothing under the project's `code_paths` is "docs only", any other is "everything else", and the home's `AGENTS.md` names the levels each project may auto-merge. Run `/auto-merge setup <project>` to choose them. |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
-| [leak-check](skills/work-in-progress/leak-check/SKILL.md) | You or model | Keeps the private details of a home, the repo your agent sessions start in, out of its public repos. Before each commit, push or post to a public project, your agent reviews what goes out for the home's name, its private projects and local paths, learning what is private from the home's project pages. The check is the agent's own review, so there is nothing to install. |
-| [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `ea`, `research`, `code-review`, `implement` and `implement-spec` skills without editing them, and say how to size a change. Its notes merge a spec's ticket into the integration branch only when the project's check passes (or the project has none), and clean up a merged or dropped ticket, or a merged spec. |
+| [leak-check](skills/work-in-progress/leak-check/SKILL.md) | You or model | Keeps the private details of a home, the repo your agent sessions start in, out of its public repos. Before each commit, push or post to a public project, your agent reviews what goes out for the home's name, its private projects and local paths, learning what is private from the home's `AGENTS.md` and project pages. The check is the agent's own review, so there is nothing to install. |
+| [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `ea`, `research`, `code-review`, `implement` and `implement-spec` skills without editing them, say how to size a change, and carry a prose-marks commit hook that refuses em dashes and curly quotes in Markdown. Its notes merge a spec's ticket into the integration branch only when the project's check passes (or the project has none), and clean up a merged or dropped ticket, or a merged spec. |
 | [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, with each one's check command, folder access to each, home rules that send agents to the right project's docs, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-matt-pocock-skills`. |
 
 ## Install options
@@ -85,9 +85,7 @@ From a shell it's `claude plugin install agent-progress --marketplace aaronsilin
 
 ## kaizen
 
-[kaizen](kaizen/README.md) is a command-line tool whose pre-commit hooks check a home's and its projects' commits, including the leak check for private repositories' details. Install it with `uv tool install kaizen-kit`. It's a separate product from the skills, and `npx skills` doesn't install it.
-
-The package also holds workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`) that the skills don't use, and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. `pocock-sidecar` holds the ticket and spec workflow, `leak-check` the leak check, and `auto-merge` the choice of which PRs merge themselves. A home that runs kaizen's commit hooks keeps kaizen installed for them until that removal.
+kaizen is retired: its commit hooks now come with `comments-backpressure` and `pocock-sidecar`, and its leak check is the `leak-check` skill. [kaizen's README](kaizen/README.md) says how to move a home off it.
 
 ## Contributing
 

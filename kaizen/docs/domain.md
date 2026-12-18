@@ -1,7 +1,7 @@
 # Domain map
 
 The layout, key types and constraints of kaizen's code.
-Term meanings live in `kaizen/GLOSSARY.md`, and decisions in `kaizen/docs/adr/`.
+Term meanings live in `kaizen/GLOSSARY.md` and the root `GLOSSARY.md`, and decisions in `kaizen/docs/adr/` and the root `docs/adr/` (ADRs 0001, 0002 and 0006).
 Each command's `--help` says what it checks and does; this map holds only what `--help` and the code leave out.
 
 ## Layout
@@ -31,7 +31,7 @@ Paths below are relative to `kaizen/src/kaizen/`.
 - `shared/command_records.py`: `HomeCommand`, the command record every command sets, so no command's own flags reach the dispatcher.
 - `shared/common.py`: what every command shares: the `Runner` seam tests replace, `RefusalError` (raised before anything mutating runs) and `StepFailedError` (a step failed after earlier steps changed things).
 - `shared/home.py`: home discovery (`find_home`, returning a `Home`).
-  It defines the home marker's name, reads the environment variable that names a home, and is the one place kaizen reads TOML.
+  It defines the name of a home's `kaizen.toml`, reads the environment variable that names a home, and is the one place kaizen reads TOML.
   It also reads and writes the home's Claude Code settings, keeping every other key and entry, for `project add`'s directory entry.
 - `shared/registry.py`: the **project registry**: `Project`, read from one page per project in the home's `projects/` folder, and the resolvers that say which registered project a path or remote belongs to.
   It also holds the starter README `project add` writes into a registry that has none, beside the parser so they change together.

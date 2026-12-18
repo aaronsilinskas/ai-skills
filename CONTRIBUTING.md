@@ -4,8 +4,10 @@ How to change this repo's skills (`skills/`), plugins (`plugins/`) and kaizen (`
 
 ## Setup
 
-The commit hooks are for maintainers working from a kaizen home: install them once per clone with `uvx pre-commit install`, with `kaizen` on your PATH.
-kaizen's hooks refuse to run outside a home, so other contributors skip the install; CI runs `scripts/check.sh` on every pull request.
+Install the commit hooks once per clone with `uvx pre-commit install`; they need only `python3` on your PATH.
+[.pre-commit-config.yaml](.pre-commit-config.yaml) lists them.
+The hook scripts in `scripts/hooks/` are copies of the skills' own, since a repo runs a skill's hook from its own copy, as each skill's install steps say.
+CI runs `scripts/check.sh` on every pull request, which fails when a copy differs from its skill's script.
 
 ## Conventions
 
@@ -80,7 +82,7 @@ python3 -B -m unittest discover -s skills/<bucket>/<skill>/tests
 
 kaizen lives in `kaizen/`, with a `src` layout and its own `pyproject.toml` and lock file.
 The skills don't use its workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them; their work is in `pocock-sidecar`, `leak-check` and `auto-merge`.
-Its commit hooks stay until then.
+Its `hook` commands stay until then, for homes that still run them; this repo's commits run the copies in `scripts/hooks/`.
 Its glossary, decisions and domain map start from [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
 Run everything through `uv` from `kaizen/`:
 

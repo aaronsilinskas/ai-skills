@@ -2,29 +2,12 @@
 
 The command-line tool that runs the deterministic parts of agent workflows for every project a home registers: the ticket and spec workflows, the leak check, issue links and the pre-commit hooks.
 Its layout and constraints are in `docs/domain.md`, and its decisions in `docs/adr/`.
+**Home**, **Project**, **Project registry**, **Leak check**, **Hook** and **Hook entry** are defined in the root `GLOSSARY.md`, which the skills share, and the decisions they follow are in the root `docs/adr/`.
+kaizen's own leak check and its `kaizen hook` commands are its code, which goes with it in #369, not the skills' **Leak check** and **Hook**.
 
 ## Language
 
 ### Homes and projects
-
-**Home**:
-A git repo where agent sessions start.
-It holds the project registry, the agent docs those sessions follow and the facts its leak check needs.
-A user may run several homes whose work must not mix.
-_Avoid_: workspace, hub
-
-**Home marker**:
-The file at a home's root, `kaizen.toml`, that declares it a home and holds its facts for kaizen: what its leak check treats as its own or allowed.
-Its project registry is always the `projects/` folder beside it.
-_Avoid_: config file, kaizen config
-
-**Project**:
-A repo that sessions started in a home work on: one listed in that home's project registry, the home itself included.
-_Avoid_: target repo, project repo
-
-**Project registry**:
-The machine-readable facts about each project (where it lives, its GitHub repo, whether it is public, its check command), kept as one page per project in the home's registry folder.
-_Avoid_: project config, project list
 
 **Workflow labels**:
 The GitHub labels the workflows and skills apply to issues (the triage roles, `idea`, `spec` and the `wayfinder:*` labels), which every project's repo holds with the colour and description kaizen sets.
@@ -40,11 +23,6 @@ _Avoid_: working copy, local repo
 The single command that runs everything a project's CI checks (tests, lint, types), declared in the project's registry page.
 A project with nothing to run declares that explicitly.
 _Avoid_: test command, test suite (when the whole check is meant)
-
-**Leak check**:
-The search that keeps a home's details out of a public project, run before its commits and before anything from it is published.
-It refuses references to the home, local paths outside the project, and repos of the home's owners that are not registered public projects, unless the home allows them; a private project is never checked.
-_Avoid_: leak grep, public-repo check
 
 ### Ticket work
 
@@ -95,7 +73,7 @@ _Avoid_: merge worktree, integration worktree, base worktree
 The tickets of a spec that are ready to be picked up now: open, not blocked by an open issue (a ticket already integrated into the spec no longer blocks), not yet integrated, not already being worked in a ticket worktree, not assigned to anyone, and not marked for a human.
 _Avoid_: next tickets, ready list
 
-### Home docs and hooks
+### Home docs
 
 **Synced file**:
 One of the agent docs the final sync left in a home, as kaizen's templates rendered them.
@@ -112,22 +90,8 @@ A skill of our own, installed beside vendored skills, that carries the rules ref
 A home's agent docs point agents to it before they run the skills it refines.
 _Avoid_: patch skill, wrapper skill, overlay skill
 
-**Hook**:
-A `kaizen hook` command that a home's or project's pre-commit config runs on each commit: the leak check on the staged files, no commits to the default branch, prose marks in Markdown, and the comment hooks for section banners and work-tracking references.
-A hook refuses with the file, line and rule of each finding, and refuses outright when run outside a home.
-_Avoid_: pre-commit script, check (a check command is something else)
-
-**Hook entry**:
-One hook's stanza in the `repo: local` item of a pre-commit config, running it through `kaizen` with `language: system`.
-kaizen's README lists the hook entries; the hook config itself is the home's own, and no kaizen command edits it.
-_Avoid_: hook config (that is the whole file), hook manifest
-
 **Synced version**:
-The kaizen release a home's marker records as the one it was last synced with.
+The kaizen release a home's `kaizen.toml` records as the one it was last synced with.
 Every command refuses an install older than it (ADR 0003).
 No kaizen command has written it since the final sync (ADR 0005).
 _Avoid_: pin, home version
-
-**Local build**:
-A kaizen installed from a checkout of its repo rather than a release from PyPI, so its version is not `X.Y.Z`, such as a `.dev` one.
-_Avoid_: dev install, unreleased kaizen
