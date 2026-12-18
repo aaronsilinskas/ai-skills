@@ -4,17 +4,18 @@ The registry is `projects/README.md`, which links every page under `## Pages`, a
 
 **The page format.**
 A page's first line is `---`, then a **frontmatter** block of `key: value` lines, then a closing `---`, then a `# <page name>` heading and free notes.
-This skill writes three keys, in this order:
+This skill writes three keys on a new page, in this order, and then a fourth, `check`:
 
 - `path`: the project's folder, its checkout root, in the form of the home path.
 - `github`: the project's GitHub repo as `owner/repo`, GitHub's own answer from `gh repo view`.
 - `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
+- `check`: the project's check command, run from its checkout's root, or `none` when it has nothing to run.
 
-Other tools add keys of their own as more lines in the same block; this skill reads only its three, so a page with extra keys is in step while those three are.
+Other tools add keys of their own as more lines in the same block; this skill reads only its four, so a page with extra keys is in step while those four are.
 A page is **readable** when it follows this format, which `scripts/lib.sh`'s `parse_page` checks.
 The **page name** is the repo part of the `owner/repo` the project's `origin` names.
 
-`scripts/registry.sh` makes every read, preview and write of this section.
+`scripts/registry.sh` makes every read, preview and write of this section but the `check` key's, which you make by hand as **Check** says.
 
 **Read**, in calls of this section's own:
 
@@ -26,23 +27,34 @@ sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --check
 
 `pages` classes each page as `readable:` or `unreadable:`, marks the **home's page**, the readable page whose `path` names the root, and gives GitHub's answer for each readable one.
 
-**Propose**, in two parts, each with its own summary row, proposed and confirmed on its own, so the user can take one without the other:
+For each readable page, and for a home's page that **Page** proposes, read whether its frontmatter sets `check`.
+For each page that doesn't, find the **check candidates** in its checkout, its `path`, which you only read: the commands that test, lint or type-check the whole repo from its root, found in `scripts/check.sh` (as `bash scripts/check.sh`), the `run:` steps of `.github/workflows/`, the root's `package.json` scripts, `Makefile` or `justfile` targets, or pytest configured in its `pyproject.toml` (as `uv run pytest` when the root has a `uv.lock`, else `pytest`).
+One command found in several places is one candidate.
+
+**Propose** each part below with its own summary row, proposed and confirmed on its own, so the user can take one without the other:
 
 - **Page**: when `page --check` prints `missing:`, the home's page from [seeds/project-page.md](seeds/project-page.md), with its placeholders filled from the home's facts, which `page --print` prints in full.
   It is in step when `page --check` prints `in step:`.
 - **README link**: every page's link in the README's `## Pages` list, the page the **Page** part proposes included.
   `readme --print` prints the README as the write would leave it: with no README, the new file from [seeds/registry-readme.md](seeds/registry-readme.md), shown in full; otherwise shown as its diff, `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --print | diff -u projects/README.md -`.
   It is in step when `readme --check` prints `in step`, or only `no page:` lines.
+- **Check**: each page's missing `check` key, the home's page first, then the others in name order, one question per page.
+  It is in step when every readable page sets `check`: an existing `check` is never rewritten, whatever its value.
+  Its one summary row takes its state from all the pages as step 3 says, and its Notes name each page that is not in step.
+  The draft is `check: <command>` for one candidate, naming where it was found, or `check: none` for no candidate; show it as the page's diff.
+  When a candidate looks wrong, such as one that checks nothing, say so beside the draft.
+  With several candidates, ask one question for the page, with each candidate as an option, naming where it was found, and `none`; the answer is the draft.
 
-Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a `no page:` link in **README link**'s and the rest in **Page**'s:
+Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a `no page:` link in **README link**'s, the last one in **Check**'s, and the rest in **Page**'s:
 
 - an `unreadable:` page, naming what is wrong with it;
 - a readable page that `differs from GitHub`, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
 - a **taken page name**: `page --check` prints `taken:`, a page of that name that names another folder; the user renames one of the two projects;
-- a `no page:` link, to a page that doesn't exist.
+- a `no page:` link, to a page that doesn't exist;
+- a page whose `path` is no checkout's root, so its candidates can't be read: the folder moved or isn't cloned here.
 
-An existing page is never rewritten, whatever its state: the page is the user's once written.
-The section is in step when both parts are and it has no finding.
+An existing page is never rewritten, whatever its state: the page is the user's once written, and **Check** only adds a `check` line to a page that sets none.
+The section is in step when every part is and it has no finding.
 
 **Write** each confirmed part, the page first:
 
@@ -52,5 +64,7 @@ sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme
 ```
 
 `readme` links only the pages that exist, so a declined page gets no link.
+Then add each confirmed `check: <command>` line by hand, just before the closing `---` of a page that exists, keeping every other line; skip a page that doesn't exist, such as a declined home's page.
+A `check` is one line, and never empty, `true` or `false`.
 
-Done when the README exists, a readable page names the root and every page has its link, or the user declined what is missing, and every finding is recorded for the end report.
+Done when the README exists, a readable page names the root, every page has its link and sets `check`, or the user declined what is missing, and every finding is recorded for the end report.

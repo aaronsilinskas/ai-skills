@@ -1,5 +1,7 @@
 # Homes never reference each other
 
+_Carried by `setup-home` since 2026-12-17 (#376): the home-rules seed, which every home's `## Home` section equals, holds the rule that no home names or describes another._
+
 A user may keep separate homes for unrelated areas of work, and the main risk is information crossing between them.
 So no home names or describes another, not even in a git-ignored file, and every isolation check kaizen runs is an allowlist built from the current home's own facts: its root, its registered project paths and repos, and the owners those repos imply.
 Anything outside that is refused, whichever home it belongs to.

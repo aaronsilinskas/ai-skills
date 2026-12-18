@@ -2,10 +2,10 @@ import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
-const HOME = '/home/me'
-const DIR = `${HOME}/.claude/session-board`
+const FAKE_HOME = '/home/me'
+const DIR = `${FAKE_HOME}/.claude/session-board`
 const FRESH = 9_999_999_999
-const TRANSCRIPT = `${HOME}/.claude/projects/work-core/me-1.jsonl`
+const TRANSCRIPT = `${FAKE_HOME}/.claude/projects/work-core/me-1.jsonl`
 
 const PANE = {
   plugin: 'session-board',
@@ -58,7 +58,7 @@ function engine(on: On, opts: { rmError?: string; home?: string } = {}): World {
   on('clock.now', () => ({ value: (t += 1000) }))
   on('clock.every', () => ({ value: undefined }))
   on('clock.after', () => new Promise(done => timers.push(() => done({ value: undefined }))))
-  on('env.get', () => ({ value: 'home' in opts ? opts.home : HOME }))
+  on('env.get', () => ({ value: 'home' in opts ? opts.home : FAKE_HOME }))
   on('session.id', () => ({ value: 'me-1' }))
   on('session.root', () => ({ value: '/work/core' }))
   on('session.info', () => ({ value: { transcriptPath: TRANSCRIPT } }))

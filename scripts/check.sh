@@ -3,45 +3,45 @@
 # check.sh: this repo's one check command, for the skills collection and the
 # kaizen package alike.
 #
-# Runs five checks and exits non-zero if ANY of them fails. All of them run
+# Runs six checks and exits non-zero if ANY of them fails. All of them run
 # every time (even after an earlier failure) so one run surfaces every problem.
 #
 #   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
 #      a. No em-dash (U+2014) in any git-tracked file outside .claude/skills/,
 #         which holds Matt's installed copies that this repo doesn't own.
-#      In b to e, a skill is a skills/<bucket>/<skill>/ directory or a
-#      kaizen/skills/<skill>/ one. The latter are kaizen-only skills, which
-#      belong to kaizen and which `npx skills add` of this repo skips.
+#      In b to e, a skill is a skills/<bucket>/<skill>/ directory.
 #      b. Every skill's SKILL.md has a `description:` that parses as a YAML
 #         scalar (quote it when it contains ": ").
 #      c. Every skill has agents/openai.yaml, and its
 #         `allow_implicit_invocation` matches `disable-model-invocation`:
 #         false for a user-invoked skill, absent or true otherwise.
 #      d. No user-invoked skill calls another user-invoked skill through the
-#         Skill tool. User-invoked names come from skills/, kaizen/skills/
-#         and the upstream skills installed under .claude/skills/.
+#         Skill tool. User-invoked names come from skills/ and the upstream
+#         skills installed under .claude/skills/.
 #      e. Every skill's frontmatter `name:` equals its directory name.
-#      f. No git-tracked SKILL.md under skills/ or kaizen/skills/ holds `$`
+#      f. No git-tracked SKILL.md under skills/ holds `$`
 #         followed by a digit: Claude Code replaces $0, $1... in a skill's
 #         text with its invocation arguments, so a script that needs them
 #         lives in the skill's scripts/ folder instead.
 #   2. Wiring parity:
 #      a. Every skills/<bucket>/<skill> directory appears exactly once in a
 #         README bucket table, and the README lists no skill that isn't on disk.
-#         Kaizen-only skills get no row: the README lists the skills that
-#         `npx skills add` of this repo installs.
 #      b. Every plugins/<plugin> has one .claude-plugin/marketplace.json entry,
 #         at the version its .claude-plugin/plugin.json gives, and one row in
 #         the README's plugin table; neither lists a plugin that isn't on disk.
 #      c. The skills in skills-lock.json are the .claude/skills/ directories.
 #   3. Links: every relative link in a git-tracked Markdown file, outside
-#      .claude/skills/ and setup-home's and setup-kaizen's seeds (both
-#      written into other repos), names a git-tracked file or directory.
+#      .claude/skills/ and setup-home's seeds (written into other repos),
+#      names a git-tracked file or directory.
 #   4. Plugins: `claude plugin validate .` passes and `claude plugin test`
 #      passes for each plugin. Prints SKIP when the claude CLI isn't on the
 #      PATH; CI installs it.
 #   5. kaizen: kaizen/scripts/check.sh, the kaizen package's own check,
 #      exits 0.
+#   6. Skill tests: each skills/<bucket>/<skill>/tests/ folder git tracks passes
+#      `python3 -B -m unittest discover -s <folder>`, one PASS or FAIL line
+#      per skill. A skill with no tests/ folder passes unchanged; a tests/
+#      folder that runs no test fails (unittest exits 5 on Python 3.12+).
 #
 # Run it before a PR, and after editing skills:
 #
@@ -75,7 +75,6 @@ report() {
   rm -f "$report_file"
 }
 
-# ── Check 1: Conventions ───────────────────────────────────────────────────
 echo "== Check 1: conventions =="
 
 # Built from its UTF-8 bytes so this file doesn't contain, and flag, the
@@ -155,8 +154,8 @@ def yaml_scalar_problem(value: str) -> Optional[str]:
         return 'contains " #" unquoted, which starts a comment; quote it'
     return None
 
-# skills/<bucket>/<skill>, and the kaizen-only kaizen/skills/<skill>.
-SKILL_FILES = glob.glob("skills/*/*/SKILL.md") + glob.glob("kaizen/skills/*/SKILL.md")
+# skills/<bucket>/<skill>.
+SKILL_FILES = glob.glob("skills/*/*/SKILL.md")
 skills = sorted(os.path.dirname(p) for p in SKILL_FILES)
 problems = []
 check = sys.argv[1]
@@ -233,18 +232,17 @@ run_convention_check user-calls "user-invoked skill calls another user-invoked s
 run_convention_check skill-names "skill name: that differs from its directory"
 
 # Same exit-status handling as the em-dash sweep.
-hits="$(git grep -n -E '\$[0-9]' -- ':(glob)skills/**/SKILL.md' ':(glob)kaizen/skills/**/SKILL.md')"
+hits="$(git grep -n -E '\$[0-9]' -- ':(glob)skills/**/SKILL.md')"
 grep_status=$?
 if [[ $grep_status -eq 0 ]]; then
   fail "\$ followed by a digit in a SKILL.md, which a skill's arguments would replace; move the script to the skill's scripts/ folder:"
   printf '%s\n' "$hits" | indent
 elif [[ $grep_status -eq 1 ]]; then
-  pass "no \$ followed by a digit in any SKILL.md under skills/ or kaizen/skills/"
+  pass "no \$ followed by a digit in any SKILL.md under skills/"
 else
   fail "git grep failed (exit $grep_status), could not complete the \$<digit> sweep"
 fi
 
-# ── Check 2: Wiring parity ─────────────────────────────────────────────────
 echo
 echo "== Check 2: wiring parity =="
 
@@ -327,7 +325,6 @@ run_parity_check skills "skills on disk and in the README differ"
 run_parity_check plugins "plugins on disk, in marketplace.json and in the README differ"
 run_parity_check lock "skills-lock.json and .claude/skills/ differ"
 
-# ── Check 3: Links ─────────────────────────────────────────────────────────
 echo
 echo "== Check 3: relative Markdown links =="
 links_file="$(mktemp)"
@@ -336,12 +333,10 @@ import os, re, subprocess, sys
 from urllib.parse import unquote
 
 # Not checked: Matt's copies, which this repo doesn't own, and setup-home's
-# and setup-kaizen's seeds, whose links resolve in the repo they are written
-# into.
+# seeds, whose links resolve in the repo they are written into.
 EXCLUDED = (
     ".claude/skills/",
     "skills/work-in-progress/setup-home/seeds/",
-    "kaizen/skills/setup-kaizen/seeds/",
 )
 
 # An inline link's target is <angle-bracketed>, or runs to whitespace or the
@@ -410,7 +405,6 @@ run_quiet() {
   rm -f "$report_file"
 }
 
-# ── Check 4: Plugins ───────────────────────────────────────────────────────
 echo
 echo "== Check 4: plugins (claude plugin validate and test) =="
 if command -v claude >/dev/null 2>&1; then
@@ -423,12 +417,21 @@ else
   skip "claude CLI not on the PATH, so the plugins are neither validated nor tested"
 fi
 
-# ── Check 5: kaizen ────────────────────────────────────────────────────────
 echo
 echo "== Check 5: kaizen (kaizen/scripts/check.sh) =="
 run_quiet "kaizen/scripts/check.sh" bash kaizen/scripts/check.sh
 
-# ── Summary ────────────────────────────────────────────────────────────────
+echo
+echo "== Check 6: skill tests (skills/<bucket>/<skill>/tests/) =="
+tested=0
+while IFS= read -r tests_dir; do
+  tested=$((tested + 1))
+  run_quiet "${tests_dir%/tests/} tests" python3 -B -m unittest discover -s "$tests_dir"
+done < <(git ls-files -- 'skills/*/*/tests/*' | sed -E 's#^(skills/[^/]+/[^/]+/tests/).*#\1#' | sort -u)
+if [[ $tested -eq 0 ]]; then
+  pass "no skill has a tests/ folder"
+fi
+
 echo
 if [[ $FAILURES -eq 0 ]]; then
   echo "SUMMARY: all checks passed"

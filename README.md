@@ -4,7 +4,7 @@ A few extra, optional [Agent Skills](https://agentskills.io/) that build on [Mat
 
 The overlay sits on top of Matt's skills and depends on them, so install his first. Huge thanks to Matt for the foundation.
 
-The repo also hosts two Claude Code plugins and kaizen, a workflow CLI. None of them needs the skills.
+The repo also hosts two Claude Code plugins and kaizen, a workflow CLI that the skills don't use. None of them needs the skills.
 
 ## Quick start
 
@@ -45,9 +45,11 @@ These skills are still being vetted, and their behaviour may change.
 
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
+| [auto-merge](skills/work-in-progress/auto-merge/SKILL.md) | You or model | In a home `setup-home` made, lets a PR merge itself when its risk level allows it. A PR that changes nothing under the project's `code_paths` is "docs only", any other is "everything else", and the home's `AGENTS.md` names the levels each project may auto-merge. Run `/auto-merge setup <project>` to choose them. |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
-| [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `ea`, `research` and `code-review` skills without editing them. |
-| [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, folder access to each, home rules that send agents to the right project's docs, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-matt-pocock-skills`. |
+| [leak-check](skills/work-in-progress/leak-check/SKILL.md) | You or model | Keeps the private details of a home, the repo your agent sessions start in, out of its public repos. Its scripts check the staged files, a checkout or issue and PR text for the home's own names, local paths outside the project and its owners' private repos, reading the patterns from the home so the public repo never holds them. Its install steps have the agent copy the scripts into a repo and wire the `staged` one in as a commit hook, and in a home write the file and variable the scripts read the patterns through. |
+| [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `ea`, `research`, `code-review`, `implement` and `implement-spec` skills without editing them, and say how to size a change. Its notes merge a spec's ticket into the integration branch only when the project's check passes (or the project has none), and clean up a merged or dropped ticket, or a merged spec. |
+| [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, with each one's check command, folder access to each, home rules that send agents to the right project's docs, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-matt-pocock-skills`. |
 
 ## Install options
 
@@ -83,7 +85,9 @@ From a shell it's `claude plugin install agent-progress --marketplace aaronsilin
 
 ## kaizen
 
-When coding agents work across public and private repositories, they do the mechanical steps a little differently each time, and sooner or later a private repository's name or a local path lands in a public commit. [kaizen](kaizen/README.md) is a command-line tool that does those steps the same way every time: it gives each ticket its own worktree, opens the pull request, and checks every commit, pull request and issue before it goes out so nothing from a private repository reaches a public one. It works from a home repository, one repository where your agent sessions start and that keeps the workflow instructions they follow the same for every project. Install it with `uv tool install kaizen-kit`. It's a separate product from the skills, and `npx skills` doesn't install it.
+[kaizen](kaizen/README.md) is a command-line tool whose pre-commit hooks check a home's and its projects' commits, including the leak check for private repositories' details. Install it with `uv tool install kaizen-kit`. It's a separate product from the skills, and `npx skills` doesn't install it.
+
+The package also holds workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`) that the skills don't use, and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. `pocock-sidecar` holds the ticket and spec workflow, `leak-check` the leak check, and `auto-merge` the choice of which PRs merge themselves. A home that runs kaizen's commit hooks keeps kaizen installed for them until that removal.
 
 ## Contributing
 

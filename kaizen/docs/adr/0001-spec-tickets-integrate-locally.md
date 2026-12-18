@@ -1,5 +1,7 @@
 # Spec tickets integrate locally behind a check, with no per-ticket PRs
 
+_Carried by `pocock-sidecar` since 2026-12-17 (#371): its `implement-spec` note's integration steps are the current implementation, and `kaizen spec integrate` and the `ticket` commands below are no longer used by the skills, which #369 removes._
+
 A spec's tickets are merged into its integration branch on the user's machine, one at a time in a scratch worktree, and the integration branch is pushed only after the project's check command passes on the merged result.
 Ticket branches are never pushed, and no ticket gets its own PR or CI run.
 Review runs once over the whole integration branch, and a single PR merges the spec into the default branch, where CI runs.

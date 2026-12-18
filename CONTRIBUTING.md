@@ -18,6 +18,7 @@ Skills follow [Matt's authoring conventions](https://github.com/mattpocock/skill
 - A skill's directory takes its frontmatter `name:`.
 - Every skill ships `agents/openai.yaml` in Matt's shape. User-invoked skills set `policy.allow_implicit_invocation: false`.
 - Spell it "sub-agent".
+- Write a skill as instructions an agent carries out with judgement. Keep a script only where it must run with no agent present, such as a commit hook's body, or where its logic is too fiddly to state in prose.
 
 One exception to Matt's conventions: skill frontmatter keeps `argument-hint` wherever a skill has one, so the slash-command prompt still hints at what to pass.
 
@@ -55,9 +56,21 @@ It works from any directory.
 The script's header comment is the list of what it checks, and each failure names the file, line and fix.
 The plugin checks need the `claude` CLI on the PATH and report SKIP without it; CI installs it.
 
-The skills under `kaizen/skills/` are kaizen-only: they belong to kaizen, get no README row, and `npx skills add` of this repo skips them.
-
 CI (`.github/workflows/check.yml`) runs the same command on every pull request and on pushes to `main`.
+
+### Skill tests
+
+A skill's tests live in its own folder, in `skills/<bucket>/<skill>/tests/`, as `test_*.py` files.
+They use Python's standard-library `unittest`, so they need no package and no install.
+A test drives the skill's script as a whole, through its arguments, exit code, output and the files it leaves, and finds the script from its own path, not from the working directory.
+
+The check command finds each skill's `tests/` folder and runs `python3 -B -m unittest discover` on it, with one PASS or FAIL line per skill.
+A skill with no `tests/` folder passes unchanged, but a `tests/` folder that runs no test fails on Python 3.12 or later.
+To run one skill's tests alone:
+
+```bash
+python3 -B -m unittest discover -s skills/<bucket>/<skill>/tests
+```
 
 ## Upstream
 
@@ -66,6 +79,8 @@ CI (`.github/workflows/check.yml`) runs the same command on every pull request a
 ## kaizen
 
 kaizen lives in `kaizen/`, with a `src` layout and its own `pyproject.toml` and lock file.
+The skills don't use its workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them; their work is in `pocock-sidecar`, `leak-check` and `auto-merge`.
+Its commit hooks stay until then.
 Its glossary, decisions and domain map start from [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
 Run everything through `uv` from `kaizen/`:
 

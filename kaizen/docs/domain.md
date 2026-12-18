@@ -18,10 +18,6 @@ Each command's `--help` says what it checks and does; this map holds only what `
 - `kaizen/scripts/check.sh`: kaizen's check command, and the one list of what it runs.
 - `kaizen/scripts/release_check.py`: the release workflow's version and wheel checks, also runnable by hand.
   The workflow itself is `.github/workflows/release.yml` at the repo root, run only by `kaizen-v*` tags.
-- `kaizen/skills/`: kaizen-only skills, which a home installs by URL and `npx skills add` of the repo skips.
-  The root `scripts/check.sh` checks their conventions, as it does the general skills'.
-- `kaizen/skills/kaizen-workflows/`: the **sidecar skill**: a short `SKILL.md` that sends an agent to the notes file for its kind of work.
-- `kaizen/skills/setup-kaizen/`: the user-invoked skill that layers kaizen onto a home the general `setup-home` skill made, or audits a kaizen home, writing from the seed files in its `seeds/`.
 
 Paths below are relative to `kaizen/src/kaizen/`.
 
@@ -85,4 +81,3 @@ One module per command; each group's `--help` lists them.
 - `ticket ship` and `ticket finish` refuse a spec's ticket and point to `spec integrate`; `spec integrate` pushes only after the check command passes, and never pushes the ticket branch (ADR 0001).
 - `project add` prompts only through its `ask` seam, set only when stdin is a terminal, and refuses a missing required key otherwise.
 - Tests replace git and gh with the recording runner, except the `*_git.py` tests, which run real git in a temporary repo and never touch GitHub; fixtures use generic homes, owners and paths, and `test_dry_run.py` fails on any git or gh call a `--dry-run` makes that is not a query.
-- The sidecar skill names no home, owner, repo or local path (ADR 0002), and names a home file as plain text, since its links resolve only inside the skill.

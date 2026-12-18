@@ -1,5 +1,7 @@
 # The leak check guards public text only
 
+_Carried by the `leak-check` skill since 2026-12-17 (#372): its `staged`, `checkout` and `text` scripts are the current implementation, and the installed `staged` hook keeps the hard stop below with no skill loaded; kaizen's own leak check, in its hook and commands, stays until #369 removes kaizen, but no skill runs it._
+
 The leak check protects against one harm: a home's details reaching a public repo.
 It runs only for a public project, on commits, on `spec integrate`, on `project leak-check`, and on the issue, spec and PR text kaizen sends to GitHub; a private project is never checked.
 In a public project it refuses the home's own leak patterns, every local path outside the project, and every repo of the home's owners that is not a registered public project, whether the home registers it or not.
