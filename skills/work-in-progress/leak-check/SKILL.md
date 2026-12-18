@@ -1,89 +1,47 @@
 ---
 name: leak-check
-description: "Check that text bound for a public repo names nothing private from the home. It checks private names and paths, not secrets or credentials. Use when the home's leak-check hook blocks a git commit, git push or gh post, before publishing text the hook does not see, or to install or update the hook in a home."
-allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/*)
+description: "Review what goes out to a public project so it names nothing private from the home: its name, paths or other projects. Use before a git commit, push, tag or merge in a public project, and before posting an issue, PR or comment to one. Not for secrets or credentials."
 ---
 
 # Leak check
 
-A **home** is the repo agent sessions start in, with a `projects/` folder registering each project they work on, one page per project.
-The leak check keeps the home's private details out of its **public** projects. A private project is skipped with a message.
+A **home** is the repo agent sessions start in, with a `projects/` folder holding one page per project.
+The goal: nothing you commit, push or post to a **public** project leaks a private detail of the home.
+A project is public when its page in `projects/` says `public: true`; a private project needs no check.
+The check is your own review, with judgement: no script, hook or config file runs it.
+It covers names and paths only; secrets and credentials are out of its scope.
 
-## The rules
+## What is private
 
-Each rule refuses what the home's facts don't cover, and the script prints each finding's fix:
+Read the home's `AGENTS.md` and every page in its `projects/` before the first check, and follow any rule they add.
+Private, in a public project's text:
 
-- **own reference**: one of the home's own patterns, `leak.own` in its `leak-check.toml`, in any case.
-- **outside path**: a path under a home directory (`~`, `~<user>`, `$HOME`, `/home/<user>`, or the user's own in any case) outside the project's main checkout and the paths the home allows. The home, the other projects and a linked worktree's own folder are outside too, and so is the project's own path in another case than its page's. The homes of the container and CI users `node`, `runner` and `vscode` are not home directories here, unless one is the user's own. One counts as the user's own only when `HOME` is that folder, so a committed `/home/runner/...` path passes locally but is refused in GitHub Actions, where `HOME` is `/home/runner`. Every tracked file is checked, binary ones too; there a `~` path counts only with two folders of two or more characters, since a shorter one is likely noise. A placeholder is not a path: `~/` or `$HOME/`, at most one word, then only `<...>` or `$variable` folders, such as `~/<dir>/<name>`.
-- **private repo**: `<owner>/<repo>` of an owner a registered project names, neither a registered public project nor allowed. Third-party owners are never flagged.
+- the home: its name, its repo (`<owner>/<repo>`, in a URL too) and its local path;
+- the home's other projects: their names, repos and local paths;
+- every local path outside the public project's own files, its own absolute path included, such as `~/...`, `$HOME/...`, `/Users/<user>/...` or `/home/<user>/...`.
 
-## The home
+A placeholder such as `~/<dir>` or `<owner>/<repo>` names nothing, so it passes.
+Judge by what the text names, not by its spelling: a respelled path, another case or a partial name still leaks.
 
-The scripts find the home through `LEAK_CHECK_HOME`, the home's root, or else through `leak-check.toml` in the current folder or above it.
-The hook sets `LEAK_CHECK_HOME` from `CLAUDE_PROJECT_DIR` when it is unset; a run by hand from a project's checkout needs the variable set.
-The patterns stay in the home, never in the public repo:
+## When
 
-```toml
-[leak]
-own = ["<owner>/<home-repo>", "<the home's path>"]
-allow = ["~/<tool-dir>", "<owner>/<archived-repo>"]   # optional: outside paths and repos to allow
-```
+Check in a public project:
 
-## The hook
+- before each commit, push, tag or merge;
+- before each issue, PR, comment or release text you post to it, title included.
 
-The check lives only in the home: a Claude Code `PreToolUse` hook on `Bash` in the home's `.claude/settings.json` runs `scripts/hook.py` from the home's copy of this skill.
-No project repo holds a copy or a commit hook.
+## How
 
-**Rule for agents:** run each `git commit`, `push`, `tag` or `merge`, and each `gh` post, alone, as one plain command in this form:
-
-```sh
-git -C <absolute path> commit -m "<plain text>"     # or -F <file>; tag and merge alike
-git -C <absolute path> push -u origin <branch>      # always name the remote
-gh issue|pr|release <verb> -R <owner>/<repo> --title "<plain text>" --body-file <file>
-```
-
-Text comes from `-m`, `--title`, `--body`, `--comment`, `--subject` or `--notes` with plain quoted text, or from an existing file.
-A commit, a merge and an annotated or signed tag must give their message with `-m` or `-F`, never `--no-edit`.
-A gh post names `-R` right after its verb.
-Ref names on the command line, such as a tag's name, and every other option value of a gh post are checked as text too.
-The hook guards any command that names such a verb with git or gh; reads such as `git log` or `gh pr view` pass.
-In this form it reads the target and the text exactly, runs the scripts below on a public target, and blocks the command when they refuse; a push is checked for the repo its remote names, and a remote whose push URLs name more than one repo, or a URL that is neither a GitHub repo nor a local path, is blocked.
-It blocks every other form of a guarded command, such as one joined with `&&`, `|` or `;`, text with `$` or backquotes, a here-document, a missing `-C` or `-R`, or a `gh` post the form does not cover, such as `gh api` writes or `--fill`.
-Each block names the form, so rewrite the command and rerun; stage files with `git add` in a call of its own.
-
-Not checked:
-
-- A commit, push or post made outside an agent session, such as from the user's terminal.
-- Commands inside a script file or an interpreter, such as `python3 -c`, and git or gh aliases already in the user's config.
-- What a push sends beyond the checkout's tracked files: commit messages, earlier history, other branches and tags, such as a private checkout's commits pushed to a public remote.
-- Commits that arrive through `fetch`, `pull`, `cherry-pick`, `rebase` or `revert`.
-- An edit to the home's `projects/` pages or `leak-check.toml`, which can turn the check off. A home can deny those writes in its permissions.
-- A script, alias, shell profile or git config that an agent writes itself, such as `core.fsmonitor` or a git hook, which runs commands the hook never sees.
-
-## The scripts
-
-Run each from the project's main checkout or one of its linked worktrees, such as a ticket worktree; that checkout picks the project.
-A worktree outside the project's folder may name its own path only when `leak.allow` holds that folder.
-
-| Script | Checks | When |
-| --- | --- | --- |
-| `sh "${CLAUDE_SKILL_DIR}/scripts/staged.sh"` | the index; file names passed are ignored | the hook runs it before an agent's commit |
-| `sh "${CLAUDE_SKILL_DIR}/scripts/checkout.sh" [<checkout>]` | a checkout's tracked files, default the current one | the hook runs it before an agent's push; run it before a push the hook did not see |
-| `sh "${CLAUDE_SKILL_DIR}/scripts/text.sh" [--repo <owner>/<repo>] [<file>...]` | the files named, or stdin when none or `-`, for `--repo`'s project or else the checkout's | the hook runs it before a `gh` post; run it on text the hook does not see |
-
-`--repo` names the repo the text is bound for, so it may run from any folder; a repo the home doesn't register is checked as public.
-
-Each exits 0 when nothing leaks or the project is private, and prints which.
-Each exits 1 with `refused:` in two cases, and the refusal names its fix:
-
-- **findings**: each as `<file>:<line>` (or `<file> line <n>` and `stdin line <n>` for text), then the rule, the match and the rule's fix. Fix every one, then run the script again until it passes.
-- **setup**: the home, its `leak-check.toml` or the checkout can't be read, such as no home found. The refusal names the check that failed instead of findings; fix that, as it says, and run again.
-
-Each exits 2 on a usage error, such as an unknown option, and prints its usage; so does `checkout` given more than one checkout.
-No script checks a commit that is not checked out: the integrate steps check the merged tree in a worktree.
-
-The scripts need `python3`, 3.11 or later.
-
-## Install
-
-To install or update the hook in a home, follow [install.md](install.md).
+1. Read all of what goes out:
+   - a commit: the staged diff and the message;
+   - a push: every commit not yet on the remote, each message and diff;
+   - a tag or merge: its message, and a merge's merged changes;
+   - a post: its title and its body.
+2. Note each leak, by the rules in **What is private**.
+3. Fix each leak:
+   - name a skill in place of a private file;
+   - write a placeholder in place of a private path or repo;
+   - remove a private name the text does not need.
+   For a leak in a commit already made, amend or rewrite that commit before the push.
+   Ask the user before you rewrite commits that are already on a remote.
+4. Read the fixed text again. The check is done when a full read finds no leak.

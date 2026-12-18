@@ -11,7 +11,7 @@ Suggest committing them on a branch and merging through a PR, so the change is r
 
 - name every pending file, of both kinds of `pending` line, in `git add`, in place of a placeholder;
 - keep the `git switch -c` line when the `branch:` line says `keep the git switch`, and leave it out when it says `leave out the git switch`, which it does on a branch other than the repo's default one;
-- fill in the home's absolute path for `<root>` and its GitHub `owner/repo` for `<owner/repo>`, so an agent can run each line too, in the form the leak-check hook allows.
+- fill in the home's absolute path for `<root>` and its GitHub `owner/repo` for `<owner/repo>`, so an agent can run each line too.
 
 When any line is `pending, with /setup-matt-pocock-skills output:`, the block stages that output too: say so, naming those files, and say why, which is that they belong to the home, since every session started in it reads them.
 

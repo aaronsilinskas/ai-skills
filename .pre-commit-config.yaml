@@ -1,14 +1,8 @@
-# .claude/skills/ holds upstream's copies, which this repo doesn't edit. The leak check reads the
-# staged files itself, so it still covers them.
+# .claude/skills/ holds upstream's copies, which this repo doesn't edit.
 exclude: ^\.claude/skills/
 repos:
   - repo: local
     hooks:
-      - id: kaizen-leak-check
-        name: kaizen leak check
-        entry: kaizen hook leak-check
-        language: system
-        pass_filenames: false
       - id: kaizen-no-commit-to-branch
         name: kaizen no commit to branch
         entry: kaizen hook no-commit-to-branch

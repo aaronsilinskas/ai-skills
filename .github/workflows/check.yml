@@ -26,6 +26,4 @@ jobs:
         run: npm install --global @anthropic-ai/claude-code@2.1.332
 
       - name: Check command
-        # The full leak check needs a home's facts, which no runner has, so it runs on the
-        # contributor's machine.
         run: bash scripts/check.sh

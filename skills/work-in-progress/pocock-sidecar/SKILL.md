@@ -8,10 +8,6 @@ description: "Notes that refine Matt Pocock's ea, research, code-review, impleme
 Rules that refine Matt Pocock's skills, kept beside them so his skills stay as installed.
 A **home** is the repo agent sessions start in, with a `projects/` folder holding one page per project they work on.
 
-## The leak-check hook
-
-In a home with the leak-check hook, write each `git commit`, `push`, `tag` and `merge`, and each `gh` post, in the form the leak-check skill's **Rule for agents** gives, even where a note shows a shorter command.
-
 ## Precedence
 
 Where a note differs from Matt's skill, the note wins.
