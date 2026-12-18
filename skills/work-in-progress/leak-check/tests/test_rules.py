@@ -126,16 +126,65 @@ class HomeSpellingTest(LeakHomeTest):
             "under /home, in a file URL": ("file://", f"{SLASH_HOME}/other/x"),
             "tilde and a user name": ("see ", f"{TILDE}other/dev/x"),
             "tilde and a user name in a file URL": ("file://", f"{TILDE}other/dev/x"),
+            "tilde and a user name before a <...> folder": ("see ", f"{TILDE}other/<x>"),
+            "out of a container user's home through ..": (
+                "see ",
+                f"{SLASH_HOME}/node/../other/dev/priv",
+            ),
         }
         for case, (before, path) in cases.items():
             with self.subTest(case):
                 self.assert_outside_path(path, before)
+
+    def test_another_users_home_directory_with_no_folder_is_refused(self):
+        refusal = self.assert_refused(self.check(f"cd {TILDE}other/ now\n"))
+
+        self.assertIn(f"notes.md:1: outside path {TILDE}other (fix:", refusal)
 
     def test_the_users_home_directory_in_another_case_is_refused(self):
         self.assert_outside_path(f"{str(self.user).lower()}/private/x")
 
     def test_tilde_and_the_users_own_name_is_the_users_home_directory(self):
         self.assert_passes(self.check(f"see {TILDE}someone/dev/proto/x\n"))
+
+
+class RegressionGuardTest(LeakHomeTest):
+    """Every leak a review of the leak check found, from #394 on: each stays refused."""
+
+    def test_every_leak_a_review_found_stays_refused(self):
+        user, latin_1 = str(self.user), "latin-1"
+        cases = {
+            "tilde after >": f"2>{TILDE}/dev/priv/log",
+            "tilde after ;": f"make;{TILDE}/dev/priv/run",
+            "tilde after |": f"cat x|{TILDE}/dev/priv/bin",
+            "tilde after !": f"!{TILDE}/dev/priv/x",
+            "the home variable": f"see {DOLLAR}HOME/dev/priv",
+            "the home variable in braces": f"see {DOLLAR}{{HOME}}/dev/priv",
+            "tilde and a user name": f"see {TILDE}other/dev/priv",
+            "another user under /home": f"see {SLASH_HOME}/other/dev/priv",
+            "the user's home directory in another case": f"see {user.lower()}/dev/priv",
+            "an own pattern in another case": "part of OWNER/HOME",
+            "a named folder after a <...> folder": f"see {TILDE}/dev/<x>/priv",
+            "a named folder after a variable folder": f"see {DOLLAR}HOME/{DOLLAR}X/priv",
+            "out of a variable folder through ..": f"see {TILDE}/dev/{DOLLAR}X/../priv",
+            "a variable folder's default": f"see {DOLLAR}HOME/dev/{DOLLAR}{{P:-priv}}",
+            "a variable folder's stripped prefix": f'see {DOLLAR}HOME/{DOLLAR}{{1#"priv"}}',
+            "a Latin-1 folder": f"see {TILDE}/caf\xe9/priv/x",
+            "a Latin-1 user under /home": f"see {SLASH_HOME}/j\xf6rg/dev/priv",
+            "a Latin-1 folder under the home variable": f"see {DOLLAR}HOME/r\xe9sum.../priv",
+            "a control byte in a folder": f"see {TILDE}/de\x01v/priv",
+            "out of a container user's home": f"see {SLASH_HOME}/node/../other/dev/priv",
+            "tilde and a user name with no folder": f"cd {TILDE}other/ now",
+            "tilde and a user name before a <...> folder": f"see {TILDE}other/<x>",
+            "a binary file": f"a\0b\nsee {TILDE}/dev/priv/x",
+        }
+        for case, text in cases.items():
+            with self.subTest(case):
+                self.repo(self.proto)
+                (self.proto / "notes.md").write_bytes(f"{text}\n".encode(latin_1))
+                self.git(self.proto, "add", "notes.md")
+
+                self.assert_refused(self.run_script("checkout"))
 
 
 class PrivateRepoTest(LeakHomeTest):

@@ -28,6 +28,14 @@ class TextTest(LeakHomeTest):
         self.assertNotIn("register", refusal)
         self.assertNotIn(str(title), refusal)
 
+    def test_text_holding_a_nul_byte_inside_a_path_is_refused_not_a_traceback(self):
+        path = f"{TILDE}/de\0v/priv"
+        self.repo(self.proto)
+
+        refusal = self.assert_refused(self.run_script("text", stdin=f"see {path}\n"))
+
+        self.assertIn(f"stdin line 1: outside path {path} (fix:", refusal)
+
     def test_text_on_stdin_is_checked_with_no_file_or_a_dash(self):
         for args in ([], ["-"]):
             with self.subTest(args=args):
