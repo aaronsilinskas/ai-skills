@@ -18,7 +18,8 @@ The skills come from [aaronsilinskas/ai-skills](https://github.com/aaronsilinska
 
 ## Move a home off kaizen
 
-1. Replace each `kaizen hook` entry in `.pre-commit-config.yaml` with its new hook, as the list above says.
-2. Move the home's `leak.allow` list from `kaizen.toml` to a line in the home's own section of its `AGENTS.md`, where the `leak-check` skill reads it.
-3. Delete `kaizen.toml`, and unset `KAIZEN_HOME`.
-4. Uninstall kaizen with `uv tool uninstall kaizen-kit`.
+1. Delete the `kaizen-leak-check` entry from `.pre-commit-config.yaml`, since the leak check has no hook; a commit made from a terminal is then not checked.
+2. Replace each other `kaizen hook` entry, and each call to kaizen in CI, with its new hook, as the list above says.
+3. Move the home's `leak.allow` list from `kaizen.toml` to a line in the home's own section of its `AGENTS.md`, where the `leak-check` skill reads it.
+4. Delete `kaizen.toml`, and unset `KAIZEN_HOME`; the `leak-check` skill learns the home's name, repo and path from the home itself, so `leak.own` does not move.
+5. Uninstall kaizen with `uv tool uninstall kaizen-kit`.

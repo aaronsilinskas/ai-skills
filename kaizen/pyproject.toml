@@ -1,7 +1,7 @@
 [project]
 name = "kaizen-kit"
 dynamic = ["version"]
-description = "Retired: its leak check, hooks and workflow now live in the aaronsilinskas/ai-skills skills"
+description = "Retired. Its leak check, hooks and workflow now live in skills from aaronsilinskas/ai-skills"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
