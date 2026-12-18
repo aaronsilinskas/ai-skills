@@ -13,6 +13,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import NamedTuple
 
@@ -21,8 +22,6 @@ ENV_VAR = "LEAK_CHECK_HOME"
 KAIZEN_FILE = "kaizen.toml"
 KAIZEN_ENV_VAR = "KAIZEN_HOME"
 REGISTRY = "projects"
-WORKTREES = ".claude/worktrees"
-"""A project's worktree root when its page sets no ``worktree_root``, relative to its path."""
 
 INSTALL_FIX = (
     f"run the leak-check skill's install step in the home: it creates {HOME_FILE}, from the"
@@ -33,7 +32,6 @@ _FIX_BY_ALLOWING = f"add it to leak.allow in the home's {HOME_FILE}"
 _MALFORMED_ALLOW = (
     "is malformed: 'leak.allow' must be a list of local paths (~/… or /…) and owner/repo"
 )
-
 
 
 class Rule(NamedTuple):
@@ -50,17 +48,21 @@ OUTSIDE_PATH = Rule(
 )
 PRIVATE_REPO = Rule("private repo", f"remove it, or {_FIX_BY_ALLOWING}")
 
-# What may come just before a ``~/`` path: the start of a word in prose, markup, code or a
-# setting, or a ``/`` or ``@`` it is glued to, as in a ``file://`` URL or an ``@`` alias. A
-# ``~/`` after anything else, such as ``/~(.*?)~/g`` in a regex or minified code, names no path.
-# The user's home directory is specific enough to be found after anything. What ends a path:
-_TILDE_START = r"""\s'"`(\[{<=:,/@"""
+# What may come just before a ``/home/`` path: the start of a word in prose, markup, code or a
+# setting, a shell operator, or an ``@`` it is glued to; and before a ``~`` path, a ``/`` too, as
+# in a ``file://`` URL. A path after anything else, such as ``/~(.*?)~/g`` in a regex or
+# ``src/home/x``, names no home. ``$HOME`` and the user's home directory are specific enough to
+# be found after anything, and the latter in any case. What ends a path:
+_PATH_START = r"""\s'"`(\[{<>=:,;|!@"""
+_TILDE_START = _PATH_START + "/"
 _PATH_END = r"""\s'"`<>()\[\]{},;:*|\\"""
-# A ``<...>`` folder, which a path holds only right after a ``/``, and a path that is ``~/`` and
-# at most one word: placeholders, not paths. A path with a ``<...>`` folder is a placeholder only
-# when what comes before that folder is one too, so real folder names before it are still found.
-_PLACEHOLDER_FOLDER = rf"(?<=/)<[^/{_PATH_END}]+>"
-_ONE_WORD_PLACEHOLDER = re.compile(r"~(?:/[A-Za-z]*)?")
+_HOME_VARIABLES = ("$HOME", "${HOME}")
+# A ``<...>`` or ``$variable`` folder, which a path holds only right after a ``/``, and a path
+# that is ``~/`` or ``$HOME/`` and at most one word: placeholders, not paths. A path with such a
+# folder is a placeholder only when what comes before that folder is one too, so real folder
+# names before it are still found.
+_PLACEHOLDER_FOLDER = rf"(?<=/)(?:<[^/{_PATH_END}]+>|\$\{{?\w+)"
+_ONE_WORD_PLACEHOLDER = re.compile(r"(?:~|\$HOME|\$\{HOME\})(?:/[A-Za-z]*)?")
 
 
 class Refusal(Exception):
@@ -88,7 +90,6 @@ class Project:
     path: Path
     github: str
     public: bool
-    worktree_root: Path
 
 
 # Home discovery
@@ -99,11 +100,11 @@ def find_home(start: Path, env: Mapping[str, str]) -> Home:
 
     Inside a linked git worktree of the named home, the worktree is the home. Refuses when the
     variable names a folder with no home file, when neither finds a home, when they find
-    different homes, or when the home file is malformed. A home set up only for kaizen is
-    refused with the install step as the fix: ``kaizen.toml`` and ``KAIZEN_HOME`` are never read.
+    different homes, or when the home file is malformed. kaizen's ``kaizen.toml`` and
+    ``KAIZEN_HOME`` are never the home; they only choose the fix a refusal gives.
     """
     value = env.get(ENV_VAR)
-    named = _absolute(value, Path.home()) if value else None
+    named = _variable_root(ENV_VAR, value) if value else None
     found = _search_upward(start.resolve(), HOME_FILE)
     if named:
         if not (named / HOME_FILE).is_file():
@@ -125,7 +126,14 @@ def find_home(start: Path, env: Mapping[str, str]) -> Home:
         print(f"warning: home: using the worktree {found}; {ENV_VAR} names {named}", file=sys.stderr)
         root = found
     if root is None:
-        if _search_upward(start.resolve(), KAIZEN_FILE) or env.get(KAIZEN_ENV_VAR):
+        kaizen_home = env.get(KAIZEN_ENV_VAR)
+        if kaizen_home and (_variable_root(KAIZEN_ENV_VAR, kaizen_home) / HOME_FILE).is_file():
+            raise Refusal(
+                f"home: {ENV_VAR} is unset, but {KAIZEN_ENV_VAR}'s {kaizen_home} holds {HOME_FILE}",
+                f"set {ENV_VAR} as the leak-check skill's install step says, and restart the"
+                " session so it reads the variable",
+            )
+        if _search_upward(start.resolve(), KAIZEN_FILE) or kaizen_home:
             raise Refusal(
                 f"home: no {HOME_FILE} found: {ENV_VAR} is unset and no {HOME_FILE} is in"
                 f" {start} or above it; the home has only kaizen's {KAIZEN_FILE}",
@@ -138,6 +146,16 @@ def find_home(start: Path, env: Mapping[str, str]) -> Home:
             f" a new home gets {HOME_FILE} from the leak-check skill's install step",
         )
     return _read_home_file(root)
+
+
+def _variable_root(variable: str, value: str) -> Path:
+    try:
+        return _absolute(value, Path.home())
+    except RuntimeError as exc:
+        raise Refusal(
+            f"home: {variable} is {value}, whose user has no home directory here",
+            f"set {variable} to the home's root, written from / or ~/",
+        ) from exc
 
 
 def _search_upward(start: Path, name: str) -> Path | None:
@@ -240,11 +258,7 @@ def _project(name: str, page: Path, fields: dict[str, str | bool]) -> Project:
             f"{page}: field 'github' is {github!r}, not owner/repo",
             "set it to the GitHub repo, such as owner/example",
         )
-    public = _bool_field(page, fields, "public")
-    worktree_root = (
-        _path_field(page, fields, "worktree_root") if "worktree_root" in fields else path / WORKTREES
-    )
-    return Project(name, path, github, public, worktree_root)
+    return Project(name, path, github, _bool_field(page, fields, "public"))
 
 
 def _str_field(page: Path, fields: dict[str, str | bool], key: str) -> str:
@@ -285,21 +299,15 @@ def _path_field(page: Path, fields: dict[str, str | bool], key: str) -> Path:
 
 def resolve_checkout(path: Path | None, projects: list[Project]) -> tuple[Project, Path]:
     """The project in *projects*, and the checkout's root, for the git checkout at *path*
-    (default: the current folder's): the project's main checkout, a worktree directly under its
-    worktree root, or a linked worktree of its main checkout, wherever it is."""
+    (default: the current folder's): the project's main checkout, or a linked worktree of it,
+    wherever it is."""
     root = _toplevel(path.expanduser() if path is not None else None)
     resolved = root.resolve()
-    # Main checkouts first, so a project's checkout is never taken for a sibling's worktree.
-    owner = (
-        next((p for p in projects if p.path.resolve() == resolved), None)
-        or next((p for p in projects if p.worktree_root.resolve() == resolved.parent), None)
-        or _linked_worktree_owner(root, projects)
-    )
+    owner = next((p for p in projects if p.path.resolve() == resolved), None)
+    owner = owner or _linked_worktree_owner(root, projects)
     if owner:
         return owner, root
-    places = ", ".join(
-        f"{p.path} (or a worktree of it, or under {p.worktree_root})" for p in projects
-    )
+    places = ", ".join(f"{p.path} (or a linked worktree of it)" for p in projects)
     action = "run from" if path is None else "run from, or pass,"
     raise Refusal(
         f"{root} is not the main checkout, or a worktree, of one of this home's projects",
@@ -349,10 +357,11 @@ class Rules:
 
     @classmethod
     def for_project(
-        cls, project: Project, checkout: Path, projects: list[Project], home: Home, user_home: Path
+        cls, project: Project, projects: list[Project], home: Home, user_home: Path
     ) -> Rules:
-        """The rules for *project*'s *checkout*, which may be a linked worktree anywhere."""
-        paths = [project.path, checkout, project.worktree_root, *home.leak_allow_paths]
+        """The rules for *project*. Only its main checkout's path and the paths the home allows
+        are inside it: a linked worktree's own path may lie in the home or another project."""
+        paths = [project.path, *home.leak_allow_paths]
         public_repos = [p.github for p in projects if p.public]
         return cls(
             own=home.leak_own,
@@ -367,21 +376,31 @@ class Rules:
     @property
     def grep_literals(self) -> list[str]:
         """The fixed strings every candidate line holds one of, matched case-insensitively."""
-        return [*self.own, "~/", f"{self.user_home}/", *(f"{owner}/" for owner in self.owners)]
+        homes = ["~", *(f"{variable}/" for variable in _HOME_VARIABLES), "/home/"]
+        return [*self.own, *homes, f"{self.user_home}/", *(f"{owner}/" for owner in self.owners)]
+
+    @cached_property
+    def _paths(self) -> re.Pattern[str]:
+        """A local path: one under ``~``, ``~<user>``, ``$HOME``, ``/home/<user>`` or the
+        user's home directory."""
+        home = (
+            rf"(?<![^{_TILDE_START}])~(?:[A-Za-z_][\w.-]*)?"
+            r"|\$HOME|\$\{HOME\}"
+            rf"|(?i:{re.escape(str(self.user_home))})"
+            rf"|(?:(?<![^{_PATH_START}])|(?<=file://))/home/[^/{_PATH_END}]+"
+        )
+        return re.compile(rf"(?:{home})/(?:{_PLACEHOLDER_FOLDER}|[^{_PATH_END}])*")
 
     def findings(self, text: str) -> list[tuple[Rule, str]]:
         """``(rule, match)`` for each reference in the line *text* the home doesn't cover."""
-        found = [(OWN_REFERENCE, pattern) for pattern in self.own if pattern in text]
-        home = re.escape(str(self.user_home))
-        paths = re.compile(
-            rf"(?:(?<![^{_TILDE_START}])~|{home})/(?:{_PLACEHOLDER_FOLDER}|[^{_PATH_END}])*"
-        )
-        for path in map(_trim, paths.findall(text)):
+        folded = text.casefold()
+        found = [(OWN_REFERENCE, pattern) for pattern in self.own if pattern.casefold() in folded]
+        for path in map(_trim, self._paths.findall(text)):
             if not _placeholder(path) and not self._path_allowed(path):
                 found.append((OUTSIDE_PATH, path))
         if self.owners:
             # A local path is judged by the path rule alone, never also as a repo.
-            outside_paths = paths.sub(" ", text)
+            outside_paths = self._paths.sub(" ", text)
             owners = "|".join(map(re.escape, self.owners))
             for repo in re.findall(rf"(?<![\w.-])(?:{owners})/[\w.-]+", outside_paths, re.I):
                 repo = _trim(repo).removesuffix(".git")
@@ -390,6 +409,9 @@ class Rules:
         return found
 
     def _path_allowed(self, path: str) -> bool:
+        first = path.partition("/")[0]
+        if first.startswith("~") and first not in ("~", f"~{self.user_home.name}"):
+            return False  # another user's home is never inside a project
         absolute = _absolute(path, self.user_home)
         return any(absolute.is_relative_to(allowed) for allowed in self.allowed_paths)
 
@@ -407,13 +429,15 @@ def _placeholder(path: str) -> bool:
 
 
 def _absolute(path: str, user_home: Path) -> Path:
-    """*path* resolved, with ``~`` taken as *user_home* and ``~user`` as that user's home."""
-    if path == "~" or path.startswith("~/"):
-        path = str(user_home) + path[1:]
+    """*path* resolved, with ``~``, ``~<the user's name>``, ``$HOME`` and ``${HOME}`` taken as
+    *user_home*, and ``~<another user>`` as that user's home; ``RuntimeError`` when it has none."""
+    first, slash, rest = path.partition("/")
+    if first in ("~", f"~{user_home.name}", *_HOME_VARIABLES):
+        path = f"{user_home}{slash}{rest}"
     return Path(path).expanduser().resolve()
 
 
-def _refuse_findings(rules: Rules, lines: list[tuple[str, str]], what: str, fix: str) -> None:
+def _refuse_findings(rules: Rules, lines: list[tuple[str, str]], kind: str, fix: str) -> None:
     findings = [
         f"{where}: {rule.label} {match} (fix: {rule.fix})"
         for where, text in lines
@@ -421,7 +445,7 @@ def _refuse_findings(rules: Rules, lines: list[tuple[str, str]], what: str, fix:
     ]
     if findings:
         raise Refusal(
-            f"leak check: {what} points outside this project:\n"
+            f"leak check: {kind} points outside this project:\n"
             + "\n".join(f"  {finding}" for finding in findings),
             fix,
         )
@@ -429,18 +453,19 @@ def _refuse_findings(rules: Rules, lines: list[tuple[str, str]], what: str, fix:
 
 def _candidates(checkout: Path, staged: bool, literals: list[str]) -> list[tuple[str, str]]:
     """``(file:line, text)`` for each tracked line holding one of *literals*, matched
-    case-insensitively, since GitHub owners are; the rules decide which lines are refused."""
+    case-insensitively, since GitHub owners are; the rules decide which lines are refused. Bytes
+    that are not UTF-8 are replaced, so a path around them is still found."""
     patterns = [arg for literal in literals for arg in ("-e", literal)]
     source = ["--cached"] if staged else []
-    cmd = ["git", "-C", str(checkout), "grep", "--no-color", *source, "-n", "-I", "-F", "-i"]
-    result = subprocess.run(cmd + patterns, capture_output=True, text=True)
+    cmd = ["git", "-C", str(checkout), "grep", "--no-color", *source, "-z", "-n", "-I", "-F", "-i"]
+    result = subprocess.run(cmd + patterns, capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode == 1:  # git grep exits 1 when nothing matches
         return []
     if result.returncode != 0:
         raise Refusal(f"git grep failed in {checkout}: {result.stderr.strip()}", "rerun it")
     lines = []
-    for line in result.stdout.splitlines():
-        file, number, text = line.split(":", 2)
+    for line in result.stdout.removesuffix("\n").split("\n"):
+        file, number, text = line.split("\0", 2)
         lines.append((f"{file}:{number}", text))
     return lines
 
@@ -455,9 +480,13 @@ def check_checkout(path: Path | None, staged: bool) -> str:
     def lines(checkout: Path, rules: Rules) -> list[tuple[str, str]]:
         return _candidates(checkout, staged, rules.grep_literals)
 
-    where = "staged in {project} at {checkout}" if staged else "in {project} at {checkout}"
-    what = ("committed text", "fix each line as it says, then commit")
-    return _check(path, where, lines, what)
+    return _check(
+        path,
+        where="staged in {project} at {checkout}" if staged else "in {project} at {checkout}",
+        lines=lines,
+        kind="committed text",
+        fix="fix each line as it says, then commit",
+    )
 
 
 def check_text(files: list[str]) -> str:
@@ -471,27 +500,34 @@ def check_text(files: list[str]) -> str:
             for number, line in enumerate(_read(name).splitlines(), 1)
         ]
 
-    what = ("text for GitHub", "fix each line as it says, then rerun")
-    return _check(None, "in the text for {project}", lines, what)
+    return _check(
+        None,
+        where="in the text for {project}",
+        lines=lines,
+        kind="text for GitHub",
+        fix="fix each line as it says, then rerun",
+    )
 
 
 def _check(
     path: Path | None,
+    *,
     where: str,
     lines: Callable[[Path, Rules], list[tuple[str, str]]],
-    what: tuple[str, str],
+    kind: str,
+    fix: str,
 ) -> str:
     """Runs the rules on the ``(where, text)`` *lines* for the project of the checkout at *path*,
-    and returns the outcome line, *where* filled in; a private project is skipped. *what* is what
-    the lines are, and the fix a refusal gives."""
+    and returns the outcome line, *where* filled in; a private project is skipped. A refusal
+    names the lines' *kind* and gives *fix*."""
     home = find_home(Path.cwd(), os.environ)
     projects = all_projects(home.registry)
     project, checkout = resolve_checkout(path, projects)
     where = where.format(project=project.name, checkout=checkout)
     if not project.public:
         return f"leak check skipped {where}: the project is private, so it has nothing to check"
-    rules = Rules.for_project(project, checkout, projects, home, Path.home())
-    _refuse_findings(rules, lines(checkout, rules), *what)
+    rules = Rules.for_project(project, projects, home, Path.home())
+    _refuse_findings(rules, lines(checkout, rules), kind, fix)
     return f"leak check found nothing {where}"
 
 

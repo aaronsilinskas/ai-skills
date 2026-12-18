@@ -3,7 +3,7 @@ current folder, and never kaizen's ``kaizen.toml`` or ``KAIZEN_HOME``."""
 
 import unittest
 
-from leak_home import HOME_FILE, TILDE, LeakHomeTest
+from leak_home import HOME_FILE_TEXT, TILDE, LeakHomeTest
 
 INSTALL_FIX = "fix: run the leak-check skill's install step in the home"
 
@@ -34,7 +34,7 @@ class FindHomeTest(LeakHomeTest):
     def test_a_git_worktree_of_another_repo_inside_the_homes_tree_is_still_refused(self):
         other = self.home / "nested"
         (other / "projects").mkdir(parents=True)
-        (other / "leak-check.toml").write_text(HOME_FILE)
+        (other / "leak-check.toml").write_text(HOME_FILE_TEXT)
         (other / ".git").write_text(f"gitdir: {self.tmp}/elsewhere/.git/worktrees/nested\n")
 
         refusal = self.assert_refused(self.checkout(cwd=other))
@@ -46,12 +46,50 @@ class FindHomeTest(LeakHomeTest):
 
         self.assertIn("notes.md:1: private repo owner/secret", refusal)
 
+    def test_the_variable_written_from_tilde_and_the_users_name_finds_the_home(self):
+        refusal = self.assert_refused(self.checkout(LEAK_CHECK_HOME=f"{TILDE}someone/dev/home"))
+
+        self.assertIn("notes.md:1: private repo owner/secret", refusal)
+
+    def test_the_variable_naming_an_unknown_users_home_is_refused_naming_it(self):
+        value = f"{TILDE}nosuchuser-leak-check/dev/home"
+
+        refusal = self.assert_refused(self.checkout(LEAK_CHECK_HOME=value))
+
+        self.assertIn(f"LEAK_CHECK_HOME is {value}", refusal)
+
+    def test_the_variable_alone_from_outside_the_homes_tree_does_not_warn(self):
+        result = self.checkout(cwd=self.tmp)
+
+        self.assertIn("notes.md:1: private repo owner/secret", self.assert_refused(result))
+        self.assertNotIn("warning", result.stderr)
+
+    def test_kaizen_home_holding_the_home_file_while_the_variable_is_unset_asks_for_a_restart(
+        self,
+    ):
+        env = {"LEAK_CHECK_HOME": "", "KAIZEN_HOME": str(self.home)}
+        (self.home / "kaizen.toml").write_text(HOME_FILE_TEXT)
+
+        refusal = self.assert_refused(self.checkout(**env))
+
+        self.assertIn(f"{self.home} holds leak-check.toml", refusal)
+        self.assertIn("fix: set LEAK_CHECK_HOME", refusal)
+        self.assertIn("restart the session", refusal)
+        self.assertNotIn("only kaizen", refusal)
+
+    def test_a_commented_home_file_with_an_empty_allow_list_is_read(self):
+        self.write_home_file('# the leak check\n[leak]\nown = ["owner/home"]  # own\nallow = []\n')
+
+        refusal = self.assert_refused(self.checkout())
+
+        self.assertIn("notes.md:1: private repo owner/secret", refusal)
+
     def test_the_variable_and_the_home_file_disagreeing_is_refused_naming_only_the_variables_root(
         self,
     ):
         other = self.tmp / "second" / "deep"
         (other / "projects").mkdir(parents=True)
-        (other / "leak-check.toml").write_text(HOME_FILE)
+        (other / "leak-check.toml").write_text(HOME_FILE_TEXT)
 
         refusal = self.assert_refused(self.checkout(cwd=other))
 
@@ -73,7 +111,7 @@ class FindHomeTest(LeakHomeTest):
     def test_a_home_without_a_projects_folder_is_refused_naming_it(self):
         bare = self.tmp / "bare"
         bare.mkdir()
-        (bare / "leak-check.toml").write_text(HOME_FILE)
+        (bare / "leak-check.toml").write_text(HOME_FILE_TEXT)
 
         refusal = self.assert_refused(self.checkout(LEAK_CHECK_HOME=str(bare)))
 
@@ -100,6 +138,47 @@ class FindHomeTest(LeakHomeTest):
                 refusal = self.assert_refused(self.checkout())
 
                 self.assertRegex(refusal, rf"leak-check\.toml(.|\n)*{reason}")
+
+
+class RegistryPageTest(LeakHomeTest):
+    def test_a_malformed_registry_page_is_refused_naming_the_page_and_the_problem(self):
+        good = "path: /x\ngithub: owner/x\npublic: true\n"
+        cases = {
+            "no frontmatter": ("path: /x\n", "no registry frontmatter"),
+            "unclosed frontmatter": (f"---\n{good}", "no registry frontmatter"),
+            "a line without a colon": (f"---\n{good}oops\n---\n", "frontmatter line 'oops' is not 'key: value'"),
+            "a missing field": ("---\npath: /x\npublic: true\n---\n", "missing field 'github'"),
+            "an empty field": ("---\npath: /x\ngithub:\npublic: true\n---\n", "field 'github' is ''"),
+            "github not owner/repo": (
+                "---\npath: /x\ngithub: nope\npublic: true\n---\n",
+                "field 'github' is 'nope', not owner/repo",
+            ),
+            "public not a bool": (
+                "---\npath: /x\ngithub: owner/x\npublic: yes\n---\n",
+                "field 'public' is 'yes', not true or false",
+            ),
+            "a relative path": (
+                "---\npath: dev/x\ngithub: owner/x\npublic: true\n---\n",
+                "field 'path' is 'dev/x', not an absolute path",
+            ),
+        }
+        self.repo(self.proto, "clean\n")
+        page = self.home / "projects" / "bad.md"
+        for case, (text, problem) in cases.items():
+            with self.subTest(case):
+                page.write_text(text)
+
+                refusal = self.assert_refused(self.run_script("checkout"))
+
+                self.assertIn(f"refused: {page}: {problem}", refusal)
+
+    def test_a_page_with_comments_quotes_and_unknown_keys_is_read(self):
+        page = "---\n# the project\npath: '{proto}'\ngithub: \"owner/proto\"\npublic: true\n"
+        page += "check: make test\n---\nNotes.\n"
+        (self.home / "projects" / "proto.md").write_text(page.format(proto=self.proto))
+        (self.home / "projects" / "README.md").write_text("Not a page.\n")
+
+        self.assert_passes(self.run_script("checkout", cwd=self.repo(self.proto, "clean\n")))
 
 
 class KaizenOnlyHomeTest(LeakHomeTest):
@@ -156,23 +235,27 @@ class HomeWorktreeTest(LeakHomeTest):
         self.git(self.home, "worktree", "add", "-q", "-b", "fix-7-x", str(self.worktree))
         (self.worktree / "projects").mkdir()
         (self.worktree / "projects" / "home.md").write_text(page)
-        (self.worktree / "leak-check.toml").write_text(HOME_FILE)
+        (self.worktree / "leak-check.toml").write_text(HOME_FILE_TEXT)
 
     def commit_notes(self, text: str) -> None:
         (self.worktree / "notes.md").write_text(text)
         self.git(self.worktree, "add", "notes.md")
 
-    def test_the_worktrees_home_file_is_read_and_a_warning_names_both_roots(self):
+    def test_the_worktrees_home_file_is_read(self):
         (self.worktree / "leak-check.toml").write_text('[leak]\nown = ["only-in-worktree"]\n')
         self.commit_notes("only-in-worktree\n")
 
+        refusal = self.assert_refused(self.run_script("checkout", cwd=self.worktree))
+
+        self.assertIn("notes.md:1: own reference only-in-worktree", refusal)
+
+    def test_running_in_the_homes_worktree_warns_naming_both_roots(self):
         result = self.run_script("checkout", cwd=self.worktree)
 
-        refusal = self.assert_refused(result)
-        self.assertIn("notes.md:1: own reference only-in-worktree", refusal)
-        self.assertIn(
-            f"warning: home: using the worktree {self.worktree}; LEAK_CHECK_HOME names {self.home}",
-            refusal,
+        self.assert_passes(result)
+        self.assertEqual(
+            result.stderr,
+            f"warning: home: using the worktree {self.worktree}; LEAK_CHECK_HOME names {self.home}\n",
         )
 
     def test_the_check_in_a_worktree_allows_the_main_checkouts_paths(self):

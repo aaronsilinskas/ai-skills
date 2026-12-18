@@ -13,8 +13,8 @@ The leak check keeps the home's private details out of its **public** projects. 
 
 Each rule refuses what the home's facts don't cover, and the script prints each finding's fix:
 
-- **own reference**: one of the home's own patterns, `leak.own` in its `leak-check.toml`.
-- **outside path**: a local path outside the project's checkout and the paths the home allows; the home and the other projects are outside too. A placeholder such as `~/<folder>` is not a path.
+- **own reference**: one of the home's own patterns, `leak.own` in its `leak-check.toml`, in any case.
+- **outside path**: a path under a home directory (`~`, `~<user>`, `$HOME`, `/home/<user>`, or the user's own in any case) outside the project's main checkout and the paths the home allows. The home, the other projects and a linked worktree's own folder are outside too. A placeholder such as `~/<folder>` is not a path.
 - **private repo**: `<owner>/<repo>` of an owner a registered project names, neither a registered public project nor allowed. Third-party owners are never flagged.
 
 ## The home
@@ -31,6 +31,7 @@ allow = ["~/<tool-dir>", "<owner>/<archived-repo>"]   # optional: outside paths 
 ## The scripts
 
 Run each from the project's main checkout or one of its linked worktrees, such as a ticket worktree; that checkout picks the project.
+A worktree outside the project's folder may name its own path only when `leak.allow` holds that folder.
 
 | Script | Checks | When |
 | --- | --- | --- |
@@ -43,6 +44,9 @@ Each exits 1 with `refused:` in two cases, and the refusal names its fix:
 
 - **findings**: each as `<file>:<line>` (or `<file> line <n>` and `stdin line <n>` for text), then the rule, the match and the rule's fix. Fix every one, then run the script again until it passes.
 - **setup**: the home, its `leak-check.toml` or the checkout can't be read, such as no home found. The refusal names the check that failed instead of findings; fix that, as it says, and run again.
+
+Each exits 2 on a usage error, such as an extra argument, and prints its usage.
+No script checks a commit that is not checked out: the integrate steps check the merged tree in a worktree.
 
 The scripts need `python3`, 3.11 or later.
 

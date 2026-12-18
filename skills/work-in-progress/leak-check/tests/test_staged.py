@@ -42,6 +42,15 @@ class StagedTest(LeakHomeTest):
 
         self.assertIn("a.md:1: private repo owner/secret", refusal)
 
+    def test_in_a_linked_worktree_it_searches_that_worktrees_index(self):
+        worktree = self.linked_worktree(
+            self.proto, self.user / "elsewhere" / "fix-7", f"see {TILDE}/outside/x\n"
+        )
+
+        refusal = self.assert_refused(self.run_script("staged", cwd=worktree))
+
+        self.assertIn(f"notes.md:1: outside path {TILDE}/outside/x", refusal)
+
     def test_a_private_project_is_skipped_with_a_message(self):
         self.repo(self.site, "see owner/secret and owner/home\n")
 

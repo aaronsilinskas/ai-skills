@@ -1,8 +1,9 @@
 """The fixture home the leak check's tests run the scripts in.
 
 Everything lives in a temporary folder: the user's home directory, which ``~`` means in checked
-text, the home, and the projects' checkouts. The scripts run with only ``PATH`` and ``HOME`` from
-this fixture in their environment, so no real home is ever found.
+text, the home, and the projects' checkouts. The scripts run with an environment built by
+``env()``: ``PATH``, this fixture's ``HOME`` and ``LEAK_CHECK_HOME``, and ``GIT_CONFIG_NOSYSTEM``,
+so no real home or git config is ever read.
 """
 
 import os
@@ -18,13 +19,13 @@ TILDE = "~"
 """Joined to a path at run time, so a test's fixture paths aren't themselves paths outside a
 project, for a leak check run on this repo to refuse."""
 
-HOME_FILE = '[leak]\nown = ["owner/home"]\n'
+HOME_FILE_TEXT = '[leak]\nown = ["owner/home"]\n'
 
 
 class LeakHomeTest(unittest.TestCase):
     """A test with a fixture home at ``dev/home`` in the user's directory, registering the public
-    ``proto`` (``dev/proto``, ``owner/proto``, worktrees under ``trees/proto``) and the private
-    ``site`` (``work/site``, ``owner/site``, worktrees under ``trees/site``)."""
+    ``proto`` (``dev/proto``, ``owner/proto``) and the private ``site`` (``work/site``,
+    ``owner/site``)."""
 
     def setUp(self) -> None:
         tmp = Path(tempfile.mkdtemp()).resolve()
@@ -37,11 +38,10 @@ class LeakHomeTest(unittest.TestCase):
         projects = self.home / "projects"
         projects.mkdir(parents=True)
         proto = f"path: {self.user}/dev/proto\ngithub: owner/proto\npublic: true\n"
-        proto += f"worktree_root: {self.user}/trees/proto\n"
         (projects / "proto.md").write_text(f"---\n{proto}---\n")
         site = f"path: {self.user}/work/site\ngithub: owner/site\npublic: false\n"
-        (projects / "site.md").write_text(f"---\n{site}worktree_root: {self.user}/trees/site\n---\n")
-        self.write_home_file(HOME_FILE)
+        (projects / "site.md").write_text(f"---\n{site}---\n")
+        self.write_home_file(HOME_FILE_TEXT)
 
     def write_home_file(self, text: str, name: str = "leak-check.toml") -> None:
         (self.home / name).write_text(text)
@@ -62,6 +62,16 @@ class LeakHomeTest(unittest.TestCase):
         self.git(path, "init", "-q")
         self.git(path, "add", ".")
         return path
+
+    def linked_worktree(self, main: Path, worktree: Path, text: str = "clean\n") -> Path:
+        """A linked git worktree at *worktree* of a new repo at *main*, with one commit, its
+        ``notes.md`` holding *text*, staged and not committed."""
+        self.repo(main, "clean\n")
+        self.git(main, "commit", "-q", "-m", "init")
+        self.git(main, "worktree", "add", "-q", str(worktree))
+        (worktree / "notes.md").write_text(text)
+        self.git(worktree, "add", "notes.md")
+        return worktree
 
     def git(self, repo: Path, *args: str) -> None:
         author = ("-c", "user.name=t", "-c", "user.email=t@t")

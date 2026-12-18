@@ -4,6 +4,9 @@ import unittest
 
 from leak_home import TILDE, LeakHomeTest
 
+DOLLAR = "$"
+SLASH_HOME = "/" + "home"
+
 
 class OutsidePathTest(LeakHomeTest):
     def test_a_tilde_path_outside_the_project_is_refused_naming_file_line_rule_and_fix(self):
@@ -33,20 +36,22 @@ class OutsidePathTest(LeakHomeTest):
 
                 self.assertIn(f"notes.md:1: outside path {path} (fix:", refusal)
 
-    def test_a_path_outside_the_project_is_refused_even_when_the_home_registers_it(self):
+    def test_a_path_outside_the_project_is_refused_whether_or_not_the_home_registers_it(self):
         cases = {
             "the home root": "{tilde}/dev/home/docs/index.md",
             "another project": "{tilde}/work/site/README.md",
             "another project, absolute": "{user}/work/site",
-            "another project's worktree root": "{tilde}/trees/site/fix-3-thing",
+            "a worktree folder outside every project": "{tilde}/trees/proto/fix-3-thing",
             "a sibling of the project": "{tilde}/dev/proto-old/x",
+            "out of the project through ..": "{tilde}/dev/proto/../home/x",
             "under the user's home directory": "{user}/private/plans.md",
             "real folders before a <...> folder": "{tilde}/dev/real/<name>",
+            "real folders before a variable folder": "{tilde}/dev/real/{dollar}NAME",
             "the user's home directory before a <...> folder": "{user}/<dir>/notes",
         }
         for case, path in cases.items():
             with self.subTest(case):
-                path = path.format(user=self.user, tilde=TILDE)
+                path = path.format(user=self.user, tilde=TILDE, dollar=DOLLAR)
 
                 refusal = self.assert_refused(self.check(f"see {path}\n"))
 
@@ -78,6 +83,52 @@ class OutsidePathTest(LeakHomeTest):
         self.assertNotIn("private repo", refusal)
 
 
+class HomeSpellingTest(LeakHomeTest):
+    """Every way to write a home directory is a path. The spellings are joined at run time, like
+    ``TILDE``, so this file holds none."""
+
+    def assert_outside_path(self, path: str, before: str = "see ") -> None:
+        refusal = self.assert_refused(self.check(f"{before}{path}\n"))
+
+        self.assertIn(f"notes.md:1: outside path {path} (fix:", refusal)
+
+    def test_a_tilde_path_after_a_shell_operator_is_refused(self):
+        cases = {
+            "redirect": ("2>{tilde}/dev/secret/log", "{tilde}/dev/secret/log"),
+            "after ;": ("make;{tilde}/dev/secret/run", "{tilde}/dev/secret/run"),
+            "pipe": ("cat x|{tilde}/dev/secret/bin", "{tilde}/dev/secret/bin"),
+            "after !": ("!{tilde}/dev/secret/x", "{tilde}/dev/secret/x"),
+        }
+        for case, (text, path) in cases.items():
+            with self.subTest(case):
+                text, path = (t.format(tilde=TILDE) for t in (text, path))
+
+                refusal = self.assert_refused(self.check(text + "\n"))
+
+                self.assertIn(f"notes.md:1: outside path {path} (fix:", refusal)
+
+    def test_the_home_variable_is_the_users_home_directory(self):
+        for variable in (DOLLAR + "HOME", DOLLAR + "{HOME}"):
+            with self.subTest(variable):
+                self.assert_outside_path(f"{variable}/dev/secret/x")
+
+    def test_another_users_home_directory_is_refused(self):
+        cases = {
+            "under /home": ("see ", f"{SLASH_HOME}/other/dev/x"),
+            "under /home, in a file URL": ("file://", f"{SLASH_HOME}/other/x"),
+            "tilde and a user name": ("see ", f"{TILDE}other/dev/x"),
+        }
+        for case, (before, path) in cases.items():
+            with self.subTest(case):
+                self.assert_outside_path(path, before)
+
+    def test_the_users_home_directory_in_another_case_is_refused(self):
+        self.assert_outside_path(f"{str(self.user).lower()}/private/x")
+
+    def test_tilde_and_the_users_own_name_is_the_users_home_directory(self):
+        self.assert_passes(self.check(f"see {TILDE}someone/dev/proto/x\n"))
+
+
 class PrivateRepoTest(LeakHomeTest):
     def test_a_repo_of_a_home_owner_that_is_not_a_public_project_is_refused_as_private(self):
         cases = {
@@ -104,17 +155,25 @@ class OwnReferenceTest(LeakHomeTest):
         self.assertIn("notes.md:1: own reference owner/home", refusal)
         self.assertIn("name skills instead of linking the home's files", refusal)
 
+    def test_an_own_reference_in_another_case_is_refused(self):
+        self.write_home_file('[leak]\nown = ["owner/home", "Codename"]\n')
+
+        refusal = self.assert_refused(self.check("the CODENAME build\n"))
+
+        self.assertIn("notes.md:1: own reference Codename", refusal)
+
 
 class PassingTextTest(LeakHomeTest):
     def test_text_naming_only_the_project_public_repos_and_third_parties_passes(self):
         cases = {
             "the project's path": "{tilde}/dev/proto/src/main.py",
             "the project's path, absolute": "{user}/dev/proto",
-            "the project's worktree root": "{tilde}/trees/proto/fix-3-thing",
+            "a worktree inside the project": "{tilde}/dev/proto/.claude/worktrees/fix-3/x",
             "a registered public project's repo": (
                 "owner/proto#4 and https://github.com/owner/proto.git"
             ),
             "third-party owners": "third/party and https://github.com/astral-sh/uv",
+            "a registered public project's repo in another case": "Owner/Proto#4",
             "a public repo before a full stop": "ends with owner/proto.",
             "tilde in a regex": "s.replace(/~~/g, '').replace(/~(.*?)~/g, '$1')",
         }
@@ -127,11 +186,33 @@ class PassingTextTest(LeakHomeTest):
                 self.assert_passes(result)
                 self.assertIn("leak check found nothing in proto at", result.stdout)
 
+    def test_prose_and_code_like_a_home_spelling_pass(self):
+        cases = {
+            "redirects and pipes": "cmd 2>/dev/null; echo ok | less && ! true",
+            "a relative path with a home folder": "src/home/views/index.py",
+            "a URL with a home folder": "https://example.com/home/docs/start",
+            "a variable that starts like the home one": "{dollar}HOMEBREW_PREFIX/bin",
+            "the home variable alone": "{dollar}HOME and {dollar}{{HOME}}",
+            "the home variable and one word": "{dollar}HOME/dev",
+            "the home variable before a <...> folder": "{dollar}HOME/<dir>/x",
+            "a <...> user under /home": "{slash_home}/<user>/x",
+            "a version range": "pkg@~1.2/latest",
+            "a match operator": "$x !~ /re/ and $y =~/re/",
+            "a variable folder": '{dollar}HOME/{dollar}{{1#"x"}} and {tilde}/dev/{dollar}PROJECT/src',
+            "strikethrough": "~~old~~/new",
+        }
+        for case, text in cases.items():
+            with self.subTest(case):
+                text = text.format(dollar=DOLLAR, slash_home=SLASH_HOME, tilde=TILDE)
+
+                self.assert_passes(self.check(text + "\n"))
+
     def test_paths_and_repos_the_home_allows_pass(self):
-        allow = f'"{TILDE}/.tool", "{self.user}/Library/Tool", "owner/archived"'
+        allow = f'"{TILDE}/.tool", "{self.user}/Library/Tool", "Owner/Archived"'
         self.write_home_file(f'[leak]\nown = ["owner/home"]\nallow = [{allow}]\n')
         text = (
-            f"{TILDE}/.tool/settings.json, {self.user}/Library/Tool/x and github.com/owner/archived\n"
+            f"{TILDE}/.tool/settings.json, {self.user}/Library/Tool/x and github.com/owner/archived"
+            " and OWNER/ARCHIVED\n"
         )
 
         self.assert_passes(self.check(text))
@@ -147,7 +228,11 @@ class FindingsTest(LeakHomeTest):
         self.assertIn(f"notes.md:1: outside path {TILDE}/a/b", refusal)
         self.assertIn("notes.md:3: private repo owner/nope", refusal)
         self.assertIn(f"notes.md:3: outside path {TILDE}/c/d", refusal)
-        self.assertIn("fix: fix each line as it says, then commit", refusal)
+
+    def test_a_refusal_of_findings_ends_with_the_fix_for_committed_text(self):
+        refusal = self.assert_refused(self.check(f"{TILDE}/a/b\n"))
+
+        self.assertTrue(refusal.endswith("  fix: fix each line as it says, then commit\n"), refusal)
 
     def test_a_private_project_passes_files_every_rule_refuses_and_says_it_checked_nothing(self):
         result = self.check(
