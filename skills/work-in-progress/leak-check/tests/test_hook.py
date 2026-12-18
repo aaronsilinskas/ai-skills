@@ -112,6 +112,9 @@ class AllowedFormTest(HookTest):
             with self.subTest(command=command):
                 self.assert_blocked(command, "text script refused")
 
+    def test_a_pr_revert_is_checked_like_a_pr_create(self):
+        self.assert_blocked(f"gh pr revert -R owner/proto 3 --title T --body '{LEAK}'", "text script refused")
+
     def test_clean_text_to_a_public_repo_passes(self):
         self.assert_passes(f"gh pr create -R owner/proto --title 'Fix it' --body-file {self.file('Why.')}")
 
@@ -133,7 +136,7 @@ class AllowedFormTest(HookTest):
 
 
 class BypassTest(HookTest):
-    """Bypasses an independent review found in the hook merged in #398, each now blocked."""
+    """Forms that once let text or a target past the hook, each now blocked or checked."""
 
     def test_a_push_to_a_remote_whose_push_urls_name_two_targets_is_blocked(self):
         self.stage(self.site, LEAK)
@@ -141,6 +144,11 @@ class BypassTest(HookTest):
         self.git(self.site, "config", "--add", "remote.origin.url", "git@github.com:owner/proto.git")
 
         self.assert_blocked(f"git -C {self.site} push origin main", "more than one")
+
+    def test_a_push_to_a_remote_with_two_urls_off_github_is_blocked(self):
+        self.git(self.proto, "config", "--add", "remote.origin.url", str(self.tmp / "other.git"))
+
+        self.assert_blocked(f"git -C {self.proto} push origin main", "more than one")
 
     def test_a_remote_with_two_urls_for_one_repo_is_checked_for_that_repo(self):
         self.git(self.proto, "remote", "set-url", "origin", "git@github.com:owner/proto.git")
@@ -150,6 +158,24 @@ class BypassTest(HookTest):
         self.stage(self.proto, LEAK)
         self.git(self.proto, "commit", "-q", "-m", "leak")
         self.assert_blocked(f"git -C {self.proto} push origin main", "checkout script refused")
+
+    def test_a_push_url_that_is_neither_a_local_path_nor_a_github_repo_is_blocked(self):
+        for n, url in enumerate(("ssh://git@github.com:22/owner/proto.git", "https://GitHub.com/owner/proto",
+                                 "ssh://git@ssh.github.com:443/owner/proto.git")):
+            with self.subTest(url=url):
+                self.git(self.site, "remote", "set-url", "origin", url)
+                self.stage(self.site, LEAK, f"notes{n}.md")
+                self.git(self.site, "commit", "-q", "-m", "leak")
+
+                self.assert_blocked(f"git -C {self.site} push origin main", "checkout script refused")
+        self.git(self.site, "remote", "set-url", "origin", "git@gh-alias:owner/proto.git")
+        self.assert_blocked(f"git -C {self.site} push origin main", "not a GitHub repo or a local path")
+
+    def test_an_unknown_gh_option_and_any_word_after_a_double_dash_is_checked(self):
+        for command in (f"gh pr create -R owner/proto -t T -b ok --head '--{LEAK}'",
+                        f"gh release create -R owner/proto --notes ok -- '--{LEAK}'"):
+            with self.subTest(command=command):
+                self.assert_blocked(command, "text script refused")
 
     def test_a_gh_post_must_name_its_repo_right_after_the_verb(self):
         for command in (f"gh release create --notes-start-tag -R owner/site --notes '{LEAK}'",
@@ -182,7 +208,9 @@ class BypassTest(HookTest):
     def test_other_gh_verbs_that_send_text_are_blocked(self):
         for command in ("gh issue develop -R owner/proto 3 --name x", "gh workflow run -R owner/proto ci.yml -f a=x",
                         "gh repo rename -R owner/proto other", "gh repo fork owner/proto --fork-name x",
-                        "gh issue transfer -R owner/site 3 owner/proto", "gh project copy 1 --title x"):
+                        "gh issue transfer -R owner/site 3 owner/proto", "gh project copy 1 --title x",
+                        "gh variable set -R owner/proto X --body x",
+                        "gh repo sync owner/proto --source owner/site --force"):
             with self.subTest(command=command):
                 self.assert_blocked(command)
 

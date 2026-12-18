@@ -28,7 +28,7 @@ FORM = (
 VERBS = re.compile(
     r"(?<!\w)(?:commit|push|tag|merge|create|comment|edit|close|reopen|review|release|gist|label"
     r"|alias|api|am|commit-tree|subtree|lfs|submodule|filter-branch|notes|exec|send-pack|http-push"
-    r"|develop|workflow|rename|fork|transfer|copy)(?![\w-])"
+    r"|develop|workflow|rename|fork|transfer|copy|variable|sync|revert)(?![\w-])"
 )
 NAMES_GIT = re.compile(r"(?<![\w.-])(?:git|gh)(?![\w.])")
 HIDES = re.compile(r"[$`\\?*\[{]|\beval\b")
@@ -49,13 +49,14 @@ GIT_FLAGS = {
 _TEXT, _FILE = "-t --title -b --body", "-F --body-file"
 GH_POSTS = {
     **{(n, v): (_TEXT, _FILE) for n in ("issue", "pr") for v in ("create", "edit", "comment", "review")},
+    ("pr", "revert"): (_TEXT, _FILE),
     **{(n, v): ("-c --comment", "") for n in ("issue", "pr") for v in ("close", "reopen")},
     ("pr", "merge"): ("-t --subject -b --body", _FILE),
     **{("release", v): ("-t --title -n --notes", "-F --notes-file") for v in ("create", "edit")},
 }
 GH_UNREAD = set("--fill --fill-first --fill-verbose --generate-notes --notes-from-tag -T --template"
                 " -e --editor -w --web --recover".split())
-GITHUB = re.compile(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$")
+GITHUB = re.compile(r"(?i)^(?:\w+://)?(?:[\w.-]+@)?(?:ssh\.)?github\.com(?::\d+)?[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$")
 
 
 class Blocked(Exception):
@@ -133,14 +134,17 @@ def _git(path: Path, verb: str, rest: list[str]) -> list[tuple[str, Path, list[s
 
 
 def _push_repo(path: Path, remote: str) -> str | None:
-    """The GitHub ``owner/repo`` the push sends to, or ``None`` for a remote off GitHub."""
+    """The GitHub ``owner/repo`` the push sends to, or ``None`` for a local path."""
     urls = subprocess.run(["git", "-C", str(path), "remote", "get-url", "--push", "--all", remote or "-"],
                           capture_output=True, text=True)
     if not re.fullmatch(r"[\w.-]+", remote) or urls.returncode != 0 or not urls.stdout.strip():
         raise Blocked(f"name a remote of {path} to push to, such as origin, not a URL; {FORM}")
-    repos = {(match.group(1) if (match := GITHUB.search(url)) else None) for url in urls.stdout.splitlines()}
-    if len(repos) > 1:
+    distinct = set(urls.stdout.splitlines())
+    repos = {(match.group(1) if (match := GITHUB.search(url)) else None) for url in distinct}
+    if len(repos) > 1 or (len(distinct) > 1 and None in repos):
         raise Blocked(f"remote {remote} pushes to more than one repo; give it one push URL; {FORM}")
+    if None in repos and not distinct.pop().startswith(("/", "file://")):
+        raise Blocked(f"remote {remote} pushes to a URL that is not a GitHub repo or a local path; {FORM}")
     return repos.pop()
 
 
@@ -161,8 +165,8 @@ def _gh(rest: list[str], cwd: Path) -> list[tuple[str, Path, list[str], list[str
     kinds = {**dict.fromkeys(text_options.split(), "text"), **dict.fromkeys(file_options.split(), "file"),
              "-R": "repo", "--repo": "repo"}
     found = _options(rest[2:], kinds, None, cwd)
-    named = rest[2:3] in (["-R"], ["--repo"]) and len(found["repo"]) == 1
-    if not named or not re.fullmatch(r"[\w.-]+/[\w.-]+", found["repo"][0]):
+    repo_first = rest[2:3] in (["-R"], ["--repo"]) and len(found["repo"]) == 1
+    if not repo_first or not re.fullmatch(r"[\w.-]+/[\w.-]+", found["repo"][0]):
         raise Blocked(f"a gh post must name its repo once, with -R <owner>/<repo> right after the verb; {FORM}")
     if rest[0] == "release" and len(found["positional"]) > 1:
         raise Blocked(f"the hook doesn't check release assets; upload them in a call of its own; {FORM}")
@@ -189,8 +193,8 @@ def _options(argv: list[str], kinds: dict[str, str], flags: list[str] | None, ba
             raise Blocked(f"the hook doesn't allow {word} here; write each option apart; {FORM}")
         elif not word.startswith("-"):
             found["positional"].append(word)
-        elif equals:
-            found["text"].append(value)
+        elif flags is None:
+            found["text"].append(word)
     return found
 
 
