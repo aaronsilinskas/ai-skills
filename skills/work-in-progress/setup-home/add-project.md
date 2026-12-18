@@ -33,11 +33,11 @@ An exit 1 there, such as `gh` failing since the check, is a refusal too, with th
 
 ## Explore
 
-Read only the five parts, not the other sections, and skip the home's issue tracker: only **Labels** depends on a tracker, the project's own.
+Read only the parts below, not the other sections, and skip the home's issue tracker: only **Labels** depends on a tracker, the project's own.
 
 - **Page**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" page --check "<the path>"` prints `in step: <name>` for the readable page whose `path` names the project's folder, `missing:` when there is none, or `taken:` for a taken page name.
 - **README link**: `sh "${CLAUDE_SKILL_DIR}/scripts/registry-link.sh" --check <name>` prints `linked` (in step) or `missing`; `<name>` is the one `page --check` printed when in step, and the facts' `name` otherwise.
-- **Check**: in step when the project's page sets `check`; otherwise follow **Check** in [project-registry.md](project-registry.md): the same check candidates, the same draft, `check: none` when no candidate is found, and a finding listing the candidates, with `check` unset and no question asked, when there are several.
+- **Check**: as **Check** in [project-registry.md](project-registry.md), for this project's page.
 - **Folder access**: first run `sh "${CLAUDE_SKILL_DIR}/scripts/settings.sh" shape`; a `finding:` makes the part a finding with no edit, as in **Settings** ([settings.md](settings.md)).
   Otherwise pass `settings.sh dirs` the facts' `path` alone; it names the same folder as an existing page's `path`, since folders compare in any form.
   The folder is held when the read prints no `missing:` line.
@@ -46,7 +46,7 @@ Read only the five parts, not the other sections, and skip the home's issue trac
   Its gate is `sh "${CLAUDE_SKILL_DIR}/scripts/tracker.sh" "<the path>"`: on `other` the part is **skipped**, because the project's tracker is not GitHub Issues.
   Otherwise read it with `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --check --project "<the path>" -R <github>`, which prints as the home's labels read does, the triage names taken from the project's own `docs/agents/triage-labels.md`; a `labels.sh:` failure is a finding of the part.
 
-A project whose five parts are all in step, or **Labels** skipped, or **Check** a finding with several candidates, is **registered**: say so, write nothing, and list that finding under **Left for you**.
+A project whose every part is in step, or **Labels** skipped, is **registered**: say so and write nothing.
 A taken page name is a finding with no write, as **Project registry** ([project-registry.md](project-registry.md)) lists it, and the run writes nothing for this project.
 Otherwise each part that is missing, or for **Labels** differs, is proposed in its own question with its draft:
 
@@ -56,7 +56,7 @@ Otherwise each part that is missing, or for **Labels** differs, is proposed in i
 - its folder's entry appended to `permissions.additionalDirectories`, shown as the `settings.sh --print add-dir` diff, or the settings file's shape as a finding;
 - its **Labels**, in one question whose preview is `sh "${CLAUDE_SKILL_DIR}/scripts/labels.sh" --print --project "<the path>" -R <github>`.
 
-Word the first four questions as "Create `projects/<name>.md` for `<github>`?", "Link `<name>` in `projects/README.md`?", "Set `check: <command>` on `projects/<name>.md`?", naming where the command was found, and "Open `<path>` to sessions started in the home?", each with **Yes** (recommended) and **No**.
+Word the **Page**, **README link**, **Check** and **Folder access** questions as "Create `projects/<name>.md` for `<github>`?", "Link `<name>` in `projects/README.md`?", "Set `check: <command>` on `projects/<name>.md`?", naming where the command was found (with several candidates, the question **Check** in [project-registry.md](project-registry.md) asks), and "Open `<path>` to sessions started in the home?", each with **Yes** (recommended) and **No**.
 Word the **Labels** question as [workflow-labels.md](workflow-labels.md) words the home's, naming `<github>`, such as "Create these N labels in `<github>`?", with the same options.
 
 ## Summary
@@ -85,4 +85,4 @@ Record each output as step 6 says.
 **The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `docs/agents/` files and of the files that hold its check candidates: every file it writes is in the home.
 Against its GitHub repo it runs `gh repo view` and, for **Labels**, `gh label` reads and the confirmed creates and edits; labels are the repo's GitHub state, not its files.
 
-Done when the run is refused or stopped with its reason, or each of the five parts is in step, skipped, written, declined, or a finding recorded for the end report.
+Done when the run is refused or stopped with its reason, or every part is in step, skipped, written, declined, or a finding recorded for the end report.

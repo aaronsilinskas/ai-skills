@@ -1,7 +1,6 @@
 # Sizing: sidecar notes
 
-How to size a change, read before starting one or running `to-spec` or `to-tickets`.
-A **home** is the repo agent sessions start in, with a `projects/` folder holding one page per project they work on.
+The home's rule for sizing a change, read before deciding whether it needs an issue or a spec, or running `to-spec` or `to-tickets`.
 
 ## Sizing
 

@@ -23,6 +23,4 @@ One search that misses a spelling or a path proves nothing, yet the claim reads 
 
 ## Several homes on one machine
 
-A home is the repo that sessions start in, with the projects it works on.
-
 - **Transcripts.** When one machine holds several homes, research and audit agents read only the Claude Code transcript folders (the `projects/` folder of its config directory) that belong to the current home and its projects. Each folder's name encodes a project's path, so match the names against the home's project list. Reading the rest pulls another home's work into this one.

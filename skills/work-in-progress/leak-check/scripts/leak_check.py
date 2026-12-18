@@ -25,8 +25,8 @@ WORKTREES = ".claude/worktrees"
 """A project's worktree root when its page sets no ``worktree_root``, relative to its path."""
 
 INSTALL_FIX = (
-    f"run the leak-check skill's install step in the home: it creates {HOME_FILE} from the"
-    f" [leak] table of {KAIZEN_FILE} and sets {ENV_VAR}"
+    f"run the leak-check skill's install step in the home: it creates {HOME_FILE}, from the"
+    f" [leak] table of {KAIZEN_FILE} when there is one, and sets {ENV_VAR}"
 )
 GITHUB_REPO = re.compile(r"[\w.-]+/[\w.-]+")
 _FIX_BY_ALLOWING = f"add it to leak.allow in the home's {HOME_FILE}"
@@ -134,7 +134,8 @@ def find_home(start: Path, env: Mapping[str, str]) -> Home:
         raise Refusal(
             f"home: no home found: {ENV_VAR} is unset and no {HOME_FILE} is in {start} or"
             " above it",
-            f"run inside a home, or set {ENV_VAR} to the root of the home that holds {HOME_FILE}",
+            f"run inside a home, or set {ENV_VAR} to the root of the home that holds {HOME_FILE};"
+            f" a new home gets {HOME_FILE} from the leak-check skill's install step",
         )
     return _read_home_file(root)
 

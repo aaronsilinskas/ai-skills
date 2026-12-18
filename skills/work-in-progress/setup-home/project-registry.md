@@ -28,15 +28,10 @@ sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme --check
 `pages` classes each page as `readable:` or `unreadable:`, marks the **home's page**, the readable page whose `path` names the root, and gives GitHub's answer for each readable one.
 
 For each readable page, and for a home's page that **Page** proposes, read whether its frontmatter sets `check`.
-For each page that doesn't, find the **check candidates** in its checkout, its `path`, which you only read:
-
-- `scripts/check.sh`, as `bash scripts/check.sh`;
-- each `run:` step in `.github/workflows/` that tests, lints, formats or type-checks, but not one that installs, builds, releases, deploys or publishes, nor one that runs in a subfolder;
-- a check, test or lint script in the root's `package.json`, target in its `Makefile` or `justfile`, or pytest configured in its `pyproject.toml`.
-
+For each page that doesn't, find the **check candidates** in its checkout, its `path`, which you only read: the commands that test, lint or type-check the whole repo from its root, found in `scripts/check.sh` (as `bash scripts/check.sh`), the `run:` steps of `.github/workflows/`, the root's `package.json` scripts, `Makefile` or `justfile` targets, or pytest configured in its `pyproject.toml` (as `uv run pytest` when the root has a `uv.lock`, else `pytest`).
 One command found in several places is one candidate.
 
-**Propose**, in three parts, each with its own summary row, proposed and confirmed on its own, so the user can take one without the other:
+**Propose** each part below with its own summary row, proposed and confirmed on its own, so the user can take one without the other:
 
 - **Page**: when `page --check` prints `missing:`, the home's page from [seeds/project-page.md](seeds/project-page.md), with its placeholders filled from the home's facts, which `page --print` prints in full.
   It is in step when `page --check` prints `in step:`.
@@ -48,19 +43,18 @@ One command found in several places is one candidate.
   Its one summary row takes its state from all the pages as step 3 says, and its Notes name each page that is not in step.
   The draft is `check: <command>` for one candidate, naming where it was found, or `check: none` for no candidate; show it as the page's diff.
   When a candidate looks wrong, such as one that checks nothing, say so beside the draft.
-  With several candidates there is no draft: which one is the check command is the user's call, so the page's `check` is a finding with its candidates and stays unset; ask nothing about it, and list it in the end report under **Left for you** with the candidates.
+  With several candidates, ask one question for the page, with each candidate as an option, naming where it was found, and `none`; the answer is the draft.
 
-Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a `no page:` link in **README link**'s, the last two in **Check**'s, and the rest in **Page**'s:
+Each of these is a finding, with no write proposed, listed in the end report under **Left for you**; the summary names it in the row of the part it concerns, a `no page:` link in **README link**'s, the last one in **Check**'s, and the rest in **Page**'s:
 
 - an `unreadable:` page, naming what is wrong with it;
 - a readable page that `differs from GitHub`, naming the key and GitHub's answer, or one whose repo `gh repo view` can't reach;
 - a **taken page name**: `page --check` prints `taken:`, a page of that name that names another folder; the user renames one of the two projects;
 - a `no page:` link, to a page that doesn't exist;
-- a page whose `check` has several candidates, naming them;
 - a page whose `path` is no checkout's root, so its candidates can't be read: the folder moved or isn't cloned here.
 
 An existing page is never rewritten, whatever its state: the page is the user's once written, and **Check** only adds a `check` line to a page that sets none.
-The section is in step when all three parts are and it has no finding.
+The section is in step when every part is and it has no finding.
 
 **Write** each confirmed part, the page first:
 
@@ -73,4 +67,4 @@ sh "${CLAUDE_SKILL_DIR}/scripts/registry.sh" readme
 Then add each confirmed `check: <command>` line by hand, just before the closing `---` of a page that exists, keeping every other line; skip a page that doesn't exist, such as a declined home's page.
 A `check` is one line, and never empty, `true` or `false`.
 
-Done when the README exists, a readable page names the root, every page has its link and sets `check` or has its several candidates recorded for the end report, or the user declined what is missing, and every finding is recorded for the end report.
+Done when the README exists, a readable page names the root, every page has its link and sets `check`, or the user declined what is missing, and every finding is recorded for the end report.
