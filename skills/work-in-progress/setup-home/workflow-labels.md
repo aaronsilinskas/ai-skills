@@ -1,7 +1,8 @@
 # Workflow labels
 
 The home's repo, and each registered project's, holds every workflow label, as its seed has it, and the home's `docs/agents/workflow-labels.md` lists them with the role each marks.
-The label set's seed is [seeds/workflow-labels.json](seeds/workflow-labels.json): the triage roles, `idea`, `spec` and the `wayfinder:*` labels, each with its colour and description; `wontfix` is in it with GitHub's default colour and description, so a repo created without GitHub's default labels gets it too.
+The label set's seed is [seeds/workflow-labels.json](seeds/workflow-labels.json): the triage roles, `idea` and the `wayfinder:*` labels, each with its colour and description; `wontfix` is in it with GitHub's default colour and description, so a repo created without GitHub's default labels gets it too.
+No part deletes a label: one the seed no longer holds, such as a retired workflow label, stays in the repo, so the issues that carry it keep it, and the reads neither count nor report it.
 The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
 
 **Tracker gate.** The home's parts run only when the tracker is **GitHub Issues**.
