@@ -60,7 +60,8 @@ _TILDE_START = _PATH_START + "/"
 _PATH_END = r"""\s'"`<>()\[\]{},;:*|\\"""
 _NOT_TEXT = r"\x00-\x1f\x7f\ufffd"
 _HOME_VARIABLES = ("$HOME", "${HOME}")
-# The home directories that container images and CI create, which name no one's files.
+# The home directories that container images and CI create, which hold no one's private files,
+# unless one is the user's own.
 _CONTAINER_HOMES = tuple(Path("/home", user) for user in ("node", "runner", "vscode"))
 # A placeholder: ``~/`` or ``$HOME/``, at most one word, then only ``<...>`` or ``$variable``
 # folders. A ``${...}`` folder holds no word beyond its variable's name, such as a default.
@@ -427,7 +428,7 @@ class Rules:
         for path in map(_trim, paths.findall(text)):
             if binary and path.startswith("~") and not _BINARY_TILDE_PATH.match(path):
                 continue
-            if any(Path(os.path.normpath(path)).is_relative_to(c) for c in _CONTAINER_HOMES):
+            if self._in_container_home(path):
                 continue
             if not _placeholder(path) and not self._path_allowed(path):
                 found.append((OUTSIDE_PATH, path))
@@ -441,6 +442,12 @@ class Rules:
                     found.append((PRIVATE_REPO, repo))
         return found
 
+    def _in_container_home(self, path: str) -> bool:
+        """Whether *path* is in a container user's home that is not the user's own."""
+        normal = Path(os.path.normpath(path))
+        homes = (home for home in _CONTAINER_HOMES if home != self.user_home)
+        return any(normal.is_relative_to(home) for home in homes)
+
     def _path_allowed(self, path: str) -> bool:
         first = path.partition("/")[0]
         if first.startswith("~") and first not in ("~", f"~{self.user_home.name}"):
@@ -453,8 +460,9 @@ class Rules:
 
 
 def _trim(match: str) -> str:
-    """*match* without the full stop, slash or ellipsis (``...`` or ``…``) that ends it in prose."""
-    return match.rstrip("./…")
+    """*match* without the full stop, slash or ellipsis (``...`` or ``…``) that ends it in prose,
+    or the control bytes, such as a terminal escape's, that end it in a text file."""
+    return match.rstrip("./…" + "".join(map(chr, [*range(0x20), 0x7F])))
 
 
 def _placeholder(path: str) -> bool:
