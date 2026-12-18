@@ -12,7 +12,7 @@ You are the only guard: nothing else runs this check, so run it each time, by re
 
 ## What is private
 
-Read the home's `AGENTS.md` and every page in its `projects/` before the first check, and follow any rule they add, such as a name they allow.
+Read the home's `AGENTS.md` and every page in its `projects/` before the first check, and follow any rule they add, such as an allow list of outside paths and repos that public text may name.
 Private, in a public project's text:
 
 - the home: its name, its repo (`<owner>/<repo>`, in a URL too) and its local path;
