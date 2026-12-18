@@ -6,49 +6,75 @@ from leak_home import TILDE, LeakHomeTest
 
 
 class CheckoutTest(LeakHomeTest):
-    def test_it_searches_the_tracked_files_of_a_ticket_worktree_it_runs_in(self):
-        worktree = self.repo(self.user / "trees" / "proto" / "fix-7-thing", "docs owner/secret\n")
-
-        refusal = self.assert_refused(self.run_script("checkout", cwd=worktree))
-
-        self.assertIn("notes.md:1: private repo owner/secret", refusal)
-
-    def test_pointed_at_a_ticket_worktree_it_searches_that_worktree_wherever_it_runs(self):
-        worktree = self.repo(self.user / "trees" / "proto" / "fix-7-thing", "clean\n")
-        self.repo(self.proto, "see owner/secret\n")
-
-        result = self.run_script("checkout", str(worktree), cwd=self.proto)
-
-        self.assert_passes(result)
-        self.assertEqual(result.stdout, f"leak check found nothing in proto at {worktree}\n")
-
-    def test_a_linked_worktree_outside_the_worktree_root_is_matched_to_its_main_checkout(self):
-        self.repo(self.proto, "clean\n")
-        self.git(self.proto, "commit", "-q", "-m", "init")
-        worktree = self.user / "elsewhere" / "fix-7-thing"
-        self.git(self.proto, "worktree", "add", "-q", str(worktree))
+    def test_it_searches_the_tracked_files_of_a_linked_worktree_it_runs_in(self):
+        worktree = self.linked_worktree(self.proto, self.proto / ".claude" / "worktrees" / "fix-7")
         (worktree / "notes.md").write_text("docs owner/secret\n")
 
         refusal = self.assert_refused(self.run_script("checkout", cwd=worktree))
 
         self.assertIn("notes.md:1: private repo owner/secret", refusal)
 
-    def test_a_linked_worktree_outside_the_worktree_root_may_name_its_own_path(self):
-        self.repo(self.proto, "clean\n")
-        self.git(self.proto, "commit", "-q", "-m", "init")
-        worktree = self.user / "elsewhere" / "fix-7-thing"
-        self.git(self.proto, "worktree", "add", "-q", str(worktree))
-        (worktree / "notes.md").write_text(f"see {TILDE}/elsewhere/fix-7-thing/notes.md\n")
+    def test_pointed_at_a_linked_worktree_it_searches_that_worktree_wherever_it_runs(self):
+        worktree = self.linked_worktree(self.proto, self.proto / ".claude" / "worktrees" / "fix-7")
+        (self.proto / "notes.md").write_text("see owner/secret\n")
+
+        result = self.run_script("checkout", str(worktree), cwd=self.proto)
+
+        self.assert_passes(result)
+        self.assertEqual(result.stdout, f"leak check found nothing in proto at {worktree}\n")
+
+    def test_a_linked_worktree_outside_the_project_is_matched_to_its_main_checkout(self):
+        worktree = self.linked_worktree(self.proto, self.user / "elsewhere" / "fix-7")
+        (worktree / "notes.md").write_text("docs owner/secret\n")
+
+        refusal = self.assert_refused(self.run_script("checkout", cwd=worktree))
+
+        self.assertIn("notes.md:1: private repo owner/secret", refusal)
+
+    def test_a_linked_worktree_outside_the_project_may_name_its_path_once_the_home_allows_it(self):
+        self.write_home_file(f'[leak]\nown = ["owner/home"]\nallow = ["{TILDE}/elsewhere"]\n')
+        text = f"see {TILDE}/elsewhere/fix-7/notes.md\n"
+
+        worktree = self.linked_worktree(self.proto, self.user / "elsewhere" / "fix-7", text)
 
         self.assert_passes(self.run_script("checkout", cwd=worktree))
 
-    def test_a_worktree_under_a_private_projects_worktree_root_is_skipped(self):
-        worktree = self.repo(self.user / "trees" / "site" / "fix-7-thing", "see owner/secret\n")
+    def assert_worktree_may_not_name_its_own_path(self, folder: str) -> None:
+        path = f"{TILDE}/{folder}/notes.md"
+        worktree = self.linked_worktree(self.proto, self.user / folder, f"see {path}\n")
+
+        refusal = self.assert_refused(self.run_script("checkout", cwd=worktree))
+
+        self.assertIn(f"notes.md:1: outside path {path}", refusal)
+
+    def test_a_linked_worktree_outside_the_project_may_not_name_its_own_path(self):
+        self.assert_worktree_may_not_name_its_own_path("elsewhere/fix-7")
+
+    def test_a_linked_worktree_inside_the_home_may_not_name_the_home(self):
+        self.assert_worktree_may_not_name_its_own_path("dev/home/.claude/worktrees/fix-7")
+
+    def test_a_linked_worktree_inside_another_project_may_not_name_that_project(self):
+        self.assert_worktree_may_not_name_its_own_path("work/site/trees/fix-7")
+
+    def test_a_linked_worktree_of_a_private_project_is_skipped(self):
+        worktree = self.linked_worktree(self.site, self.user / "trees" / "site" / "fix-7")
+        (worktree / "notes.md").write_text("see owner/secret\n")
 
         result = self.run_script("checkout", str(worktree), cwd=self.tmp)
 
         self.assert_passes(result)
-        self.assertIn("leak check skipped in site at", result.stdout)
+        self.assertEqual(
+            result.stdout,
+            f"leak check skipped in site at {worktree}: the project is private, so it has"
+            " nothing to check\n",
+        )
+
+    def test_a_standalone_repo_under_a_projects_folder_is_not_a_worktree_of_it(self):
+        standalone = self.repo(self.proto / ".claude" / "worktrees" / "fix-7", "clean\n")
+
+        refusal = self.assert_refused(self.run_script("checkout", cwd=standalone))
+
+        self.assertIn(f"refused: {standalone} is not the main checkout", refusal)
 
     def test_a_checkout_the_home_does_not_register_is_refused_with_how_to_run_it_from_its_home(
         self,
@@ -81,6 +107,22 @@ class CheckoutTest(LeakHomeTest):
         refusal = self.assert_refused(self.run_script("checkout", str(nowhere)))
 
         self.assertIn(f"could not find a git checkout at {nowhere}", refusal)
+
+    def test_a_tracked_file_that_is_not_utf8_is_still_searched(self):
+        self.repo(self.proto)
+        (self.proto / "latin1.md").write_bytes(f"caf\xe9 see {TILDE}/dev/secret/x\n".encode("latin-1"))
+        self.git(self.proto, "add", "latin1.md")
+
+        refusal = self.assert_refused(self.run_script("checkout"))
+
+        self.assertIn(f"latin1.md:1: outside path {TILDE}/dev/secret/x", refusal)
+
+    def test_a_tracked_line_holding_a_form_feed_or_a_file_name_holding_a_colon_is_searched(self):
+        self.repo(self.proto, f"a\fb see {TILDE}/dev/secret/x\n", name="a:b.md")
+
+        refusal = self.assert_refused(self.run_script("checkout"))
+
+        self.assertIn(f"a:b.md:1: outside path {TILDE}/dev/secret/x", refusal)
 
     def test_it_searches_the_working_trees_tracked_files_not_untracked_ones(self):
         self.repo(self.proto, "clean\n")

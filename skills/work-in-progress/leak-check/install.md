@@ -17,7 +17,10 @@ From the repo's root:
      entry: sh .leak-check/staged.sh
      language: system
      pass_filenames: false
+     always_run: true
    ```
+
+   `always_run` keeps the hook running when a top-level `exclude` filters out every staged file.
 
    Transitional, until kaizen's hooks are gone: when the config holds kaizen's `kaizen hook leak-check` entry, replace it, so one leak check runs per commit.
 

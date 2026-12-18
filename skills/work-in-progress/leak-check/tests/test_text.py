@@ -56,6 +56,18 @@ class TextTest(LeakHomeTest):
         self.assert_passes(result)
         self.assertEqual(result.stdout, "leak check found nothing in the text for proto\n")
 
+    def test_from_a_linked_worktree_it_checks_for_the_worktrees_project(self):
+        worktree = self.linked_worktree(self.site, self.user / "elsewhere" / "fix-7")
+
+        result = self.run_script("text", cwd=worktree, stdin="see owner/secret\n")
+
+        self.assert_passes(result)
+        self.assertEqual(
+            result.stdout,
+            "leak check skipped in the text for site: the project is private, so it has nothing"
+            " to check\n",
+        )
+
     def test_an_unreadable_file_is_refused_naming_it(self):
         missing = self.tmp / "missing.md"
 

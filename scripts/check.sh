@@ -38,7 +38,7 @@
 #      PATH; CI installs it.
 #   5. kaizen: kaizen/scripts/check.sh, the kaizen package's own check,
 #      exits 0.
-#   6. Skill tests: each skills/<bucket>/<skill>/tests/ folder passes
+#   6. Skill tests: each skills/<bucket>/<skill>/tests/ folder git tracks passes
 #      `python3 -B -m unittest discover -s <folder>`, one PASS or FAIL line
 #      per skill. A skill with no tests/ folder passes unchanged; a tests/
 #      folder that runs no test fails (unittest exits 5 on Python 3.12+).
@@ -424,11 +424,10 @@ run_quiet "kaizen/scripts/check.sh" bash kaizen/scripts/check.sh
 echo
 echo "== Check 6: skill tests (skills/<bucket>/<skill>/tests/) =="
 tested=0
-for tests_dir in skills/*/*/tests/; do
-  [[ -d $tests_dir ]] || continue
+while IFS= read -r tests_dir; do
   tested=$((tested + 1))
   run_quiet "${tests_dir%/tests/} tests" python3 -B -m unittest discover -s "$tests_dir"
-done
+done < <(git ls-files -- 'skills/*/*/tests/*' | sed -E 's#^(skills/[^/]+/[^/]+/tests/).*#\1#' | sort -u)
 if [[ $tested -eq 0 ]]; then
   pass "no skill has a tests/ folder"
 fi
