@@ -152,6 +152,36 @@ class CheckoutTest(LeakHomeTest):
 
         self.assert_passes(self.run_script("checkout"))
 
+    def test_a_byte_that_is_not_text_inside_a_path_in_a_text_file_keeps_the_path_whole(self):
+        dollar, slash_home, bad = "$", "/" + "home", "\ufffd"
+        cases = {
+            "a Latin-1 folder under ~": (f"{TILDE}/caf\xe9/priv/x", f"{TILDE}/caf{bad}/priv/x"),
+            "a Latin-1 user under /home": (
+                f"{slash_home}/j\xf6rg/dev/priv",
+                f"{slash_home}/j{bad}rg/dev/priv",
+            ),
+            "a Latin-1 folder under the home variable": (
+                f"{dollar}HOME/r\xe9sum.../priv",
+                f"{dollar}HOME/r{bad}sum.../priv",
+            ),
+        }
+        for case, (text, path) in cases.items():
+            with self.subTest(case):
+                self.repo(self.proto)
+                (self.proto / "notes.md").write_bytes(f"see {text}\n".encode("latin-1"))
+                self.git(self.proto, "add", "notes.md")
+
+                refusal = self.assert_refused(self.run_script("checkout"))
+
+                self.assertIn(f"notes.md:1: outside path {path} (fix:", refusal)
+
+    def test_a_control_byte_inside_a_path_in_a_text_file_keeps_the_path_whole(self):
+        path = f"{TILDE}/de\x01v/priv"
+
+        refusal = self.assert_refused(self.check(f"see {path}\n"))
+
+        self.assertIn(f"notes.md:1: outside path {path} (fix:", refusal)
+
     def test_a_tracked_file_gitattributes_marks_binary_is_still_searched(self):
         self.repo(self.proto, f"see {TILDE}/dev/secret/x\n")
         (self.proto / ".gitattributes").write_text("notes.md -diff\n")

@@ -52,18 +52,16 @@ PRIVATE_REPO = Rule("private repo", f"remove it, or {_FIX_BY_ALLOWING}")
 # markup, code or a setting, a shell operator, or an ``@`` it is glued to; and before a ``~/``
 # path, a ``/`` too, as in a ``file://`` URL. A path after anything else, such as ``/~(.*?)~/g``
 # in a regex, ``src/home/x`` or a URL's ``/~user/``, names no home. ``$HOME`` and the user's home
-# directory are specific enough to be found after anything, and the latter in any case. Neither
-# is ``~<user>/`` before a digit, as in ``~mask/2``, nor the home directory of a user that
-# container images and CI create. What ends a path, a byte that is not text included, so noise
-# in a binary file is not a path:
+# directory are specific enough to be found after anything, and the latter in any case. Nor is
+# ``~<user>/`` before a digit, as in ``~mask/2``, a path. What ends a path; in a binary file, a
+# byte that is not text ends it too, so noise there is not a path:
 _PATH_START = r"""\s'"`(\[{<>=:,;|!@"""
 _TILDE_START = _PATH_START + "/"
-_CONTAINER_USERS = ("node", "runner", "vscode")
+_PATH_END = r"""\s'"`<>()\[\]{},;:*|\\"""
 _NOT_TEXT = r"\x00-\x1f\x7f\ufffd"
-_PATH_END = rf"""\s'"`<>()\[\]{{}},;:*|\\{_NOT_TEXT}"""
 _HOME_VARIABLES = ("$HOME", "${HOME}")
-# A ``<...>`` or ``${...}`` folder, whose brackets would otherwise end a path.
-_BRACKETED_FOLDER = rf"(?<=/)(?:<[^/{_PATH_END}]+>|\$\{{[^}}\s{_NOT_TEXT}]*\}})"
+# The home directories that container images and CI create, which name no one's files.
+_CONTAINER_HOMES = tuple(Path("/home", user) for user in ("node", "runner", "vscode"))
 # A placeholder: ``~/`` or ``$HOME/``, at most one word, then only ``<...>`` or ``$variable``
 # folders. A ``${...}`` folder holds no word beyond its variable's name, such as a default.
 _PLACEHOLDER_FOLDER = rf"<[^/{_PATH_END}]+>|\$\{{\w+[^}}A-Za-z\s]*\}}|\$\w+"
@@ -398,32 +396,44 @@ class Rules:
         return [*self.own, *homes, f"{self.user_home}/", *(f"{owner}/" for owner in self.owners)]
 
     @cached_property
-    def _paths(self) -> re.Pattern[str]:
-        """A local path: one under ``~``, ``~<user>``, ``$HOME``, ``/home/<user>`` or the
-        user's home directory."""
+    def _text_paths(self) -> re.Pattern[str]:
+        return self._paths(_PATH_END)
+
+    @cached_property
+    def _binary_paths(self) -> re.Pattern[str]:
+        return self._paths(_PATH_END + _NOT_TEXT)
+
+    def _paths(self, end: str) -> re.Pattern[str]:
+        """A local path, which a character in *end* ends: one under ``~``, ``~<user>``,
+        ``$HOME``, ``/home/<user>`` or the user's home directory."""
         after_a_word_start = rf"(?:(?<![^{_PATH_START}])|(?<=file://))"
         home = (
             rf"(?<![^{_TILDE_START}])~"
-            rf"|{after_a_word_start}~[A-Za-z_][\w.-]*(?=/[^\d/{_PATH_END}])"
+            rf"|{after_a_word_start}~[A-Za-z_][\w.-]*(?=/(?!\d))"
             r"|\$HOME|\$\{HOME\}"
             rf"|(?i:{re.escape(str(self.user_home))})"
-            rf"|{after_a_word_start}/home/(?!(?:{'|'.join(_CONTAINER_USERS)})/)[^/{_PATH_END}]+"
+            rf"|{after_a_word_start}/home/[^/{end}]+"
         )
-        return re.compile(rf"(?:{home})/(?:{_BRACKETED_FOLDER}|[^{_PATH_END}])*")
+        # A ``<...>`` or ``${...}`` folder, whose brackets would otherwise end a path.
+        bracketed = rf"(?<=/)(?:<[^/{end}]+>|\$\{{[^}}\s{end.removeprefix(_PATH_END)}]*\}})"
+        return re.compile(rf"(?:{home})/(?:{bracketed}|[^{end}])*")
 
     def findings(self, text: str, binary: bool = False) -> list[tuple[Rule, str]]:
         """``(rule, match)`` for each reference in the line *text*, from a binary file when
         *binary*, the home doesn't cover."""
         folded = text.casefold()
         found = [(OWN_REFERENCE, pattern) for pattern in self.own if pattern.casefold() in folded]
-        for path in map(_trim, self._paths.findall(text)):
+        paths = self._binary_paths if binary else self._text_paths
+        for path in map(_trim, paths.findall(text)):
             if binary and path.startswith("~") and not _BINARY_TILDE_PATH.match(path):
+                continue
+            if any(Path(os.path.normpath(path)).is_relative_to(c) for c in _CONTAINER_HOMES):
                 continue
             if not _placeholder(path) and not self._path_allowed(path):
                 found.append((OUTSIDE_PATH, path))
         if self.owners:
             # A local path is judged by the path rule alone, never also as a repo.
-            outside_paths = self._paths.sub(" ", text)
+            outside_paths = paths.sub(" ", text)
             owners = "|".join(map(re.escape, self.owners))
             for repo in re.findall(rf"(?<![\w.-])(?:{owners})/[\w.-]+", outside_paths, re.I):
                 repo = _trim(repo).removesuffix(".git")
@@ -435,7 +445,10 @@ class Rules:
         first = path.partition("/")[0]
         if first.startswith("~") and first not in ("~", f"~{self.user_home.name}"):
             return False  # another user's home is never inside a project
-        absolute = _absolute(path, self.user_home)
+        try:
+            absolute = _absolute(path, self.user_home)
+        except ValueError:  # a NUL byte, which no path holds
+            return False
         return any(absolute.is_relative_to(allowed) for allowed in self.allowed_paths)
 
 
@@ -475,7 +488,8 @@ def _refuse_findings(rules: Rules, lines: list[Line], kind: str, fix: str) -> No
 def _candidates(checkout: Path, staged: bool, literals: list[str]) -> list[Line]:
     """Each tracked line holding one of *literals*, matched case-insensitively, since GitHub
     owners are; the rules decide which lines are refused. Every tracked file is searched, binary
-    ones too. Bytes that are not UTF-8 are replaced, so a path around them is still found."""
+    ones too. Bytes that are not UTF-8 are replaced; in a text file a path runs on through them,
+    and in a binary file they end it."""
     matches = _git_grep(checkout, staged, literals, "-n", "-a")
     if not matches:
         return []
