@@ -33,17 +33,16 @@ allow = ["~/<tool-dir>", "<owner>/<archived-repo>"]   # optional: outside paths 
 
 The check lives only in the home: a Claude Code `PreToolUse` hook on `Bash` in the home's `.claude/settings.json` runs `scripts/hook.py` from the home's copy of this skill.
 No project repo holds a copy or a commit hook.
-Before an agent's command runs, the hook finds its target, the repo the command acts on (from `git -C <path>`, a leading `cd <path>`, `gh -R <owner>/<repo>`, or else the session's folder), and runs:
+Before an agent's `git commit`, `git push` or `gh` post of issue, PR, comment or release text, the hook runs the matching script below on the repo the command acts on, the commit message and the post's text included.
+A private project is skipped, as the scripts skip it.
 
-- `staged.sh` before `git commit`; with `-a`, `-i`, `-o` or paths, `checkout.sh` too, since that commit takes files from the working tree;
-- `checkout.sh` before `git push`;
-- `text.sh` before `gh` issue or PR `create`, `edit`, `comment` and `pr review`, and `gh api` writes to issue or pull request endpoints, on the text they send, `--body-file`, `-F` and here-document text included.
+When the hook blocks a command, it says why. Fix that, then rerun:
 
-A refusal blocks the command and shows the findings; fix them and rerun.
-The hook also blocks when it can't tell the target, such as `cd "$dir"`, or text from stdin that is not a here-document.
-It checks before the whole Bash call runs, so it blocks a commit, push or post that follows a command in the same call that may change what it checks, such as `git add` or writing the body file: run that command in its own call first.
-Commands that only read, such as `git status` or these scripts, may come first.
-A commit, push or post made outside an agent session, such as from the user's terminal, is not checked.
+- **Findings**: fix each line as it says.
+- **It can't tell the target or the text**, such as `cd "$dir"`, `--body "$BODY"`, an alias or a wrapper such as `xargs`: write the command plainly, with literal paths, and the text in a file or a here-document with a quoted delimiter.
+- **An earlier command in the same call may change what it checks**, such as `git add` or writing the body file: the hook checks before the call runs, so run that command in its own call first. Commands that only read, such as `git status` or these scripts, may come first.
+
+Not checked: a commit, push or post made outside an agent session, such as from the user's terminal; `git push` of commits that are not checked out; and `gh` commands that post no text the hook reads, such as `gh pr create --fill` or `gh gist create`.
 
 ## The scripts
 

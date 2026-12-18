@@ -107,6 +107,7 @@ class CommitTest(HookTest):
 
     def test_a_commit_with_message_options_is_not_taken_as_staging_files(self):
         (self.proto / "notes.md").write_text(LEAK)
+        (self.proto / "msg.txt").write_text("Message\n")
 
         result = self.hook('git commit -m "notes.md" --author "a <a@b>" -F msg.txt', cwd=self.proto)
 
@@ -121,6 +122,56 @@ class CommitTest(HookTest):
         other = self.repo(self.tmp / "other", "clean\n")
 
         self.assert_blocked(self.hook("git commit -m x", cwd=other))
+
+
+    def test_a_commit_message_that_leaks_is_blocked(self):
+        self.stage(self.proto, "more\n")
+        message = self.body(LEAK)
+        for command in (f"git commit -m '{LEAK}'", f"git commit -F {message}",
+                        f"git commit -m \"$(cat <<'EOF'\nFix\n\n{LEAK}EOF\n)\""):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_clean_message_in_a_quoted_here_document_passes(self):
+        self.stage(self.proto, "more\n")
+        command = "git commit -m \"$(cat <<'EOF'\nFix it\n\nCo-Authored-By: someone\nEOF\n)\""
+
+        self.assertEqual(self.hook(command, cwd=self.proto).returncode, 0)
+
+    def test_a_target_set_by_git_dir_or_work_tree_is_blocked_as_unknown(self):
+        for command in ("GIT_DIR=x/.git git commit -m x", "git --git-dir=x/.git commit -m x",
+                        "git --work-tree x commit -m x"):
+            with self.subTest(command=command):
+                self.assertIn("can't tell", self.assert_blocked(self.hook(command, cwd=self.proto)))
+
+    def test_git_run_through_a_wrapper_or_an_alias_is_blocked(self):
+        for command in ("sudo git push", "eval git push", "env -i git push", "xargs git push",
+                        "git -c alias.p=push p"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+
+class ShellFormTest(HookTest):
+    """Shell forms that once hid a commit or push from the hook."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.stage(self.proto, LEAK)
+        self.git(self.proto, "commit", "-q", "-m", "leak")
+
+    def test_each_form_still_checks_the_push(self):
+        for command in (
+            "git \\\npush",
+            "echo '<<true'\ngit push\ntrue",
+            "(true);git push",
+            "true&&(git push)",
+            "if true; then git push; fi",
+            f"(cd {self.site}) && git push",
+            f"cd {self.site} | true; git push",
+            "# a comment\ngit push",
+        ):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
 
 
 class PushTest(HookTest):
@@ -164,6 +215,48 @@ class GhTest(HookTest):
         command = f"cat > b.md <<'EOF'\n{LEAK}EOF\ngh pr create -t T --body-file b.md"
 
         self.assertIn("in its own call first", self.assert_blocked(self.hook(command, cwd=self.proto)))
+
+    def test_a_body_in_a_quoted_here_document_substitution_is_checked(self):
+        command = f"gh pr create -R owner/proto -t T --body \"$(cat <<'EOF'\nWhy\n{LEAK}EOF\n)\""
+
+        self.assert_blocked(self.hook(command))
+
+    def test_a_body_the_shell_would_expand_is_blocked(self):
+        for body in ('"$BODY"', '"$(cat b.md)"', "`cat b.md`"):
+            with self.subTest(body=body):
+                refusal = self.assert_blocked(self.hook(f"gh pr create -t T --body {body}", cwd=self.proto))
+
+                self.assertIn("would expand", refusal)
+
+    def test_stdin_from_a_file_is_checked_and_another_commands_here_document_is_not_used(self):
+        self.body(LEAK)
+        command = f"true <<X\nclean\nX\ngh pr comment 3 -F - < {self.tmp / 'body.md'}"
+
+        self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_gh_repo_set_by_the_variable_is_the_target(self):
+        self.assert_blocked(self.hook(f"GH_REPO=owner/proto gh issue create -t T -b '{LEAK}'"))
+
+    def test_merge_and_release_text_is_checked(self):
+        for command in (f"gh pr merge 3 --body '{LEAK}'", f"gh release create v1 --notes '{LEAK}'"):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_api_writes_in_other_spellings_are_checked_or_blocked(self):
+        for command in (
+            f"gh api -X POST repos/owner/proto/issues --raw-field=body='{LEAK}'",
+            f"gh api https://api.github.com/repos/owner/proto/issues -f body='{LEAK}'",
+            "gh api -X PUT repos/owner/proto/contents/x.md -f content=eA==",
+            "gh api graphql -f query='mutation { addComment(input: {}) { clientMutationId } }'",
+            "gh api -X POST gists -f description=x",
+        ):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_graphql_query_passes(self):
+        result = self.hook("gh api graphql -f query='{ viewer { login } }'", cwd=self.proto)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_stdin_the_hook_cannot_read_is_blocked(self):
         refusal = self.assert_blocked(self.hook("cat x | gh pr comment 3 -F -", cwd=self.proto))

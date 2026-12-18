@@ -108,7 +108,7 @@ repos:
         language: system
 ```
 
-The `leak-check` skill replaces the `kaizen-leak-check` entry with a Claude Code hook in the home, so a repo's config drops that entry with nothing in its place.
+The `leak-check` skill's Claude Code hook in the home checks agent commits in place of the `kaizen-leak-check` entry, which a repo can drop once its home has the hook; a commit from a terminal is then not checked.
 
 ## Contributing
 
