@@ -4,10 +4,10 @@ the home's registry folder (see ``kaizen.shared.home``).
 A page starts with::
 
     ---
-    path: ~/<dir>/example
+    path: ~/<dir>/<project>
     github: owner/example
     public: true
-    worktree_root: ~/<dir>/elsewhere    # optional
+    worktree_root: ~/<dir>/<worktrees> # optional
     check: bash scripts/check.sh       # optional here; `kaizen spec integrate` refuses without it
     code_paths: src/, *.py, package.json     # optional; a docs change is refused without it
     auto_merge_paths: docs/                  # optional

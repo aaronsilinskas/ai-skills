@@ -49,7 +49,7 @@ class TextTest(LeakHomeTest):
         )
 
     def test_text_naming_only_the_project_public_repos_placeholders_and_third_parties_passes(self):
-        text = f"{TILDE}/dev/proto/src, {TILDE}/<dir>/x, owner/proto#4 and astral-sh/uv\n"
+        text = f"{TILDE}/dev/proto/src, {TILDE}/<dir>/<name>, owner/proto#4 and astral-sh/uv\n"
 
         result = self.run_script("text", stdin=text)
 
