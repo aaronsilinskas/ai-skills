@@ -5,7 +5,6 @@
   {"name": "ready-for-human", "color": "1d76db", "description": "Requires human implementation"},
   {"name": "wontfix", "color": "ffffff", "description": "This will not be worked on"},
   {"name": "idea", "color": "c5def5", "description": "Idea captured to revisit later"},
-  {"name": "spec", "color": "5319e7", "description": "Published, grilled spec ready for to-tickets"},
   {"name": "wayfinder:map", "color": "bfd4f2", "description": "Wayfinder map"},
   {"name": "wayfinder:research", "color": "bfd4f2", "description": "Wayfinder research"},
   {"name": "wayfinder:prototype", "color": "bfd4f2", "description": "Wayfinder prototype"},
