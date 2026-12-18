@@ -39,9 +39,9 @@ Run it after opening a PR in a project the line names, and again after every lat
 3. Place the PR at a level.
 4. When the line allows that level, confirm that the PR's base branch requires at least one status check: a `required_status_checks` rule in `gh api repos/<github>/rules/branches/<base>` (rulesets), or a non-empty `.protection.required_status_checks` in `gh api repos/<github>/branches/<base>` (branch protection).
    With no required check, `--auto` merges at once, so report that and leave auto-merge off.
-   Otherwise turn it on with `gh pr merge <PR> -R <github> --auto` and the flag for the repo's `viewerDefaultMergeMethod` (`MERGE` is `--merge`, `SQUASH` is `--squash`, `REBASE` is `--rebase`).
+   Otherwise turn it on with `gh pr merge -R <github> <PR> --auto` and the flag for the repo's `viewerDefaultMergeMethod` (`MERGE` is `--merge`, `SQUASH` is `--squash`, `REBASE` is `--rebase`).
 5. When the line does not allow the level, the PR waits for a person.
-   If auto-merge is already on from an earlier push, turn it off with `gh pr merge <PR> -R <github> --disable-auto`.
+   If auto-merge is already on from an earlier push, turn it off with `gh pr merge -R <github> <PR> --disable-auto`.
 
 Done when the user has the PR's level, each changed path with the `code_paths` entry it matched (or none), and whether auto-merge is on.
 

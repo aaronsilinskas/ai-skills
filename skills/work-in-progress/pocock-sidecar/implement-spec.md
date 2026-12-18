@@ -77,7 +77,7 @@ The integration holds these guarantees:
 
 Gotchas:
 
-- On a conflict, record the conflicting files with `git diff --name-only --diff-filter=U` before `git merge --abort`, which clears them.
+- On a conflict, record the conflicting files with `git diff --name-only --diff-filter=U` before removing the scratch worktree, which clears them.
 - A refused push means `origin`'s `spec-<S>` moved since the fetch: a push race, not a failure of the ticket.
 - Remove the scratch worktree whatever happened. After a failed merge or check it holds a half-done merge, so remove it with `--force`.
 - After a push, remove the ticket worktree and delete its local branch with `git branch -D`, after the hook check in [finish.md](finish.md).
@@ -103,10 +103,10 @@ Open the skill's draft PR after the first integration, from the project's main c
 
 1. Call the Skill tool with "pr", and write the body to a file outside the project. It ends with one `Closes #<N>` line for the spec and one for each integrated ticket.
 2. In a public project, call the Skill tool with "leak-check", run its `text` script on the body file, and on the title through stdin, and fix every finding.
-3. Run `gh pr create --draft --base <default> --head spec-<S> --title "<title>" --body-file <file>`.
+3. Run `gh pr create -R <owner>/<repo> --draft --base <default> --head spec-<S> --title "<title>" --body-file <file>`.
 
 Hand the PR URL to the user.
-Each time a ticket is integrated, add its `Closes` line to the body file and update the PR with `gh pr edit spec-<S> --body-file <file>`.
+Each time a ticket is integrated, add its `Closes` line to the body file and update the PR with `gh pr edit -R <owner>/<repo> spec-<S> --body-file <file>`.
 At step 8, rewrite the body the same way, keeping every `Closes` line, and check it with the `text` script before `gh pr edit` sends it.
 Check each review report with the `text` script too before `gh pr comment` posts it, then mark the PR ready with `gh pr ready spec-<S>`.
 Leave the PR's checks to the user unless they ask you to wait for them.

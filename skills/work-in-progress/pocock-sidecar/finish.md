@@ -29,7 +29,7 @@ Otherwise leave the worktree as it is, and report the extra work so the user can
 Then remove the worktree without force, delete the local branch with `git branch -D` (a squash or rebase merge makes `-d` refuse it), and prune with `git fetch --prune origin`.
 Delete only local branches: the remote branch is left to GitHub and the user.
 
-Fast-forward the main checkout with `git merge --ff-only origin/<default>` only when it is on the default branch, `git status --porcelain` prints nothing there, and it has no commits that `origin/<default>` lacks.
+Fast-forward the main checkout with `git -C <repo> merge --ff-only -m "Fast-forward" origin/<default>` only when it is on the default branch, `git status --porcelain` prints nothing there, and it has no commits that `origin/<default>` lacks.
 Otherwise, or when git refuses, leave it and say why.
 
 ## Abandon a ticket

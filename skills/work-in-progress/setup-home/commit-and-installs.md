@@ -10,22 +10,23 @@ This part shows whenever any setup file is pending, on a run that wrote nothing 
 Suggest committing them on a branch and merging through a PR, so the change is reviewed, with one code block the user can copy that runs from the new branch to the open PR:
 
 - name every pending file, of both kinds of `pending` line, in `git add`, in place of a placeholder;
-- keep the `git switch -c` line when the `branch:` line says `keep the git switch`, and leave it out when it says `leave out the git switch`, which it does on a branch other than the repo's default one.
+- keep the `git switch -c` line when the `branch:` line says `keep the git switch`, and leave it out when it says `leave out the git switch`, which it does on a branch other than the repo's default one;
+- fill in the home's absolute path for `<root>` and its GitHub `owner/repo` for `<owner/repo>`, so an agent can run each line too, in the form the leak-check hook allows.
 
 When any line is `pending, with /setup-matt-pocock-skills output:`, the block stages that output too: say so, naming those files, and say why, which is that they belong to the home, since every session started in it reads them.
 
 For example, after a first run that wrote the registry and the labels doc, in a home where that skill's docs are untracked too:
 
 ```sh
-git switch -c setup-home
-git add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md docs/agents/issue-tracker.md docs/agents/domain.md
-git commit -m "Set up the home"
-git push -u origin HEAD
-gh pr create --fill
+git -C <root> switch -c setup-home
+git -C <root> add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md docs/agents/issue-tracker.md docs/agents/domain.md
+git -C <root> commit -m "Set up the home"
+git -C <root> push -u origin setup-home
+gh pr create -R <owner/repo> --title "Set up the home" --body "Set up the home with /setup-home."
 ```
 
-In add mode, the branch and message name the project, such as `git switch -c register-<page name>` and `git commit -m "Register <page name>"`.
-When the block also stages setup files beyond that project's page, `projects/README.md` and `.claude/settings.json`, name both, such as `git switch -c setup-home` and `git commit -m "Set up the home and register <page name>"`.
+In add mode, the branch, message and PR title name the project, such as `register-<page name>` and `Register <page name>`.
+When the block also stages setup files beyond that project's page, `projects/README.md` and `.claude/settings.json`, name both, such as `setup-home` and `Set up the home and register <page name>`.
 The block stages every pending setup file there too, not only the project's page, the README and the settings file: say so, and say why, which is that the home's setup is committed as one change, and a setup file left out stays pending and comes back in the next run's commit block.
 
 ## Skill installs
