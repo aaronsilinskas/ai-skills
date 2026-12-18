@@ -22,14 +22,12 @@ _Avoid_: project config, project list
 
 **Leak check**:
 The agent's own review, before it commits, pushes, tags, merges or posts to a public **Project**, that the text names nothing private from the **Home**.
-A private project is never checked.
 _Avoid_: leak grep, public-repo check
 
 ### Hooks
 
 **Hook**:
 A small script a skill carries, such as those in `comments-backpressure` and `pocock-sidecar`, which a repo copies in and runs from that copy through its pre-commit config on each commit.
-It refuses with the file, line and rule of each finding.
 _Avoid_: pre-commit script, check (a check command is something else)
 
 **Hook entry**:
