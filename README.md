@@ -4,7 +4,7 @@ A few extra, optional [Agent Skills](https://agentskills.io/) that build on [Mat
 
 The overlay sits on top of Matt's skills and depends on them, so install his first. Huge thanks to Matt for the foundation.
 
-The repo also hosts two Claude Code plugins, which don't need the skills, and kaizen, a retired command-line tool.
+The repo also hosts two Claude Code plugins, which don't need the skills.
 
 ## Quick start
 
@@ -83,10 +83,6 @@ Install one from the prompt of a Claude Code terminal session. Answer `y` to add
 
 From a shell it's `claude plugin install agent-progress --marketplace aaronsilinskas/ai-skills`. In the desktop app, click + next to the prompt box, then Plugins, Add marketplace with `aaronsilinskas/ai-skills`, then Add plugin.
 
-## kaizen
-
-kaizen is retired: its commit hooks now come with `comments-backpressure` and `pocock-sidecar`, and its leak check is the `leak-check` skill. [kaizen's README](kaizen/README.md) says how to move a home off it.
-
 ## Contributing
 
-To change a skill, a plugin or kaizen, read [CONTRIBUTING.md](CONTRIBUTING.md).
+To change a skill or a plugin, read [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,6 +1,6 @@
 # Contributing
 
-How to change this repo's skills (`skills/`), plugins (`plugins/`) and kaizen (`kaizen/`), check the change, and release kaizen.
+How to change this repo's skills (`skills/`) and plugins (`plugins/`), and check the change.
 
 ## Setup
 
@@ -77,54 +77,3 @@ python3 -B -m unittest discover -s skills/<bucket>/<skill>/tests
 ## Upstream
 
 [`UPSTREAM.md`](UPSTREAM.md) records the `mattpocock/skills` commit this overlay was last tested against, and how to sync to a newer one.
-
-## kaizen
-
-kaizen lives in `kaizen/`, with a `src` layout and its own `pyproject.toml` and lock file.
-The skills don't use its workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`), and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them; their work is in `pocock-sidecar`, `leak-check` and `auto-merge`.
-Its `hook` commands stay until then, for homes that still run them; this repo's commits run the copies in `scripts/hooks/`.
-Its glossary, decisions and domain map start from [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
-Run everything through `uv` from `kaizen/`:
-
-```sh
-uv run kaizen --help
-uv run pytest -q
-bash scripts/check.sh
-```
-
-`kaizen/scripts/check.sh` runs every check kaizen's code must pass, and fails if any of them does; the script is the list.
-The tests sit inside the package, beside the code they cover, and the built wheel leaves them out.
-
-### Try an unreleased change
-
-Install a local build from the repo's root:
-
-```sh
-uv tool install ./kaizen
-```
-
-kaizen's version comes from git: a build at a `kaizen-vX.Y.Z` tag is that release, and a build from any later commit is a dev version past it, such as `0.1.1.dev3+g<sha>`.
-
-### Release
-
-A tag `kaizen-vX.Y.Z` releases kaizen to PyPI as `kaizen-kit`, and nothing else does.
-The release workflow, `.github/workflows/release.yml`, runs only on those tags.
-It checks out the full history, so the build can read the tags, runs `kaizen/scripts/check.sh`, and builds a wheel and sdist with `uv build`.
-The build works out the version from the tag, through `hatch-vcs`, so `kaizen/pyproject.toml` holds none.
-The workflow refuses a wheel whose version is not the tag's without its `kaizen-v` prefix, then lists the wheel and refuses it if it holds any test file.
-Its publish job takes the build from the first job and uploads it through PyPI's Trusted Publisher, from the protected `pypi` environment, so no PyPI token is stored anywhere.
-
-To check a build by hand, from `kaizen/` with the tag checked out:
-
-```sh
-uv build --no-sources --out-dir dist
-uv run python scripts/release_check.py version kaizen-vX.Y.Z dist/kaizen_kit-X.Y.Z-py3-none-any.whl
-uv run python scripts/release_check.py wheel dist/kaizen_kit-X.Y.Z-py3-none-any.whl
-```
-
-To release:
-
-1. Tag a commit on `main` `kaizen-vX.Y.Z` and push the tag.
-2. Approve the `pypi` environment's deployment when the run asks.
-3. Check the release by hand: `uvx --refresh --from kaizen-kit==X.Y.Z kaizen --help`.
-   PyPI can take a few minutes to serve it.

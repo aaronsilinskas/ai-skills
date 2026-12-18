@@ -61,8 +61,8 @@ page_names() {
 }
 
 # Classes the page file $1: "readable<TAB>path<TAB>github<TAB>public", or
-# "unreadable<TAB><what is wrong>". The format is kaizen's registry parser's:
-# a first line ---, key: value lines, a closing --- required. A value's
+# "unreadable<TAB><what is wrong>". The page format: a first line ---,
+# key: value lines, a closing --- required. A value's
 # matching quotes are stripped, and path's trailing / dropped.
 parse_page() {
   awk '
