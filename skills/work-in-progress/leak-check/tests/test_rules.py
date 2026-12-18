@@ -48,6 +48,11 @@ class OutsidePathTest(LeakHomeTest):
             "real folders before a <...> folder": "{tilde}/dev/real/<name>",
             "real folders before a variable folder": "{tilde}/dev/real/{dollar}NAME",
             "the user's home directory before a <...> folder": "{user}/<dir>/notes",
+            "a named folder after a <...> folder": "{tilde}/dev/<x>/priv",
+            "a named folder after a variable folder": "{dollar}HOME/{dollar}X/priv",
+            "out of a variable folder through ..": "{tilde}/dev/{dollar}X/../priv",
+            "a variable folder whose default names a folder": "{dollar}HOME/dev/{dollar}{{P:-priv}}",
+            "a variable folder that strips a named prefix": '{dollar}HOME/{dollar}{{1#"priv"}}',
         }
         for case, path in cases.items():
             with self.subTest(case):
@@ -59,15 +64,17 @@ class OutsidePathTest(LeakHomeTest):
 
     def test_a_placeholder_path_is_not_a_path(self):
         cases = {
-            "a <...> folder": "{tilde}/<dir>/example",
-            "a <...> folder under one word": "{tilde}/dev/<project>/src/main.py",
+            "<...> folders": "{tilde}/<dir>/<name>",
+            "a <...> folder under one word": "{tilde}/dev/<project>",
+            "a variable folder under one word": "{tilde}/dev/{dollar}PROJECT",
+            "a variable folder that strips no named prefix": '{dollar}HOME/{dollar}{{1#"{tilde}/"}}',
             "one word": "{tilde}/dev",
             "one word or none before an ellipsis": "{tilde}/dev/... and {tilde}/... and ~/ hold it",
             "nothing before an ellipsis": "see ~/\u2026 for the path",
         }
         for case, text in cases.items():
             with self.subTest(case):
-                self.assert_passes(self.check(text.format(tilde=TILDE) + "\n"))
+                self.assert_passes(self.check(text.format(tilde=TILDE, dollar=DOLLAR) + "\n"))
 
     def test_an_allowed_path_covers_only_what_is_under_it(self):
         self.write_home_file(f'[leak]\nown = ["owner/home"]\nallow = ["{TILDE}/.tool"]\n')
@@ -111,12 +118,14 @@ class HomeSpellingTest(LeakHomeTest):
         for variable in (DOLLAR + "HOME", DOLLAR + "{HOME}"):
             with self.subTest(variable):
                 self.assert_outside_path(f"{variable}/dev/secret/x")
+                self.assert_passes(self.check(f"see {variable}/dev/proto/x\n"))
 
     def test_another_users_home_directory_is_refused(self):
         cases = {
             "under /home": ("see ", f"{SLASH_HOME}/other/dev/x"),
             "under /home, in a file URL": ("file://", f"{SLASH_HOME}/other/x"),
             "tilde and a user name": ("see ", f"{TILDE}other/dev/x"),
+            "tilde and a user name in a file URL": ("file://", f"{TILDE}other/dev/x"),
         }
         for case, (before, path) in cases.items():
             with self.subTest(case):
@@ -194,17 +203,32 @@ class PassingTextTest(LeakHomeTest):
             "a variable that starts like the home one": "{dollar}HOMEBREW_PREFIX/bin",
             "the home variable alone": "{dollar}HOME and {dollar}{{HOME}}",
             "the home variable and one word": "{dollar}HOME/dev",
-            "the home variable before a <...> folder": "{dollar}HOME/<dir>/x",
+            "the home variable before a <...> folder": "{dollar}HOME/<dir>",
             "a <...> user under /home": "{slash_home}/<user>/x",
             "a version range": "pkg@~1.2/latest",
             "a match operator": "$x !~ /re/ and $y =~/re/",
-            "a variable folder": '{dollar}HOME/{dollar}{{1#"x"}} and {tilde}/dev/{dollar}PROJECT/src',
             "strikethrough": "~~old~~/new",
         }
         for case, text in cases.items():
             with self.subTest(case):
                 text = text.format(dollar=DOLLAR, slash_home=SLASH_HOME, tilde=TILDE)
 
+                self.assert_passes(self.check(text + "\n"))
+
+    def test_a_user_folder_in_a_url_passes(self):
+        self.assert_passes(self.check(f"see https://cs.example.edu/{TILDE}bob/papers\n"))
+
+    def test_a_bitwise_not_before_a_division_passes(self):
+        self.assert_passes(self.check(f"x = {TILDE}mask/2\n"))
+
+    def test_a_container_users_home_directory_passes(self):
+        cases = {
+            "a Node image": f"WORKDIR {SLASH_HOME}/node/app",
+            "a CI runner": f"cd {SLASH_HOME}/runner/work/proto",
+            "a dev container": f"cd {SLASH_HOME}/vscode/src",
+        }
+        for case, text in cases.items():
+            with self.subTest(case):
                 self.assert_passes(self.check(text + "\n"))
 
     def test_paths_and_repos_the_home_allows_pass(self):

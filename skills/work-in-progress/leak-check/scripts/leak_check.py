@@ -48,21 +48,39 @@ OUTSIDE_PATH = Rule(
 )
 PRIVATE_REPO = Rule("private repo", f"remove it, or {_FIX_BY_ALLOWING}")
 
-# What may come just before a ``/home/`` path: the start of a word in prose, markup, code or a
-# setting, a shell operator, or an ``@`` it is glued to; and before a ``~`` path, a ``/`` too, as
-# in a ``file://`` URL. A path after anything else, such as ``/~(.*?)~/g`` in a regex or
-# ``src/home/x``, names no home. ``$HOME`` and the user's home directory are specific enough to
-# be found after anything, and the latter in any case. What ends a path:
+# What may come just before a ``/home/`` or ``~<user>`` path: the start of a word in prose,
+# markup, code or a setting, a shell operator, or an ``@`` it is glued to; and before a ``~/``
+# path, a ``/`` too, as in a ``file://`` URL. A path after anything else, such as ``/~(.*?)~/g``
+# in a regex, ``src/home/x`` or a URL's ``/~user/``, names no home. ``$HOME`` and the user's home
+# directory are specific enough to be found after anything, and the latter in any case. Neither
+# is ``~<user>/`` before a digit, as in ``~mask/2``, nor the home directory of a user that
+# container images and CI create. What ends a path, a byte that is not text included, so noise
+# in a binary file is not a path:
 _PATH_START = r"""\s'"`(\[{<>=:,;|!@"""
 _TILDE_START = _PATH_START + "/"
-_PATH_END = r"""\s'"`<>()\[\]{},;:*|\\"""
+_CONTAINER_USERS = ("node", "runner", "vscode")
+_NOT_TEXT = r"\x00-\x1f\x7f\ufffd"
+_PATH_END = rf"""\s'"`<>()\[\]{{}},;:*|\\{_NOT_TEXT}"""
 _HOME_VARIABLES = ("$HOME", "${HOME}")
-# A ``<...>`` or ``$variable`` folder, which a path holds only right after a ``/``, and a path
-# that is ``~/`` or ``$HOME/`` and at most one word: placeholders, not paths. A path with such a
-# folder is a placeholder only when what comes before that folder is one too, so real folder
-# names before it are still found.
-_PLACEHOLDER_FOLDER = rf"(?<=/)(?:<[^/{_PATH_END}]+>|\$\{{?\w+)"
-_ONE_WORD_PLACEHOLDER = re.compile(r"(?:~|\$HOME|\$\{HOME\})(?:/[A-Za-z]*)?")
+# A ``<...>`` or ``${...}`` folder, whose brackets would otherwise end a path.
+_BRACKETED_FOLDER = rf"(?<=/)(?:<[^/{_PATH_END}]+>|\$\{{[^}}\s{_NOT_TEXT}]*\}})"
+# A placeholder: ``~/`` or ``$HOME/``, at most one word, then only ``<...>`` or ``$variable``
+# folders. A ``${...}`` folder holds no word beyond its variable's name, such as a default.
+_PLACEHOLDER_FOLDER = rf"<[^/{_PATH_END}]+>|\$\{{\w+[^}}A-Za-z\s]*\}}|\$\w+"
+# In a binary file, a ``~`` path counts only with two folders of two or more such characters,
+# since a shorter one is likely noise.
+_BINARY_TILDE_PATH = re.compile(r"~[\w.-]*(?:/[\w.-]{2,}){2}")
+_PLACEHOLDER = re.compile(
+    rf"(?:~|\$HOME|\$\{{HOME\}})(?:/[A-Za-z]*)?(?:/(?:{_PLACEHOLDER_FOLDER}))*"
+)
+
+
+class Line(NamedTuple):
+    """A line to check: where it is, its text, and whether it is from a file git calls binary."""
+
+    where: str
+    text: str
+    binary: bool = False
 
 
 class Refusal(Exception):
@@ -383,19 +401,24 @@ class Rules:
     def _paths(self) -> re.Pattern[str]:
         """A local path: one under ``~``, ``~<user>``, ``$HOME``, ``/home/<user>`` or the
         user's home directory."""
+        after_a_word_start = rf"(?:(?<![^{_PATH_START}])|(?<=file://))"
         home = (
-            rf"(?<![^{_TILDE_START}])~(?:[A-Za-z_][\w.-]*)?"
+            rf"(?<![^{_TILDE_START}])~"
+            rf"|{after_a_word_start}~[A-Za-z_][\w.-]*(?=/[^\d/{_PATH_END}])"
             r"|\$HOME|\$\{HOME\}"
             rf"|(?i:{re.escape(str(self.user_home))})"
-            rf"|(?:(?<![^{_PATH_START}])|(?<=file://))/home/[^/{_PATH_END}]+"
+            rf"|{after_a_word_start}/home/(?!(?:{'|'.join(_CONTAINER_USERS)})/)[^/{_PATH_END}]+"
         )
-        return re.compile(rf"(?:{home})/(?:{_PLACEHOLDER_FOLDER}|[^{_PATH_END}])*")
+        return re.compile(rf"(?:{home})/(?:{_BRACKETED_FOLDER}|[^{_PATH_END}])*")
 
-    def findings(self, text: str) -> list[tuple[Rule, str]]:
-        """``(rule, match)`` for each reference in the line *text* the home doesn't cover."""
+    def findings(self, text: str, binary: bool = False) -> list[tuple[Rule, str]]:
+        """``(rule, match)`` for each reference in the line *text*, from a binary file when
+        *binary*, the home doesn't cover."""
         folded = text.casefold()
         found = [(OWN_REFERENCE, pattern) for pattern in self.own if pattern.casefold() in folded]
         for path in map(_trim, self._paths.findall(text)):
+            if binary and path.startswith("~") and not _BINARY_TILDE_PATH.match(path):
+                continue
             if not _placeholder(path) and not self._path_allowed(path):
                 found.append((OUTSIDE_PATH, path))
         if self.owners:
@@ -423,9 +446,7 @@ def _trim(match: str) -> str:
 
 def _placeholder(path: str) -> bool:
     """Whether *path* shows a path's shape rather than naming one."""
-    if folder := re.search(_PLACEHOLDER_FOLDER, path):
-        path = path[: folder.start()].removesuffix("/")
-    return _ONE_WORD_PLACEHOLDER.fullmatch(path) is not None
+    return _PLACEHOLDER.fullmatch(path) is not None
 
 
 def _absolute(path: str, user_home: Path) -> Path:
@@ -437,11 +458,11 @@ def _absolute(path: str, user_home: Path) -> Path:
     return Path(path).expanduser().resolve()
 
 
-def _refuse_findings(rules: Rules, lines: list[tuple[str, str]], kind: str, fix: str) -> None:
+def _refuse_findings(rules: Rules, lines: list[Line], kind: str, fix: str) -> None:
     findings = [
-        f"{where}: {rule.label} {match} (fix: {rule.fix})"
-        for where, text in lines
-        for rule, match in rules.findings(text)
+        f"{line.where}: {rule.label} {match} (fix: {rule.fix})"
+        for line in lines
+        for rule, match in rules.findings(line.text, line.binary)
     ]
     if findings:
         raise Refusal(
@@ -451,23 +472,35 @@ def _refuse_findings(rules: Rules, lines: list[tuple[str, str]], kind: str, fix:
         )
 
 
-def _candidates(checkout: Path, staged: bool, literals: list[str]) -> list[tuple[str, str]]:
-    """``(file:line, text)`` for each tracked line holding one of *literals*, matched
-    case-insensitively, since GitHub owners are; the rules decide which lines are refused. Bytes
-    that are not UTF-8 are replaced, so a path around them is still found."""
+def _candidates(checkout: Path, staged: bool, literals: list[str]) -> list[Line]:
+    """Each tracked line holding one of *literals*, matched case-insensitively, since GitHub
+    owners are; the rules decide which lines are refused. Every tracked file is searched, binary
+    ones too. Bytes that are not UTF-8 are replaced, so a path around them is still found."""
+    matches = _git_grep(checkout, staged, literals, "-n", "-a")
+    if not matches:
+        return []
+    text_files = set(_git_grep(checkout, staged, literals, "-l", "-I").split("\0"))
+    lines = []
+    for match in matches.removesuffix("\n").split("\n"):
+        file, number, text = match.split("\0", 2)
+        lines.append(Line(f"{file}:{number}", text, binary=file not in text_files))
+    return lines
+
+
+def _git_grep(checkout: Path, staged: bool, literals: list[str], *options: str) -> str:
+    """``git grep -z`` with *options*, for *literals*, in the checkout or its index when
+    *staged*; empty when nothing matches. Decoded only here, so a carriage return in a line is
+    not taken as a line break."""
     patterns = [arg for literal in literals for arg in ("-e", literal)]
     source = ["--cached"] if staged else []
-    cmd = ["git", "-C", str(checkout), "grep", "--no-color", *source, "-z", "-n", "-I", "-F", "-i"]
-    result = subprocess.run(cmd + patterns, capture_output=True, encoding="utf-8", errors="replace")
+    cmd = ["git", "-C", str(checkout), "grep", "--no-color", *source, "-z", *options, "-F", "-i"]
+    result = subprocess.run(cmd + patterns, capture_output=True)
     if result.returncode == 1:  # git grep exits 1 when nothing matches
-        return []
+        return ""
     if result.returncode != 0:
-        raise Refusal(f"git grep failed in {checkout}: {result.stderr.strip()}", "rerun it")
-    lines = []
-    for line in result.stdout.removesuffix("\n").split("\n"):
-        file, number, text = line.split("\0", 2)
-        lines.append((f"{file}:{number}", text))
-    return lines
+        stderr = result.stderr.decode(errors="replace").strip()
+        raise Refusal(f"git grep failed in {checkout}: {stderr}", "rerun it")
+    return result.stdout.decode(errors="replace")
 
 
 # The three modes
@@ -477,7 +510,7 @@ def check_checkout(path: Path | None, staged: bool) -> str:
     """Refuses when the tracked files of the checkout at *path* (default: the current one), or
     its index when *staged*, point outside its project. Returns the outcome line."""
 
-    def lines(checkout: Path, rules: Rules) -> list[tuple[str, str]]:
+    def lines(checkout: Path, rules: Rules) -> list[Line]:
         return _candidates(checkout, staged, rules.grep_literals)
 
     return _check(
@@ -493,9 +526,9 @@ def check_text(files: list[str]) -> str:
     """Refuses when the text in *files* (``-`` or none: stdin), bound for the current checkout's
     project's GitHub repo, points outside it. Returns the outcome line."""
 
-    def lines(_checkout: Path, _rules: Rules) -> list[tuple[str, str]]:
+    def lines(_checkout: Path, _rules: Rules) -> list[Line]:
         return [
-            (f"{'stdin' if name == '-' else name} line {number}", line)
+            Line(f"{'stdin' if name == '-' else name} line {number}", line)
             for name in files or ["-"]
             for number, line in enumerate(_read(name).splitlines(), 1)
         ]
@@ -513,11 +546,11 @@ def _check(
     path: Path | None,
     *,
     where: str,
-    lines: Callable[[Path, Rules], list[tuple[str, str]]],
+    lines: Callable[[Path, Rules], list[Line]],
     kind: str,
     fix: str,
 ) -> str:
-    """Runs the rules on the ``(where, text)`` *lines* for the project of the checkout at *path*,
+    """Runs the rules on the *lines* for the project of the checkout at *path*,
     and returns the outcome line, *where* filled in; a private project is skipped. A refusal
     names the lines' *kind* and gives *fix*."""
     home = find_home(Path.cwd(), os.environ)

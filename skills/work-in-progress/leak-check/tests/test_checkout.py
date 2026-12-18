@@ -50,10 +50,10 @@ class CheckoutTest(LeakHomeTest):
     def test_a_linked_worktree_outside_the_project_may_not_name_its_own_path(self):
         self.assert_worktree_may_not_name_its_own_path("elsewhere/fix-7")
 
-    def test_a_linked_worktree_inside_the_home_may_not_name_the_home(self):
+    def test_a_linked_worktree_inside_the_home_may_not_name_its_own_path(self):
         self.assert_worktree_may_not_name_its_own_path("dev/home/.claude/worktrees/fix-7")
 
-    def test_a_linked_worktree_inside_another_project_may_not_name_that_project(self):
+    def test_a_linked_worktree_inside_another_project_may_not_name_its_own_path(self):
         self.assert_worktree_may_not_name_its_own_path("work/site/trees/fix-7")
 
     def test_a_linked_worktree_of_a_private_project_is_skipped(self):
@@ -108,6 +108,14 @@ class CheckoutTest(LeakHomeTest):
 
         self.assertIn(f"could not find a git checkout at {nowhere}", refusal)
 
+    def test_more_than_one_checkout_is_a_usage_error(self):
+        self.repo(self.proto)
+
+        result = self.run_script("checkout", str(self.proto), str(self.proto))
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("usage:", result.stderr)
+
     def test_a_tracked_file_that_is_not_utf8_is_still_searched(self):
         self.repo(self.proto)
         (self.proto / "latin1.md").write_bytes(f"caf\xe9 see {TILDE}/dev/secret/x\n".encode("latin-1"))
@@ -117,8 +125,58 @@ class CheckoutTest(LeakHomeTest):
 
         self.assertIn(f"latin1.md:1: outside path {TILDE}/dev/secret/x", refusal)
 
-    def test_a_tracked_line_holding_a_form_feed_or_a_file_name_holding_a_colon_is_searched(self):
-        self.repo(self.proto, f"a\fb see {TILDE}/dev/secret/x\n", name="a:b.md")
+    def test_a_tracked_file_git_calls_binary_for_a_nul_byte_is_still_searched(self):
+        self.repo(self.proto)
+        (self.proto / "data.bin").write_bytes(f"a\0b\nsee {TILDE}/dev/secret/x\n".encode())
+        self.git(self.proto, "add", "data.bin")
+
+        refusal = self.assert_refused(self.run_script("checkout"))
+
+        self.assertIn(f"data.bin:2: outside path {TILDE}/dev/secret/x", refusal)
+
+    def test_a_path_in_a_binary_file_ends_at_a_nul_byte(self):
+        self.repo(self.proto)
+        (self.proto / "data.bin").write_bytes(f"see {TILDE}/dev/secret/x\0y\n".encode())
+        self.git(self.proto, "add", "data.bin")
+
+        refusal = self.assert_refused(self.run_script("checkout"))
+
+        self.assertIn(f"data.bin:1: outside path {TILDE}/dev/secret/x (fix:", refusal)
+
+    def test_a_short_tilde_path_in_a_binary_file_is_noise_and_passes(self):
+        self.repo(self.proto)
+        noise = ["/\xff\xfe", "uL/\xc3\x28", "/.V", "N7/A", "/4n$", "/ab/c"]
+        text = b"\0" + b" ".join(TILDE.encode() + n.encode("latin-1") for n in noise) + b"\n"
+        (self.proto / "image.png").write_bytes(text)
+        self.git(self.proto, "add", "image.png")
+
+        self.assert_passes(self.run_script("checkout"))
+
+    def test_a_tracked_file_gitattributes_marks_binary_is_still_searched(self):
+        self.repo(self.proto, f"see {TILDE}/dev/secret/x\n")
+        (self.proto / ".gitattributes").write_text("notes.md -diff\n")
+        self.git(self.proto, "add", ".gitattributes")
+
+        refusal = self.assert_refused(self.run_script("checkout"))
+
+        self.assertIn(f"notes.md:1: outside path {TILDE}/dev/secret/x", refusal)
+
+    def test_a_tracked_line_holding_a_form_feed_is_searched(self):
+        self.repo(self.proto, f"a\fb see {TILDE}/dev/secret/x\n")
+
+        refusal = self.assert_refused(self.run_script("checkout"))
+
+        self.assertIn(f"notes.md:1: outside path {TILDE}/dev/secret/x", refusal)
+
+    def test_a_tracked_line_holding_a_carriage_return_is_searched(self):
+        self.repo(self.proto, f"a\rb see {TILDE}/dev/secret/x\n")
+
+        refusal = self.assert_refused(self.run_script("checkout"))
+
+        self.assertIn(f"notes.md:1: outside path {TILDE}/dev/secret/x", refusal)
+
+    def test_a_tracked_file_whose_name_holds_a_colon_is_searched(self):
+        self.repo(self.proto, f"see {TILDE}/dev/secret/x\n", name="a:b.md")
 
         refusal = self.assert_refused(self.run_script("checkout"))
 
