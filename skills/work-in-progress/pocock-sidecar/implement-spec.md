@@ -72,7 +72,7 @@ The integration holds these guarantees:
 - After a fetch, it stops before any change when the ticket worktree has uncommitted work, or the ticket branch has no commits ahead of `origin/spec-<S>` (`git rev-list --count origin/spec-<S>..<ticket branch>` is 0).
 - It merges with `--no-ff` in a scratch worktree, detached at `origin/spec-<S>` under `.claude/worktrees/`, so neither the main checkout nor the ticket worktree changes.
 - It pushes to `spec-<S>` only a merge that passed the check command, run from the scratch worktree's root unless it is `none`.
-- In a public project, it also passes the leak-check skill's `checkout` script in the scratch worktree before the push. A ticket commit may have skipped the commit hook, such as in a clone where it is not installed.
+- In a public project, it also passes the leak-check skill's `checkout` script in the scratch worktree before the push. A ticket commit may have skipped the home's leak-check hook, such as one made outside an agent session.
 - It pushes `HEAD:spec-<S>` without force, and never pushes the ticket branch.
 
 Gotchas:
