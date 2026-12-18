@@ -141,6 +141,14 @@ class HomeSpellingTest(LeakHomeTest):
 
         self.assertIn(f"notes.md:1: outside path {TILDE}other (fix:", refusal)
 
+    def test_the_users_home_directory_is_refused_when_it_is_a_container_users(self):
+        container_home = f"{SLASH_HOME}/vscode"
+        self.repo(self.proto, f"see {container_home}/dev/priv\n")
+
+        refusal = self.assert_refused(self.run_script("checkout", env=self.env(HOME=container_home)))
+
+        self.assertIn(f"notes.md:1: outside path {container_home}/dev/priv (fix:", refusal)
+
     def test_the_users_home_directory_in_another_case_is_refused(self):
         self.assert_outside_path(f"{str(self.user).lower()}/private/x")
 
@@ -178,13 +186,23 @@ class RegressionGuardTest(LeakHomeTest):
             "tilde and a user name before a <...> folder": f"see {TILDE}other/<x>",
             "a binary file": f"a\0b\nsee {TILDE}/dev/priv/x",
         }
-        for case, text in cases.items():
+        container_home = f"{SLASH_HOME}/vscode"
+        own_home_cases = {
+            "the user's home when it is a container user's": (
+                f"see {container_home}/dev/priv",
+                container_home,
+            ),
+        }
+        for case, (text, user_home) in {
+            **{case: (text, str(self.user)) for case, text in cases.items()},
+            **own_home_cases,
+        }.items():
             with self.subTest(case):
                 self.repo(self.proto)
                 (self.proto / "notes.md").write_bytes(f"{text}\n".encode(latin_1))
                 self.git(self.proto, "add", "notes.md")
 
-                self.assert_refused(self.run_script("checkout"))
+                self.assert_refused(self.run_script("checkout", env=self.env(HOME=user_home)))
 
 
 class PrivateRepoTest(LeakHomeTest):
@@ -257,6 +275,9 @@ class PassingTextTest(LeakHomeTest):
             "a version range": "pkg@~1.2/latest",
             "a match operator": "$x !~ /re/ and $y =~/re/",
             "strikethrough": "~~old~~/new",
+            "a placeholder before an ANSI escape": "see {tilde}/<dir>\x1b[0m",
+            "the home alone before an ANSI escape": "{tilde}/\x1b[0m and {dollar}HOME/\x1b[0m",
+            "a placeholder before a bell": "{tilde}/<name>\x07",
         }
         for case, text in cases.items():
             with self.subTest(case):
