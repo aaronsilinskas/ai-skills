@@ -8,7 +8,9 @@ standard library. Files that are not Markdown, or can't be read as UTF-8 text, a
 from __future__ import annotations
 
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 MARKDOWN = (".md", ".markdown")
 
@@ -26,14 +28,24 @@ FIX = (
 )
 
 
-def read_text(name: str) -> str | None:
+@dataclass(frozen=True)
+class Finding:
+    path: str
+    line: int
+    mark: str
+
+    def __str__(self) -> str:
+        return f"{self.path}:{self.line}: prose mark {self.mark}"
+
+
+def read_text(name: str) -> Optional[str]:
     try:
         return Path(name).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return None
 
 
-def findings(names: list[str]) -> list[tuple[str, int, str]]:
+def findings(names: list[str]) -> list[Finding]:
     found = []
     for name in names:
         if Path(name).suffix.lower() not in MARKDOWN or (text := read_text(name)) is None:
@@ -41,7 +53,7 @@ def findings(names: list[str]) -> list[tuple[str, int, str]]:
         for number, line in enumerate(text.splitlines(), start=1):
             for mark, label in MARKS.items():
                 if mark in line:
-                    found.append((name, number, f"{label} (U+{ord(mark):04X})"))
+                    found.append(Finding(name, number, f"{label} (U+{ord(mark):04X})"))
     return found
 
 
@@ -49,10 +61,10 @@ def main(names: list[str]) -> int:
     found = findings(names)
     if not found:
         return 0
-    lines = len({(name, number) for name, number, _ in found})
+    lines = len({(finding.path, finding.line) for finding in found})
     print(f"prose-marks: {lines} line(s) break its rule:", file=sys.stderr)
-    for name, number, mark in found:
-        print(f"  {name}:{number}: prose mark {mark}", file=sys.stderr)
+    for finding in found:
+        print(f"  {finding}", file=sys.stderr)
     print(f"  fix: {FIX}", file=sys.stderr)
     return 1
 

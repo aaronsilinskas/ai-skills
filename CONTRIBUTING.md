@@ -5,8 +5,9 @@ How to change this repo's skills (`skills/`), plugins (`plugins/`) and kaizen (`
 ## Setup
 
 Install the commit hooks once per clone with `uvx pre-commit install`; they need only `python3` on your PATH.
-They run `scripts/hooks/`'s copies of the skills' hook scripts, and refuse a commit on `main`.
-CI runs `scripts/check.sh` on every pull request, which also fails when a copy differs from its skill's script.
+[.pre-commit-config.yaml](.pre-commit-config.yaml) lists them.
+The hook scripts in `scripts/hooks/` are copies of the skills' own, since a repo runs a skill's hook from its own copy, as each skill's install steps say.
+CI runs `scripts/check.sh` on every pull request, which fails when a copy differs from its skill's script.
 
 ## Conventions
 

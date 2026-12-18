@@ -24,3 +24,5 @@ To install it in a repo:
    ```
 
 3. Remove kaizen's prose-marks entry, the one whose `entry` is `kaizen hook prose-marks`, if the file has one.
+
+The install is done when the config holds the prose-marks entry and no kaizen entry for it.

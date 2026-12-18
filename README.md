@@ -4,7 +4,7 @@ A few extra, optional [Agent Skills](https://agentskills.io/) that build on [Mat
 
 The overlay sits on top of Matt's skills and depends on them, so install his first. Huge thanks to Matt for the foundation.
 
-The repo also hosts two Claude Code plugins and kaizen, a workflow CLI that the skills don't use. None of them needs the skills.
+The repo also hosts two Claude Code plugins, which don't need the skills, and kaizen, a retired command-line tool.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [code-quality](skills/engineering/code-quality/SKILL.md) | You or model | A language-neutral review bar for production code: readability, right-sized optimization, public-API discipline, type coverage. It judges against the project's `GLOSSARY.md`, ADRs and standards files, and hands embedded targets to `embedded-python`. |
-| [comments-backpressure](skills/engineering/comments-backpressure/SKILL.md) | You or model | Makes the code carry its own intent. Each comment is sorted into remove, design change, test, ADR or keep, and only a non-obvious why survives. |
+| [comments-backpressure](skills/engineering/comments-backpressure/SKILL.md) | You or model | Makes the code carry its own intent. Each comment is sorted into remove, design change, test, ADR or keep, and only a non-obvious why survives. It carries section-banners and work-tracking commit hooks that refuse banner comments and work-tracking references in comments. |
 | [embedded-python](skills/engineering/embedded-python/SKILL.md) | You or model | Rules for CircuitPython, MicroPython and other constrained hardware, where allocations and GC pauses matter: no allocation on hot paths, mutate in place, plain loops, runtime-safe typing. The agent applies them while writing the code, not only at review. |
 | [test-quality](skills/engineering/test-quality/SKILL.md) | You or model | A quality bar for the tests themselves (naming, one behavior per test, coverage traced to guarantees) plus per-language mocking guides. Matt's `tdd` owns the red-green loop; this is the review pass. |
 | [to-idea](skills/engineering/to-idea/SKILL.md) | You | Captures a discovery as a lightweight `idea`-labeled issue: a stub to come back to, not a spec. It reads the label from the project's triage-labels doc. |
@@ -85,9 +85,7 @@ From a shell it's `claude plugin install agent-progress --marketplace aaronsilin
 
 ## kaizen
 
-[kaizen](kaizen/README.md) is a command-line tool whose pre-commit hooks check a home's and its projects' commits, including the leak check for private repositories' details. Install it with `uv tool install kaizen-kit`. It's a separate product from the skills, and `npx skills` doesn't install it.
-
-The package also holds workflow commands (`ticket`, `spec`, `issue`, `pr` and `project`) that the skills don't use, and [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) removes them. `pocock-sidecar` holds the ticket and spec workflow, `leak-check` the leak check, and `auto-merge` the choice of which PRs merge themselves. A home that runs kaizen's commit hooks keeps kaizen installed for them until that removal.
+kaizen is retired: its commit hooks now come with `comments-backpressure` and `pocock-sidecar`, and its leak check is the `leak-check` skill. [kaizen's README](kaizen/README.md) says how to move a home off it.
 
 ## Contributing
 
