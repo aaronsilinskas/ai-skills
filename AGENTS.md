@@ -32,4 +32,4 @@ Uses the default five triage labels: `needs-triage`, `needs-info`, `ready-for-ag
 
 ### Domain docs
 
-Multi-context: `GLOSSARY-MAP.md` at the repo root points at each context's glossary. kaizen is the one context, with `kaizen/GLOSSARY.md`, its ADRs in `kaizen/docs/adr/` and its domain map in `kaizen/docs/domain.md`. See `docs/agents/domain.md`.
+Multi-context: `GLOSSARY-MAP.md` at the repo root points at each context's glossary. The root `GLOSSARY.md` holds the terms the skills share, and `docs/adr/` the decisions that govern them. kaizen remains a context until [#369](https://github.com/aaronsilinskas/ai-skills/issues/369) deletes it, with `kaizen/GLOSSARY.md`, its ADRs in `kaizen/docs/adr/` and its domain map in `kaizen/docs/domain.md`. See `docs/agents/domain.md`.
