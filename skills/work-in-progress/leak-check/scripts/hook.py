@@ -35,13 +35,19 @@ PREFIXES = {
     "command", "exec", "time", "nohup", "builtin", "noglob", "nocorrect",
     "if", "then", "else", "elif", "while", "until", "do", "{", "!",
 }
-# Commands that may name git or gh as an argument without running it.
-NAMES_ONLY = {"echo", "printf", "which", "type", "man", "whence", "where"}
-SHELLS = {"sh", "bash", "zsh", "dash"}
+# Commands that may name git or gh in an argument without running it. Any other command whose
+# arguments name git or gh, such as ``xargs``, ``eval`` or ``python3 -c``, is blocked.
+NAMES_ONLY = {
+    "echo", "printf", "which", "type", "man", "whence", "where", "grep", "rg", "ls", "cat",
+    "head", "tail", "wc", "less", "brew",
+}
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish", "csh", "tcsh"}
+# Variables a command or folder may name, which the hook reads from its own environment.
+KNOWN_VARIABLES = re.compile(r"\$(?:\{(HOME|CLAUDE_PROJECT_DIR)\}|(HOME|CLAUDE_PROJECT_DIR)\b)")
 STDIN_FILES = {"-", "/dev/stdin", "/dev/fd/0"}
 # Text the shell would expand, so the text sent is not the word itself.
 TEXT_EXPANDS = re.compile(r"\$\S|`")
-MENTIONS_GIT = re.compile(r"\b(?:git|gh)\b")
+MENTIONS_GIT = re.compile(r"(?<![\w.-])(?:git|gh)(?![\w.-])")
 
 # Commands that change no file, index or text to post, so a check may follow them in one call.
 READS = {"cd", "pushd", "true", "test", "[", "ls", "pwd", "}"} | NAMES_ONLY
@@ -200,8 +206,7 @@ def find_checks(command: str, cwd: Folder) -> list[Check]:
 def _command_checks(command: Command, cwd: Folder, script: Script) -> tuple[list[Check], bool]:
     """The checks *command* needs, and whether it changes no file, index or text to post."""
     words = command.words
-    first = re.sub(r"\$(?:\{(HOME|CLAUDE_PROJECT_DIR)\}|(HOME|CLAUDE_PROJECT_DIR)\b)",
-                   lambda m: os.environ.get(m.group(1) or m.group(2), "$"), words[0])
+    first = _expand_known(words[0])
     if script.unknown(first):
         raise Blocked(f"can't tell which command {words[0]!r} runs; write its name plainly")
     name = Path(first.removeprefix("=")).name
@@ -213,7 +218,7 @@ def _command_checks(command: Command, cwd: Folder, script: Script) -> tuple[list
         return _git(subcommand + words[1:], cwd, command, script)
     if name == "gh":
         return _gh(words[1:], cwd, command, script)
-    if name not in NAMES_ONLY and any(MENTIONS_GIT.fullmatch(Path(w).name) for w in words[1:]):
+    if name not in NAMES_ONLY and any(MENTIONS_GIT.search(word) for word in words[1:]):
         raise Blocked(f"the hook can't follow git or gh run through {name}; run it directly")
     return [], name in READS
 
@@ -260,16 +265,14 @@ class Script:
 
     def text(self, value: str) -> str:
         """The text the shell sends for the word *value*; blocks when the hook can't read it."""
-        value = re.sub(
-            rf"{self._mark}b(\d+)@@", lambda m: self.bodies[int(m.group(1))], value
-        )
         if self.unknown(value):
             raise Blocked(
                 "the text holds a $variable, $(command) or backquote the shell would expand,"
                 " which the hook can't read; write it to a file and pass the file, or use a"
                 " here-document with a quoted delimiter"
             )
-        return value
+        value = value.replace(f"{self._mark}d@@", "$").replace(f"{self._mark}q@@", "`")
+        return re.sub(rf"{self._mark}b(\d+)@@", lambda m: self.bodies[int(m.group(1))], value)
 
     def body(self, word: str) -> str | None:
         """The here-document body a placeholder *word* stands for, or ``None``."""
@@ -293,12 +296,12 @@ class Script:
             char, pair = command[index], command[index : index + 2]
             if quote == "'":
                 quote = None if char == "'" else quote
-                out.append(char)
+                out.append(self._literal(char))
                 index += 1
             elif pair == "\\\n":
                 index += 2
             elif char == "\\":
-                out.append(pair)
+                out.append(self._literal(pair[1:]) if pair[1:] in ("$", "`") else pair)
                 index += 2
             elif pair in ("$(", "<(", ">(") or char == "`":
                 if pair[0] in "<>" and quote:
@@ -348,6 +351,11 @@ class Script:
             raise ValueError("no closing quotation")
         self.bodies += ["" for _ in pending]
         return "".join(out)
+
+    def _literal(self, char: str) -> str:
+        """*char* as the scan writes it in a quoted or escaped place: a ``$`` or backquote the
+        shell sends as it is becomes a placeholder that ``text`` turns back."""
+        return {"$": f"{self._mark}d@@", "`": f"{self._mark}q@@"}.get(char, char)
 
     def _substitution(self, command: str, start: int) -> tuple[int, str]:
         """The end of the substitution at *start*, and the placeholder word for it."""
@@ -456,8 +464,14 @@ def _without_prefixes(command: Command) -> Command:
     return command
 
 
+def _expand_known(word: str) -> str:
+    """*word* with ``$HOME`` and ``$CLAUDE_PROJECT_DIR`` expanded, when they are set."""
+    return KNOWN_VARIABLES.sub(lambda m: os.environ.get(m.group(1) or m.group(2), "$"), word)
+
+
 def _folder(word: str, cwd: Folder) -> Folder:
     """The folder *word* names, from *cwd*."""
+    word = _expand_known(word)
     if re.search(r"[$`*?]|@@", word.removeprefix("~")) or word == "-":
         return Unknown(word)
     try:

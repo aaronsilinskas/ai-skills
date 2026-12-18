@@ -229,9 +229,38 @@ class BypassTest(HookTest):
         for command in ("bash -e -c 'git push'", "bash -o pipefail -c 'git push'",
                         "bash <<'EOF'\ngit push\nEOF", "uv run git push", "=git push",
                         "function p { git push }", "echo $((1<<2))\ngit push",
-                        "$'\\x67it' push", "git send-pack origin", "git-push"):
+                        "$'\\x67it' push", "git send-pack origin", "git-push", "ksh -c 'git push'"):
             with self.subTest(command=command):
                 self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_a_shell_or_interpreter_behind_a_wrapper_is_blocked(self):
+        for command in ("uv run bash -c 'git push'", "xargs -I{} sh -c 'git -C {} push'",
+                        "env bash -c 'git push'", "find . -exec sh -c 'git push' \\;",
+                        "eval \"git commit -m x\"",
+                        "python3 -c \"import subprocess; subprocess.run(['git', 'push'])\""):
+            with self.subTest(command=command):
+                self.assert_blocked(self.hook(command, cwd=self.proto))
+
+    def test_literal_dollars_and_backquotes_in_text_pass(self):
+        self.stage(self.proto, "more\n")
+        for command in (
+            "git commit -m \"$(cat <<'EOF'\nUses `foo` and $HOME here\nEOF\n)\"",
+            "git commit -m 'use `x` and $y now'",
+            "git commit -m \"cost \\$5\"",
+        ):
+            with self.subTest(command=command):
+                result = self.hook(command, cwd=self.proto)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_commands_that_only_name_git_or_gh_pass(self):
+        for command in ("grep -rn git scripts/", "rg -n gh docs", "ls ~/.config/gh/",
+                        "cp -R a/git-guardrails b", "python3 -c 'print(1)'", "uv run pytest -q",
+                        "cd \"$HOME\" && git log"):
+            with self.subTest(command=command):
+                result = self.hook(command, cwd=self.proto)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_a_here_document_cut_at_its_first_delimiter_is_read_so(self):
         command = f"git commit -m \"$(cat <<'EOF'\nfix\nEOF\ncat notes.md\nEOF\n)\""
