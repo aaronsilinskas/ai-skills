@@ -10,11 +10,6 @@ Run each check or test command (the project's check command, `pytest`, `pre-comm
 Otherwise the shell reports the last command's exit code, and a failed step looks like success.
 To shorten its long output, read the exit code first (`cmd; echo "exit=$?"` on its own line), or write the output to a file and read its tail.
 
-The `integrate.sh` and `finish.sh` scripts in this skill's folder print one line per completed step.
-A refusal prints `refused: <kind>: <what>` and a `  fix: <fix>` line, exits 1, and pushes, merges and removes nothing: do the fix, then rerun.
-Any other non-zero exit is a failure: an `error:` line or git's own message says what failed, and only the steps printed above it are done.
-A usage error exits 2.
-
 ## Start: one ticket worktree per ticket
 
 The main checkout may hold other sessions' uncommitted work, and its default branch moves under you as they pull.
@@ -36,7 +31,8 @@ When writes or git commands in the ticket worktree are refused, stop and say so 
 
 Never run `pre-commit install` in a ticket worktree: the main checkout's install covers every worktree.
 Every worktree shares one hook, so an install there points it at that worktree's environment, and every commit fails once the worktree is gone.
-`finish.sh` and `integrate.sh` refuse to remove a worktree the hook runs from, naming the reinstall command.
+So before you remove any worktree, read `INSTALL_PYTHON=` in the shared hook, `$(git rev-parse --git-common-dir)/hooks/pre-commit`.
+When that interpreter lives inside the worktree, stop: reinstall the hook from the main checkout's environment (such as `uv run pre-commit install` there) first.
 
 When a check needs a git-ignored tool the worktree lacks, report the check as not run; never pass over it.
 
@@ -138,16 +134,22 @@ After review fixes, commit, run steps 1, 2 and 5 again, and when the change grew
 
 ## Finish: after the PR merged
 
+Remove a ticket's worktree and branch only once its PR has merged and holds all of the ticket's work.
 From the project's main checkout:
 
-```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/finish.sh" <worktree>
-```
+1. Find the merged PR: `gh pr list --head <branch> --state merged --json number,headRefOid`.
+   With none, stop and leave the worktree as it is.
+2. Confirm nothing is lost: `git -C <worktree> status --porcelain` prints nothing, and the branch head is the PR's `headRefOid` or an ancestor of it (`git fetch origin pull/<PR>/head`, then `git merge-base --is-ancestor <head> <headRefOid>`).
+   Otherwise stop, and report the extra work so the user can ship or drop it.
+3. Check the shared hook, as the **Start** note says.
+4. Run `git worktree remove <worktree>`, then `git branch -D <branch>`, then `git fetch --prune origin`.
+   Never delete a remote branch.
+5. Fast-forward the main checkout with `git merge --ff-only origin/<default>`, but only when it is on the default branch with no commits that `origin/<default>` lacks.
+   Otherwise, or when git refuses, leave it and say why.
 
-It refuses while the branch's PR is not merged, while the local branch has commits the merged PR lacks, while the worktree has uncommitted changes, and while the shared pre-commit hook runs from the worktree.
-Then it removes the worktree, deletes the local branch, prunes `origin/<branch>` once origin no longer has it, and fast-forwards the main checkout when it is on the default branch and the fast-forward is clean.
+Report each step done, and each one skipped with its reason.
 
-When the user reports PRs merged, sweep: run `finish.sh` on every ticket worktree whose PR merged, in every repo the merges touched, not only the PRs just named.
+When the user reports PRs merged, sweep: finish every ticket worktree whose PR merged, in every repo the merges touched, not only the PRs just named.
 An agent that ships a ticket usually ends before the user merges it, so nobody else finishes its worktree, and stale worktrees and local branches pile up.
-`git -C <repo> worktree list` shows each repo's worktrees; `finish.sh` refuses one with no merged PR (`refused: unmerged PR` or `refused: no PR`) and changes nothing, so leave that one.
-A spec's ticket worktrees are not swept: `integrate.sh` removes them, and a merged spec takes `finish.sh spec-<S>`, as [implement-spec.md](implement-spec.md) says.
+`git -C <repo> worktree list` shows each repo's worktrees; leave each one with no merged PR.
+A spec's ticket worktrees are not swept: integrating a ticket removes its worktree, and a merged spec finishes as [implement-spec.md](implement-spec.md) says.
