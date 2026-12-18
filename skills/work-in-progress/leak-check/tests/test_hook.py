@@ -21,10 +21,10 @@ class HookTest(LeakHomeTest):
             self.git(project, "commit", "-q", "-m", "init")
             self.git(project, "remote", "add", "origin", str(self.tmp / "origin.git"))
 
-    def hook(self, command: str, payload: str | None = None):
+    def hook(self, command: str, payload: str | None = None, script=SCRIPTS / "hook.py"):
         data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(self.tmp)}
         return subprocess.run(
-            [sys.executable, "-I", str(SCRIPTS / "hook.py")],
+            [sys.executable, "-I", str(script)],
             input=json.dumps(data) if payload is None else payload,
             capture_output=True,
             text=True,
@@ -202,17 +202,26 @@ class BypassTest(HookTest):
             with self.subTest(command=command):
                 self.assert_passes(command)
 
-    def test_a_merge_recovery_with_more_words_is_checked_as_a_merge(self):
+    def test_a_merge_recovery_with_another_word_or_option_is_held_to_the_merge_form(self):
         for command in (f"git -C {self.proto} merge --abort -m '{LEAK}'", f"git -C {self.proto} merge --continue main",
-                        f"git -c core.editor=true -C {self.proto} merge --continue",
-                        f"git -C {self.proto} merge --abort && git -C {self.proto} push"):
+                        f"git -c core.editor=true -C {self.proto} merge --continue"):
             with self.subTest(command=command):
-                self.assert_blocked(command)
+                self.assert_blocked(command, "the hook")
 
-    def test_a_fast_forward_merge_needs_no_message_and_its_ref_is_checked(self):
+    def test_a_merge_recovery_chained_to_a_write_is_blocked(self):
+        self.assert_blocked(f"git -C {self.proto} merge --abort && git -C {self.proto} push", "one plain command")
+
+    def test_a_fast_forward_merge_needs_no_message(self):
         self.assert_passes(f"git -C {self.proto} merge --ff-only main")
-        self.assert_blocked(f"git -C {self.proto} merge --ff-only owner/home", "text script refused")
-        self.assert_blocked(f"git -C {self.proto} merge --ff-only -m '{LEAK}' main", "text script refused")
+
+    def test_a_fast_forward_merge_has_its_ref_and_message_checked(self):
+        for command in (f"git -C {self.proto} merge --ff-only owner/home",
+                        f"git -C {self.proto} merge --ff-only -m '{LEAK}' main"):
+            with self.subTest(command=command):
+                self.assert_blocked(command, "text script refused")
+
+    def test_a_merge_that_no_ff_overrides_needs_a_message(self):
+        self.assert_blocked(f"git -C {self.proto} merge --ff-only --no-ff main", "-m")
 
     def test_a_release_notes_start_tag_is_text_not_an_asset(self):
         self.assert_passes("gh release create -R owner/proto v9 --notes-start-tag v1 --notes ok")
@@ -282,6 +291,13 @@ class BlockedShapeTest(HookTest):
             with self.subTest(command=command):
                 self.assert_blocked(command)
 
+    def test_a_git_write_in_an_interpreter_or_runner_argument_is_blocked(self):
+        push = f"git -C {self.proto} push origin main"
+        for command in (f"python3 -c \"import os; os.system('{push}')\"", f"perl -e 'system(\"{push}\")'",
+                        f"watch -n1 '{push}'", f"ssh localhost '{push}'"):
+            with self.subTest(command=command):
+                self.assert_blocked(command, "the hook allows only")
+
     def test_git_without_an_absolute_dash_c_path_is_blocked(self):
         for command in ("git commit -m x", "git push", "cd /tmp && git push", "git -C proto push",
                         f"git -C {self.tmp}/missing push", f"git -C {self.proto} -c alias.p=push p",
@@ -349,8 +365,12 @@ class PassThroughTest(HookTest):
                         f"git -C {self.proto} status && git -C {self.proto} diff | grep commit",
                         "gh pr list -R owner/proto --json number,title | grep -i merge",
                         "cd \"$(git rev-parse --show-toplevel)\" && git status",
-                        "gh pr view $(git branch --show-current) -R owner/proto", "mv \"$a\" \"$b\"", "ls *.md",
-                        "bash scripts/check.sh 2>&1 | tail -5"):
+                        "gh pr view $(git branch --show-current) -R owner/proto"):
+            with self.subTest(command=command):
+                self.assert_passes(command)
+
+    def test_a_command_with_a_variable_glob_or_script_that_runs_no_git_or_gh_write_passes(self):
+        for command in ("mv \"$a\" \"$b\"", "ls *.md", "bash scripts/check.sh 2>&1 | tail -5"):
             with self.subTest(command=command):
                 self.assert_passes(command)
 

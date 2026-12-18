@@ -47,7 +47,7 @@ A commit, a merge and an annotated or signed tag must give their message with `-
 `git merge --abort`, `--quit` or `--continue`, alone, passes.
 A gh post names `-R` right after its verb.
 Ref names on the command line, such as a tag's name, and every other option value of a gh post are checked as text too.
-The hook guards a command when one of its parts, split at `&&`, `|`, `;` and the like, runs git or gh with such a verb, or when something could hide one: a variable, glob or path in place of git or gh, a wrapper such as `env` or `xargs`, `eval`, or a shell given `-c` or its input.
+The hook guards a command when one of its parts, split at `&&`, `|`, `;` and the like, runs git or gh with such a verb, or when something could hide one: a variable, glob or path in place of git or gh, a wrapper such as `env` or `xargs`, `eval`, `alias`, a shell given `-c` or its input, or an argument of any command but a reader such as `grep` or `echo` that names git or gh with such a verb, as `python3 -c` or `ssh` could run.
 Reads such as `git log` or `gh pr view` pass, alone or chained, and so does text that only names a verb, such as a grep pattern or a branch name.
 In this form it reads the target and the text exactly, runs the scripts below on a public target, and blocks the command when they refuse; a push is checked for the repo its remote names, and a remote whose push URLs name more than one repo, or a URL that is neither a GitHub repo nor a local path, is blocked.
 It blocks every other form of a guarded command, such as one joined with `&&`, `|` or `;`, text with `$` or backquotes, a here-document, a missing `-C` or `-R`, or a `gh` post the form does not cover, such as `gh api` writes or `--fill`.
@@ -56,9 +56,9 @@ Each block names the form, so rewrite the command and rerun; stage files with `g
 Not checked:
 
 - A commit, push or post made outside an agent session, such as from the user's terminal.
-- Commands inside a script file or an interpreter, such as `python3 -c`, and git or gh aliases already in the user's config.
+- Commands inside a script file, commands an interpreter builds from text that doesn't name git or gh with a guarded verb, and git or gh aliases already in the user's config.
 - What a push sends beyond the checkout's tracked files: commit messages, earlier history, other branches and tags, such as a private checkout's commits pushed to a public remote.
-- Commits that arrive through `fetch`, `pull`, `cherry-pick`, `rebase` or `revert`.
+- Commits that arrive through `fetch`, `pull`, `cherry-pick` or `rebase`; the hook blocks `revert`.
 - An edit to the home's `projects/` pages or `leak-check.toml`, which can turn the check off. A home can deny those writes in its permissions.
 - A script, alias, shell profile or git config that an agent writes itself, such as `core.fsmonitor` or a git hook, which runs commands the hook never sees.
 

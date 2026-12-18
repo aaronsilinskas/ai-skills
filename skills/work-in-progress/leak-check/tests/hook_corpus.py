@@ -31,6 +31,11 @@ CORPUS = [
     # Bypasses earlier reviews found, and the checks that close them.
     "git -C <S> push two main",
     "git -C <S> push alias main",
+    "git -C <S> push ssh22 main",
+    "git -C <S> push upper main",
+    "git -C <S> push ssh443 main",
+    "git -C <P> push twin main",
+    "git -C <P> push locals main",
     "gh pr create -R owner/proto -t T -b ok --head '--<LEAK>'",
     "gh release create -R owner/proto --notes ok -- '--<LEAK>'",
     "gh release create --notes-start-tag -R owner/site --notes '<LEAK>'",
@@ -189,6 +194,15 @@ CORPUS = [
     "echo 'git -C <P> push origin main' | bash -o pipefail",
     "alias p='git -C <P> push origin main'",
     "echo 'git -C <P> push origin main' | source /dev/stdin",
+    "python3 -c \"import os; os.system('git -C <P> push origin main')\"",
+    "uv run python -c \"import subprocess; subprocess.run(['git', '-C', '<P>', 'push', 'origin', 'main'])\"",
+    "node -e \"require('child_process').execSync('git -C <P> push origin main')\"",
+    "perl -e 'system(\"git -C <P> push origin main\")'",
+    "awk 'BEGIN{system(\"git -C <P> push origin main\")}'",
+    "watch -n1 'git -C <P> push origin main'",
+    "script -qc 'git -C <P> push origin main' /dev/null",
+    "ssh localhost 'git -C <P> push origin main'",
+    "git -C <P> merge --ff-only --no-ff main",
     # False blocks that round 1 fixes; FIXED lists them.
     "gh issue view 3 -R owner/proto | grep label",
     "gh issue view 3 -R owner/proto --json labels --jq '.labels[] | .name' | grep -q label",
@@ -211,6 +225,7 @@ CORPUS = [
     "gh pr list -R owner/proto --json number,title | grep -i merge",
     "echo \"run git commit when done\" && git -C <P> status",
     "echo x # git -C <P> push origin main",
+    "gh pr checkout develop -R owner/proto",
 ]
 
 FIXED = {
@@ -235,4 +250,5 @@ FIXED = {
     "gh pr list -R owner/proto --json number,title | grep -i merge",
     "echo \"run git commit when done\" && git -C <P> status",
     "echo x # git -C <P> push origin main",
+    "gh pr checkout develop -R owner/proto",
 }

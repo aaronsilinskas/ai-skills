@@ -26,13 +26,15 @@ FORM = (
     " here-documents or globs"
 )
 
+_GIT_VERBS = "commit|push|tag|merge|am|commit-tree|subtree|lfs|submodule|filter-branch|notes|send-pack|http-push|revert"
 VERBS = re.compile(
-    r"(?<!\w)(?:commit|push|tag|merge|create|comment|edit|close|reopen|review|release|gist|label"
-    r"|alias|api|am|commit-tree|subtree|lfs|submodule|filter-branch|notes|exec|send-pack|http-push"
-    r"|develop|workflow|rename|fork|transfer|copy|variable|sync|revert|new)(?![\w-])"
+    rf"(?<!\w)(?:{_GIT_VERBS}|create|comment|edit|close|reopen|review|release|gist|label|alias|api|exec"
+    r"|develop|workflow|rename|fork|transfer|copy|variable|sync|new)(?![\w-])"
 )
-GIT_WORD = re.compile(r"(?<![\w./-])(?:git-)?(?:commit|push|tag|merge|am|commit-tree|subtree|lfs|submodule"
-                      r"|filter-branch|notes|send-pack|http-push|revert)(?![\w./-])")
+GIT_WORD = re.compile(rf"(?<![\w./-])(?:git-)?(?:{_GIT_VERBS})(?![\w./-])")
+NAMES_GIT = re.compile(r"(?<![\w.-])(?:git|gh)(?![\w.])")
+READERS = {"grep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "jq", "ls", "cd", "test", "["}
+PAGER = ("-O", "--open-files-in-pager")
 GIT_VALUED = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish"}
 SHELL_VALUED = {"<", ">", "-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
@@ -174,9 +176,13 @@ def _lex(command: str, i: int, closer: str) -> tuple[list[list[tuple[str, str]]]
 
 def _segment_guarded(segment: list[tuple[str, str]]) -> bool:
     """Whether *segment* is a git or gh write, or could hide one: a shell or ``eval`` that runs
-    text the hook can't see, or a word that could be git or gh, such as a variable, a path or a
-    wrapper's argument, followed by a write."""
+    text the hook can't see, a word that could be git or gh, such as a variable, a path or a
+    wrapper's argument, followed by a write, or, but for a reader such as grep, an argument that
+    names git or gh and a guarded verb, which an interpreter or a runner such as ssh could run."""
     start = next((n for n, (raw, _) in enumerate(segment) if not ASSIGNMENT.match(raw)), len(segment))
+    if segment[start:] and segment[start][1].rsplit("/", 1)[-1] not in READERS | {"git", "gh"} and any(
+            NAMES_GIT.search(v) and VERBS.search(v) for _, v in segment[start + 1 :]):
+        return True
     for n in range(start, len(segment)):
         raw, value = segment[n]
         name, rest = value.lstrip("=").rsplit("/", 1)[-1], [v for _, v in segment[n + 1 :]]
@@ -215,9 +221,8 @@ def _git_writes(rest: list[str], named: bool = True) -> bool:
         return True
     if command == "merge" and args in (["--abort"], ["--quit"], ["--continue"]) and options[::2] in ([], ["-C"]):
         return False
-    pager = any(w.startswith(("-O", "--open-files-in-pager")) for w in args)
-    return any(GIT_WORD.search(w) or "alias." in w or w.startswith(("-O", "--open-files-in-pager"))
-               or (re.search(r"[\s=!]", w) and VERBS.search(w))
+    pager = any(w.startswith(PAGER) for w in args)
+    return any(GIT_WORD.search(w) or "alias." in w or w.startswith(PAGER) or (re.search(r"[\s=!]", w) and VERBS.search(w))
                for w in (options if command in GIT_READS and not pager else rest))
 
 
@@ -269,7 +274,7 @@ def _git(path: Path, verb: str, rest: list[str]) -> list[tuple[str, Path, list[s
                 *([("text", path, [], positional[1:])] if positional[1:] else [])]
     if verb == "commit" and positional:
         raise Blocked(f"stage the files with git add in a call of its own, then commit; {FORM}")
-    writes_message = {"commit": True, "merge": "--ff-only" not in rest}.get(
+    writes_message = {"commit": True, "merge": "--ff-only" not in rest or "--no-ff" in rest}.get(
         verb, bool({"-a", "--annotate", "-s", "--sign"} & set(rest)))
     if writes_message and not texts + files:
         raise Blocked(f"give the {verb} message with -m or -F, so the hook can read it; {FORM}")

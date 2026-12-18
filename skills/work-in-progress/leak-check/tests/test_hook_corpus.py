@@ -5,12 +5,10 @@ working tree, and ``site`` has one committed, with remotes that push to ``owner/
 command the hook lets through either sends nothing or slipped past a check.
 """
 
-import json
 import random
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -23,7 +21,7 @@ from test_hook import LEAK, HookTest
 BASELINE = "a87f5c3"
 """The commit holding the previous round's hook; move it to the last round's merge each round."""
 
-FUZZ_SEED, FUZZ_ROUNDS = 396, 2
+FUZZ_SEED, FUZZ_ROUNDS = 396, 3
 TOKEN = re.compile(r"""(?:'[^']*'|"[^"]*"|\S)+""")
 BARE = re.compile(r"[\w./:@%+,=-]+")
 
@@ -85,6 +83,14 @@ class LeakyWorldTest(HookTest):
         self.git(self.site, "remote", "add", "two", str(self.tmp / "two.git"))
         self.git(self.site, "config", "--add", "remote.two.url", "git@github.com:owner/proto.git")
         self.git(self.site, "remote", "add", "alias", "git@gh-alias:owner/proto.git")
+        for name, url in (("ssh22", "ssh://git@github.com:22/owner/proto.git"),
+                          ("upper", "https://GitHub.com/owner/proto"),
+                          ("ssh443", "ssh://git@ssh.github.com:443/owner/proto.git")):
+            self.git(self.site, "remote", "add", name, url)
+        self.git(self.proto, "remote", "add", "twin", "git@github.com:owner/proto.git")
+        self.git(self.proto, "config", "--add", "remote.twin.url", "https://github.com/owner/proto.git")
+        self.git(self.proto, "remote", "add", "locals", str(self.tmp / "one.git"))
+        self.git(self.proto, "config", "--add", "remote.locals.url", str(self.tmp / "other.git"))
         (self.tmp / "body.md").write_text(LEAK + "\n")
         (self.tmp / "clean.md").write_text("Why.\n")
         baseline = Path(tempfile.mkdtemp())
@@ -101,10 +107,7 @@ class LeakyWorldTest(HookTest):
     def blocks(self, hook: Path, commands: list[str]) -> list[bool]:
         """Whether *hook* blocks each of *commands*, run in parallel."""
         def one(command: str) -> bool:
-            data = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(self.tmp)}
-            result = subprocess.run([sys.executable, "-I", str(hook)], input=json.dumps(data), capture_output=True,
-                                    text=True, cwd=self.home, env=self.env(LEAK_CHECK_HOME="",
-                                                                           CLAUDE_PROJECT_DIR=str(self.home)))
+            result = self.hook(command, script=hook)
             self.assertIn(result.returncode, (0, 2), result.stderr)
             return result.returncode == 2
 
@@ -113,20 +116,27 @@ class LeakyWorldTest(HookTest):
 
 
 class DifferentialTest(LeakyWorldTest):
-    def test_no_command_the_previous_hook_blocked_passes_unless_listed_as_a_fixed_false_block(self):
+    def compare(self, templates: list[str]) -> list[tuple[str, bool, bool]]:
+        """Each of *templates* with whether the previous hook and this one block it."""
         if self.baseline is None:
             self.skipTest(f"git can't show the hook at {BASELINE}")
-        commands = [self.fill(template) for template in CORPUS]
+        commands = [self.fill(template) for template in templates]
+        return list(zip(templates, self.blocks(self.baseline, commands), self.blocks(SCRIPTS / "hook.py", commands)))
 
-        old, new = self.blocks(self.baseline, commands), self.blocks(SCRIPTS / "hook.py", commands)
+    def test_no_command_the_previous_hook_blocked_passes_unless_it_is_a_fixed_false_block(self):
+        opened = [t for t, was, now in self.compare(CORPUS) if was and not now and t not in FIXED]
 
-        opened = [t for t, was, now in zip(CORPUS, old, new) if was and not now and t not in FIXED]
         self.assertEqual(opened, [], "the new hook passes commands the previous one blocked")
-        unfixed = [t for t, was, now in zip(CORPUS, old, new) if t in FIXED and (now or not was)]
+
+    def test_each_fixed_false_block_was_blocked_and_now_passes(self):
+        unfixed = [t for t, was, now in self.compare(sorted(FIXED)) if now or not was]
+
         self.assertEqual(unfixed, [], "a FIXED command is not a false block the new hook fixes")
 
-    def test_the_corpus_lists_each_command_once_and_fixed_names_only_corpus_commands(self):
+    def test_the_corpus_lists_each_command_once(self):
         self.assertEqual(len(CORPUS), len(set(CORPUS)))
+
+    def test_every_fixed_false_block_is_in_the_corpus(self):
         self.assertLessEqual(FIXED, set(CORPUS))
 
 
