@@ -17,4 +17,4 @@ The skills follow the same rule: their text, seeds and tests name no real home, 
 Built from the home's own facts alone, the rules flag some legitimate text, such as a tool's settings folder or an archived repo.
 So the home may hold, in a section of its own in `AGENTS.md` outside the seeded `## Home` section, an allow list of outside paths and repos that public text may name, naming only this home's facts.
 Third-party owners are never flagged.
-Since 2026-12-03, [ADR 0006](0006-leak-check-guards-public-text-only.md) narrows enforcement to public projects, and sets what the leak check treats as private.
+[ADR 0006](0006-leak-check-guards-public-text-only.md) narrows enforcement to public projects, and sets what the leak check treats as private.
