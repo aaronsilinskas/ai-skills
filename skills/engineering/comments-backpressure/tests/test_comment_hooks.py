@@ -29,13 +29,18 @@ class HookTestCase(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
 
-    def file(self, name: str, text: str) -> str:
+    def file(self, name: str, text: str, encoding: str = "utf-8") -> str:
         path = self.tmp / name
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding=encoding)
         return str(path)
 
-    def commented(self, name: str, comment: str) -> str:
-        return self.file(name, "x = 1\n" + COMMENTED[name].format(comment))
+    def commented(self, comment: str) -> list[str]:
+        """One file per supported language, its second line a comment holding ``comment``."""
+        folder = Path(tempfile.mkdtemp(dir=self.tmp)).relative_to(self.tmp)
+        return [
+            self.file(str(folder / name), "x = 1\n" + line.format(comment))
+            for name, line in COMMENTED.items()
+        ]
 
     def run_hook(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -45,25 +50,22 @@ class HookTestCase(unittest.TestCase):
 
 class SectionBannersTest(HookTestCase):
     def test_a_banner_comment_is_refused_in_each_language(self) -> None:
-        for name in COMMENTED:
-            for banner in ["-" * 10, "=" * 24, "--- name ---", "=== Setup ==="]:
-                with self.subTest(name=name, banner=banner):
-                    path = self.commented(name, banner)
+        for banner in ["-" * 10, "=" * 24, "--- name ---", "=== Setup ==="]:
+            with self.subTest(banner=banner):
+                paths = self.commented(banner)
 
-                    result = self.run_hook("section-banners", path)
+                result = self.run_hook("section-banners", *paths)
 
-                    self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.returncode, 1)
+                for path in paths:
                     self.assertIn(f"{path}:2: section banner", result.stderr)
 
     def test_a_comment_that_is_no_banner_passes(self) -> None:
-        for name in COMMENTED:
-            for comment in ["-" * 9, "a plain comment", "x --- y", "see --help"]:
-                with self.subTest(name=name, comment=comment):
-                    path = self.commented(name, comment)
+        for comment in ["-" * 9, "a plain comment", "x --- y", "see --help"]:
+            with self.subTest(comment=comment):
+                result = self.run_hook("section-banners", *self.commented(comment))
 
-                    result = self.run_hook("section-banners", path)
-
-                    self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_a_sql_banner_written_with_the_prefix_as_its_rule_is_refused(self) -> None:
         for line in ["-" * 12, "--- name ---"]:
@@ -97,36 +99,43 @@ class SectionBannersTest(HookTestCase):
 
 class WorkTrackingTest(HookTestCase):
     def test_a_work_tracking_reference_in_a_comment_is_refused_in_each_language(self) -> None:
-        for name in COMMENTED:
-            for comment, match in [
-                ("done in a later ticket", "later ticket"),
-                ("see Slice 3 for the rest", "Slice 3"),
-                ("tracked as issue 42", "issue 42"),
-                ("tracked as issue #42", "issue #42"),
-                ("works around #42", "#42"),
-            ]:
-                with self.subTest(name=name, comment=comment):
-                    path = self.commented(name, comment)
+        for comment, match in [
+            ("done in a later ticket", "later ticket"),
+            ("tracked as issue 42", "issue 42"),
+            ("tracked as issue #42", "issue #42"),
+            ("tracked as Issue 42", "Issue 42"),
+            ("works around #42", "#42"),
+        ]:
+            with self.subTest(comment=comment):
+                paths = self.commented(comment)
 
-                    result = self.run_hook("work-tracking", path)
+                result = self.run_hook("work-tracking", *paths)
 
-                    self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.returncode, 1)
+                for path in paths:
                     self.assertIn(f"{path}:2: work-tracking reference {match}", result.stderr)
 
     def test_full_references_urls_and_near_misses_pass(self) -> None:
-        for name in COMMENTED:
-            for comment in [
-                "works around owner/repo#42",
-                "see https://github.com/owner/repo/issues/42",
-                "a ticket worktree, sliced 3 ways",
-                "colour #ff0000",
-            ]:
-                with self.subTest(name=name, comment=comment):
-                    path = self.commented(name, comment)
+        for comment in [
+            "works around owner/repo#42",
+            "see https://github.com/owner/repo/issues/42",
+            "a ticket worktree, sliced 3 ways",
+            "colour #ff0000",
+            "apostrophe is &#39;",
+            "take slice 0 of the buffer",
+        ]:
+            with self.subTest(comment=comment):
+                result = self.run_hook("work-tracking", *self.commented(comment))
 
-                    result = self.run_hook("work-tracking", path)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
-                    self.assertEqual(result.returncode, 0, result.stderr)
+    def test_an_all_digit_colour_is_refused_like_the_issue_number_it_looks_like(self) -> None:
+        path = self.file("a.ts", "// text colour #333\n")
+
+        result = self.run_hook("work-tracking", path)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"{path}:1: work-tracking reference #333", result.stderr)
 
     def test_a_line_with_several_references_counts_once_and_lists_each(self) -> None:
         path = self.file("a.py", "# see #42 and #43\n")
@@ -212,6 +221,28 @@ class AnyRuleTest(HookTestCase):
                 result = self.run_hook("section-banners", path)
 
                 self.assertEqual(result.returncode, code, result.stderr)
+
+    def assert_first_line_banner_refused(self, paths: list[str]) -> None:
+        result = self.run_hook("section-banners", *paths)
+
+        self.assertEqual(result.returncode, 1)
+        for path in paths:
+            self.assertIn(f"{path}:1: section banner", result.stderr)
+
+    def test_a_suffix_is_read_in_any_case(self) -> None:
+        paths = [
+            self.file(name.upper(), line.format("-" * 20)) for name, line in COMMENTED.items()
+        ]
+
+        self.assert_first_line_banner_refused(paths)
+
+    def test_a_byte_order_mark_hides_no_first_line_comment(self) -> None:
+        paths = [
+            self.file(name, line.format("-" * 20), encoding="utf-8-sig")
+            for name, line in COMMENTED.items()
+        ]
+
+        self.assert_first_line_banner_refused(paths)
 
     def test_a_file_that_is_not_utf8_text_is_skipped(self) -> None:
         path = self.tmp / "a.py"
