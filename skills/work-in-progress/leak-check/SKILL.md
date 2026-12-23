@@ -1,6 +1,6 @@
 ---
 name: leak-check
-description: "Leak check: review what you commit, push, tag, merge or post (issue, PR, comment, release) to a public project, so it names nothing private from the home: its name, paths or private projects. Use before each of those in a public project. Not for secrets or credentials."
+description: "Leak check: before each commit, push, tag, merge or post (issue, PR, comment, release, or an edit to one) in a public project, review that it names nothing private from the home: its name, paths or private projects. Not for secrets or credentials."
 ---
 
 # Leak check
@@ -17,7 +17,7 @@ Private, in a public project's text:
 
 - the home: its name, its repo (`<owner>/<repo>`, in a URL too) and its local path;
 - the home's private projects: their names and repos;
-- any other repo of the home's owners that no page marks public;
+- any other repo of the home's owners that no page marks public or the allow list names, whatever its GitHub visibility;
 - every path under a user's home directory, the public project's own checkout included, such as `~/...`, `$HOME/...`, `/Users/<user>/...` or `/home/<user>/...`.
 
 A placeholder such as `~/<dir>` or `<owner>/<repo>`, and a path relative to the project's root, name nothing private, so both pass.
@@ -28,14 +28,24 @@ A common word that only matches a name does not.
 
 1. Read all of what goes out:
    - a commit: the staged diff and the message;
-   - a push: every commit not yet on the remote, each message and diff;
-   - a tag or merge: its message, and a merge's merged changes;
-   - a post (issue, PR, comment or release): its title and its body.
+   - a push: the branch name, and every commit `origin/<default>` lacks (`<default>` is the project's default branch), each message and diff;
+   - a tag: its name and message;
+   - a merge: its message and the merged changes;
+   - a post (issue, PR, comment or release), or an edit to one: its title and its body.
 2. Note each leak, by the rules in **What is private**.
 3. Fix each leak:
    - point to a skill by name in place of a private file or script;
    - write a placeholder in place of a private path or repo;
    - reword to drop a private name; when the text cannot do without one, stop and ask the user.
 
-   For a leak in a commit already made, amend or rewrite that commit before the push, so the leak leaves the history.
+   For a leak in a commit not yet pushed, amend or rewrite that commit before the push, so the leak leaves the history.
 4. Read everything step 1 lists again, as fixed. The check is done when a full read finds no leak.
+
+## A leak already out
+
+A leak already pushed or posted: stop, tell the user where it is, and leave the force-push, deletion or edit to them.
+
+## Not checked
+
+The check misses commits made outside an agent session, and content you cannot read as text, such as images and binaries.
+When what goes out holds such a file, name it to the user, so they can check it.
