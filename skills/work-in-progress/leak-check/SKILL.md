@@ -17,7 +17,7 @@ Private, in a public project's text:
 
 - the home: its name, its repo (`<owner>/<repo>`, in a URL too) and its local path;
 - the home's private projects: their names and repos;
-- any other repo of the home's owners that no page marks public or the allow list names, whatever its GitHub visibility;
+- any other repo of the home's owners, whatever its GitHub visibility, unless a page marks it public or the allow list names it;
 - every path under a user's home directory, the public project's own checkout included, such as `~/...`, `$HOME/...`, `/Users/<user>/...` or `/home/<user>/...`.
 
 A placeholder such as `~/<dir>` or `<owner>/<repo>`, and a path relative to the project's root, name nothing private, so both pass.
@@ -28,7 +28,7 @@ A common word that only matches a name does not.
 
 1. Read all of what goes out:
    - a commit: the staged diff and the message;
-   - a push: the branch name, and every commit `origin/<default>` lacks (`<default>` is the project's default branch), each message and diff;
+   - a push: the branch name, and each message and diff of every commit the remote lacks: those past the branch's remote tip, or on a new branch, those the remote's default branch lacks;
    - a tag: its name and message;
    - a merge: its message and the merged changes;
    - a post (issue, PR, comment or release), or an edit to one: its title and its body.
@@ -39,13 +39,10 @@ A common word that only matches a name does not.
    - reword to drop a private name; when the text cannot do without one, stop and ask the user.
 
    For a leak in a commit not yet pushed, amend or rewrite that commit before the push, so the leak leaves the history.
+   A leak already pushed or posted, a post you are editing included: stop, tell the user where it is, and leave the force-push, deletion or edit to them.
 4. Read everything step 1 lists again, as fixed. The check is done when a full read finds no leak.
-
-## A leak already out
-
-A leak already pushed or posted: stop, tell the user where it is, and leave the force-push, deletion or edit to them.
 
 ## Not checked
 
-The check misses commits made outside an agent session, and content you cannot read as text, such as images and binaries.
+The check misses what is committed, pushed or posted outside an agent session, and content you cannot read as text, such as images and binaries.
 When what goes out holds such a file, name it to the user, so they can check it.
