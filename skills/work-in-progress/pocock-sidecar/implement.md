@@ -80,10 +80,9 @@ In the report, name the run that exercised the write path: its command, the data
 ## Commit
 
 The skill's "commit your work to the current branch" lands on the ticket branch.
-Before each commit, on a spec's ticket too, run the project's checks from the ticket worktree's root.
-When the worktree has a `.pre-commit-config.yaml`, run `uv run pre-commit run --files <changed files>`.
-Otherwise run the project's check command: the one its own docs name, or the `check` key of its page in the home's `projects/`.
-When that key is `none` or missing, skip this step and report the check as not run.
+Before each commit, on a spec's ticket too, run the project's check command from the ticket worktree's root: the one its own docs name, or the `check` key of its page in the home's `projects/`.
+When neither names one, or the key is `none`, skip this step and report the check as not run.
+Pre-commit runs as the commit hook, so it needs no separate run.
 
 ## Review findings
 
