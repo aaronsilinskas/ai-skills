@@ -243,7 +243,7 @@ class AnyRuleTest(HookTestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_an_unknown_rule_is_a_usage_error(self) -> None:
-        result = self.run_hook("prose-marks", self.file("a.py", "x = 1\n"))
+        result = self.run_hook("no-such-rule", self.file("a.py", "x = 1\n"))
 
         self.assertEqual(result.returncode, 2)
 

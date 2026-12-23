@@ -32,9 +32,9 @@ _Avoid_: leak grep, public-repo check
 ### Hooks
 
 **Hook**:
-A small script a skill carries, such as those in `comments-backpressure` and `pocock-sidecar`, which a repo copies in and runs from that copy through its pre-commit config on each commit.
+A rule a skill carries that a repo enforces on each commit through its pre-commit config, either from a copy of the skill's script or from the config alone.
 _Avoid_: pre-commit script, check (a check command is something else)
 
 **Hook entry**:
-One **Hook**'s stanza in the `repo: local` item of a repo's pre-commit config, which runs the repo's copy of the script.
+One **Hook**'s stanza in the `repo: local` item of a repo's pre-commit config.
 _Avoid_: hook config (that is the whole file), hook manifest

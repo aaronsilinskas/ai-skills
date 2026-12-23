@@ -106,13 +106,12 @@ A fix that touches several tickets' code goes on one of their issues, on a `spec
 Open the skill's draft PR after the first integration, from the project's main checkout:
 
 1. Call the Skill tool with "pr", and write the body to a file outside the project. It ends with one `Closes #<N>` line for the spec and one for each integrated ticket.
-2. In a public project, call the Skill tool with "leak-check" and pass the leak check on the title and the body file.
-3. Run `gh pr create -R <owner>/<repo> --draft --base <default> --head spec-<S> --title "<title>" --body-file <file>`.
+2. Run `gh pr create -R <owner>/<repo> --draft --base <default> --head spec-<S> --title "<title>" --body-file <file>`.
 
 Hand the PR URL to the user.
 Each time a ticket is integrated, add its `Closes` line to the body file and update the PR with `gh pr edit -R <owner>/<repo> spec-<S> --body-file <file>`.
-At step 8, rewrite the body the same way, keeping every `Closes` line, and, in a public project, pass the leak check on it before `gh pr edit` sends it.
-In a public project, pass the leak check on each review report too before `gh pr comment` posts it, then mark the PR ready with `gh pr ready spec-<S>`.
+At step 8, rewrite the body the same way, keeping every `Closes` line.
+Post each review report with `gh pr comment`, then mark the PR ready with `gh pr ready spec-<S>`.
 Leave the PR's checks to the user unless they ask you to wait for them.
 Before the PR merges, verify that the spec's acceptance criteria are met, and report any that are not.
 

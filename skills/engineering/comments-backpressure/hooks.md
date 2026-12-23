@@ -1,27 +1,36 @@
 # Commit hooks
 
-[`scripts/comment_hooks.py`](scripts/comment_hooks.py) refuses two kinds of comment at commit time: `section-banners` and `work-tracking` (its docstring gives each rule).
-It runs with `python3` and the standard library alone, so the repo holds its own copy and needs no package.
+This skill carries three pre-commit hooks:
 
-To install both hooks in a repo:
+- `section-banners` and `work-tracking` refuse banner and work-tracking comments. Both run [`scripts/comment_hooks.py`](scripts/comment_hooks.py) (its docstring gives each rule) with `python3` alone.
+- `prose-marks` refuses em dashes and curly quotes in Markdown, and passes en dashes. pre-commit's `pygrep` runs it from the config alone.
 
-1. Copy the script into the repo as `scripts/hooks/comment_hooks.py`, unless the repo's docs name another folder for hook scripts.
-2. Add these two hooks to the `hooks:` list of the `repo: local` entry in the repo's `.pre-commit-config.yaml`, adding that entry only if there is none, with the copy's path in each `entry`:
+## Install
 
-   ```yaml
-   - repo: local
-     hooks:
-       # ...the entry's existing hooks stay...
-       - id: section-banners
-         name: section banners
-         entry: python3 scripts/hooks/comment_hooks.py section-banners
-         language: system
-       - id: work-tracking
-         name: work-tracking references
-         entry: python3 scripts/hooks/comment_hooks.py work-tracking
-         language: system
-   ```
+For each hook the user wants, in the repo:
 
-3. Remove any hook entry whose `entry` is `kaizen hook section-banners` or `kaizen hook work-tracking`; the new entries replace them.
+1. For a script hook, copy its script to `scripts/hooks/`, unless the repo's docs name another folder for hook scripts.
+2. Add its entry below to the `hooks:` list of the `repo: local` item in `.pre-commit-config.yaml`, adding that item if there is none. For a script hook, put the copy's path in `entry`.
+3. Exclude the paths that hold vendored or third-party text, with an `exclude:` on the entry or at the config's top level.
 
-The install is done when the config holds both new entries and no kaizen entry for either rule.
+```yaml
+- id: section-banners
+  name: section banners
+  entry: python3 scripts/hooks/comment_hooks.py section-banners
+  language: system
+- id: work-tracking
+  name: work-tracking references
+  entry: python3 scripts/hooks/comment_hooks.py work-tracking
+  language: system
+- id: prose-marks
+  name: prose-marks (use - and straight quotes)
+  language: pygrep
+  entry: "\u2014|\u2018|\u2019|\u201c|\u201d"
+  types: [markdown]
+```
+
+Copy the `prose-marks` entry exactly. Its double quotes let YAML decode the escapes, where single quotes crash the hook. Its `|` alternation matches whole characters, where a `[...]` class matches single UTF-8 bytes and hits the en dash.
+
+The install is done when `pre-commit run <id> --all-files` passes for each new entry, or the user has seen its hits.
+
+When this skill updates, copy each script again: the repo runs its own copy.
