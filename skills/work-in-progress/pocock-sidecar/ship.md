@@ -4,7 +4,7 @@ Shipping a ticket or a docs change means commit, push and open a PR: work lands 
 
 Once the work is committed, the PR opens only when the project's check command passed from the worktree's root, as **Commit** in [implement.md](implement.md) says.
 
-Write the body with the Skill tool's "pr", to a file outside the worktree.
+Call the Skill tool with "pr", and write the body to a file outside the worktree.
 Add `Closes #<N>` to it for a ticket, and nothing for a docs change.
 The title names the change, not the problem the issue names.
 Push the branch without force, and open the PR against the default branch from that body file.

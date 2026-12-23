@@ -41,7 +41,8 @@ Ask about seams only when the issue has no acceptance criteria.
 
 ## The review base
 
-The review base is the merge-base sha of `HEAD` and `origin/spec-<S>` for a ticket of spec `<S>`, or of `HEAD` and `origin/<default>` for any other ticket, pinned once.
+The review base is the merge-base sha of `HEAD` and `origin/spec-<S>` for a ticket of spec `<S>`, or of `HEAD` and `origin/<default>` for any other ticket.
+Pin it once, before the review, with `git -C <worktree> merge-base HEAD <base>`.
 `origin/spec-<S>` moves as other tickets integrate, so a base named by branch drifts under a running review.
 Call the Skill tool with "code-review" with that sha, and compare against the base from it too.
 
@@ -62,14 +63,15 @@ When a test the change didn't touch fails, follow [failing-test.md](failing-test
 
 ## A no-op run is not evidence
 
-A run that writes nothing never ran the write path: rerun on a copy of real data that makes it write, and name that run in the report.
+A real-data run that writes nothing, because every item is held, skipped or filtered out or the input is empty, never ran the write path.
+Rerun on a copy of real data that makes it write, and name that run in the report.
 
 ## Commit
 
 The skill's "commit your work to the current branch" lands on the ticket branch.
 Before each commit, on a spec's ticket too, run the project's check command from the ticket worktree's root: the one its own docs name, or the `check` key of its page in the home's `projects/`.
 When neither names one, or the key is `none`, skip this step and report the check as not run.
-Pre-commit runs as the commit hook, so it needs no separate run.
+Pre-commit, once installed as **Start** says, runs as the commit hook, so it needs no separate run.
 
 ## Review findings
 

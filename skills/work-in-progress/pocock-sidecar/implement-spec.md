@@ -8,13 +8,14 @@ Implementers build, test and commit inside their ticket worktree, and nothing mo
 The orchestrator runs every step that changes `origin`.
 
 An orchestrator running as a sub-agent keeps its turn open until the last ticket integrates, since ending it forces its own handback.
-Wait on the implementers' handbacks the way the harness delivers a sub-agent's result.
+In Claude Code, wait with a run of short `sleep` commands, not a Monitor, which expires: a handback arrives between tool calls, so the first call after it ends the wait.
+In another harness, wait the way it delivers a sub-agent's result.
 
 ## The main checkout is not the integration base
 
 Implementers work from the integration branch on `origin`, so read repo files in the ticket's own worktree, not from the main checkout.
 The main checkout may hold uncommitted drafts, which look committed when read from disk, and its default branch may lag `origin`.
-`origin/spec-<S>` moves under every running ticket as others integrate, which is why **The review base** in [implement.md](implement.md) pins its sha once.
+**The review base** in [implement.md](implement.md) says how to review against the moving `origin/spec-<S>`.
 
 ## Start the integration branch (skill step 3)
 
@@ -62,7 +63,7 @@ File each confirmed one as its own issue; a verdict that doesn't hold up goes ba
 Settle each finding the report marks **blocking** (one where following the spec drops an existing guarantee) before integrating: fix it in the ticket, or ask the user to change the spec.
 
 Then integrate inline, not through a merger sub-agent: a clean merge is a few commands, and a sub-agent spends a fresh context window to run them.
-When the project's page in the home's `projects/` has no `check` key, ask the user for the check command before the first integration: the merge needs one, and `none` must be a choice.
+The integration's check command is the one **Commit** in [implement.md](implement.md) names; when neither of its sources names one, ask the user for it before the first integration: the merge needs one, and `none` must be a choice.
 
 The integration holds these guarantees:
 
@@ -85,7 +86,7 @@ Route the work by who can do it, then integrate again:
 - **conflict**: send the conflicting files back to the ticket's own implementer, still reachable with `SendMessage`, since it knows the ticket's intent.
   It merges `origin/spec-<S>` into its branch inside its ticket worktree, resolves them, commits and reports done in its handback, not with `SendMessage`, so your wait on that handback ends.
   Only when that implementer is gone, hand the files and the worktree path to a fresh merger sub-agent instead.
-- **failing check**, **leak**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree; for a leak, it follows leak-check.
+- **failing check**, **leak**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree; for a leak, it calls the Skill tool with "leak-check" and follows it.
 - **push race**: another ticket was integrated first; just integrate again.
 
 ## Review and fixes (skill step 7)
@@ -97,8 +98,9 @@ A fix that touches several tickets' code goes on one of their issues, on a `spec
 ## The spec PR (skill steps 3 and 8)
 
 Open the skill's draft PR after the first integration, from the project's main checkout, with `--draft --head spec-<S>`: the main checkout is not on the integration branch.
-Write its body with the Skill tool's "pr", to a file outside the project.
+Call the Skill tool with "pr", and write the body to a file outside the project.
 The body ends with one `Closes #<N>` line for the spec and one for each integrated ticket: add each ticket's line once it integrates, and keep every one when step 8 rewrites the body.
+Hand the PR URL to the user, and leave the PR's checks to the user unless they ask you to wait for them.
 Before the PR merges, verify that the spec's acceptance criteria are met, and report any that are not.
 
 ## Finish (skill step 9)
