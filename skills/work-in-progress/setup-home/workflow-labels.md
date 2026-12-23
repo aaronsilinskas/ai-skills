@@ -31,18 +31,14 @@ gh label create <name> -R <owner/repo> --color <colour> --description "<descript
 gh label edit <name> -R <owner/repo> --color <colour> --description "<description>"
 ```
 
-Word the question by what it holds:
-
-- only creates: "Create these N labels?", with **Yes** (recommended) and **No**;
-- only updates: "Update these N labels to the seed's colour and description?", with **Yes** (recommended) and **No**;
-- both: "Create these N labels, and update these M to the seed's colour and description?", with **Create and update** (recommended), **Create only** and **Neither**.
+When it holds both creates and updates, offer **Create and update** (recommended), **Create only** and **Neither**.
 
 Create without `--force`, so an existing label changes only through a confirmed update.
 After the commands, read the labels again: each label run must now match its seed, and each that doesn't is a failed command for the end report.
 
 ## Doc
 
-The doc's **draft** is the doc seed with each renamed role's backticked name replaced by the repo's, and the table's columns padded again so each column is as wide as its widest cell.
+The doc's **draft** is the doc seed with each renamed role's backticked name replaced by the repo's, the table kept aligned.
 Propose it when `docs/agents/workflow-labels.md` is absent or not equal to the draft.
 
 ## Project labels

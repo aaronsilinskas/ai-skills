@@ -17,17 +17,15 @@ Make this repo a **home**, or keep an existing home in step.
 **Modes.** `/setup-home` sets up a new home or audits an existing one, by one path: each section proposes only what the home lacks.
 `/setup-home add <path>` registers one more project: read [add-project.md](add-project.md) and follow it in place of steps 1 to 5.
 
-This skill builds on the output of `/setup-matt-pocock-skills`, which is user-invoked: when that output is missing, tell the user to run it, then run this skill again.
 It reads `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` and never writes either.
-The seeds in [seeds/](seeds/), in this skill's folder, are the data every write comes from.
 
 ## Rules
 
 These hold in every step and section.
 
 - **In step.** A part is in step when the home already holds what its write would leave, and an in-step part proposes nothing. So a rerun after a full run asks nothing and writes nothing.
-- **Drafts.** Build each draft as the file's whole proposed content, in a scratch folder outside the home (`mktemp -d`), and keep a copy of the file as you read it. Show a new file's draft whole, and an existing file's as `diff -u <file> <draft>`. Two parts that edit one file each show their own diff against the file as read; the write applies both.
-- **Seeds verbatim.** A draft from a seed is the seed with only its placeholders filled. An edit changes only its own lines: every other line of the file stays byte for byte as it is.
+- **Drafts.** Build each draft as the file's whole proposed content, in a scratch folder outside the home, and keep a copy of the file as you read it. Show a new file's draft whole, and an existing file's as `diff -u <file> <draft>`. Two parts that edit one file each show their own diff against the file as read; the write applies both.
+- **Seeds verbatim.** Every write comes from the seeds in [seeds/](seeds/). A draft from a seed is the seed with only its placeholders filled. An edit changes only its own lines: every other line of the file stays byte for byte as it is.
 - **Changed since read.** Just before each write, test the file again: it must still be absent, or still equal your copy (`cmp`), or still be as this run's own last write left it. When it is not, write nothing to it and list it under **Left for you** as changed since read.
 - **Origin URL.** An HTTPS remote can carry a token, so never print the `origin` URL or put it in a message or a file. Read a checkout's GitHub repo only as `owner/repo`, through this pipeline, which prints nothing for an origin that is not GitHub's:
 
@@ -35,7 +33,7 @@ These hold in every step and section.
   git -C <folder> remote get-url origin | sed -nE 's#/$##; s#\.git$##; s#^(git@github\.com:|ssh://git@github\.com(:[0-9]+)?/|https://([^@/]+@)?github\.com/)([^/]+/[^/]+)$#\4#p'
   ```
 
-- **Home path.** Write a folder into the home's files from `~` when it is under the user's home folder, so it holds no user name, and absolute otherwise.
+- **Home path.** Write a folder into the home's files from `~` when it is under the user's home folder, so it holds no user name, and absolute otherwise. The one exception is `.claude/settings.json`, which takes absolute paths, as [settings.md](settings.md) says.
 - **Same folder.** Two folders are the same when they are equal with a leading `~` expanded and trailing `/` dropped, or when `cd <folder> && pwd -P` prints the same for both.
 - **`## Home` line.** A line that is exactly `## Home`, trailing whitespace aside; `## Home repo` is not one.
 
@@ -71,7 +69,6 @@ Tracker: <GitHub Issues | other>
 ```
 
 A part with items in more than one state takes the first of **missing**, **differs** and **finding** it holds, and its Notes count each, such as "7 missing, 4 differ".
-A part in step because it has nothing to hold says so, such as **Folder access** with no other project: "no project to open yet".
 
 Send the summary as a message with no question, ending on "When you say you're ready, I'll ask the questions."
 When there is nothing to ask, end on a line saying so instead, and go straight to step 6.
@@ -82,7 +79,7 @@ Done when the summary has gone out with no question in its turn.
 
 Begin only after the summary went out, in an earlier turn.
 
-- Ask one question per part not in step and not skipped, in the order **Sections** lists them, leading with the recommended answer. Batch up to four in one call of the question tool, and send each later batch once the user has answered the one before.
+- Ask one question per part not in step and not skipped, in the order **Sections** lists them, leading with the recommended answer.
 - Put the full draft in the recommended option's `preview`: each new file whole, each diff, and each command written out as it will run, such as each `gh label create`. The user confirms only what they have read, so a description is not a draft. With a question tool that has no preview, send the draft in a message just before the question.
 
 Done when every part not in step or skipped has been asked with its full draft.
@@ -117,23 +114,18 @@ A folder holding a `projects/` folder and an `AGENTS.md` or `CLAUDE.md` with a *
 On a refusal, tell the user this repo sits inside another home, naming neither that home nor its path, and that the fix is to make the home in a repo outside every home.
 Then stop: run no check or section, and write nothing.
 
-### New home
-
-A **new home** has no home's page (see [project-registry.md](project-registry.md)); any other home is existing.
-Both run the same sections.
-
 ### Checks
 
 Check presence only, never a version or a lock file: how a home installs its skills is the home's choice.
 
-1. **Skill sets.** [seeds/prerequisite-skills.md](seeds/prerequisite-skills.md) has one row per skill set the home needs, with its marker skill. A set is present when the session lists its marker, as `<skill>` or `<plugin>:<skill>`, or the marker is a folder in `.claude/skills/` or `.agents/skills/`, in the root or the user's home folder.
+1. **Skill sets.** The home needs two skill sets, each known by a **marker** skill that ships only with it: Matt Pocock's skills (`mattpocock/skills`), marker `setup-matt-pocock-skills`, and the engineering skills (`aaronsilinskas/ai-skills`), marker `to-idea`. A set is present when the session lists its marker, as `<skill>` or `<plugin>:<skill>`, or the marker is a folder in `.claude/skills/` or `.agents/skills/`, in the root or the user's home folder.
 2. **`/setup-matt-pocock-skills` output.** A `## Agent skills` line in `AGENTS.md` or `CLAUDE.md`, and `docs/agents/issue-tracker.md` and `docs/agents/domain.md`. `triage-labels.md` is no prerequisite: that skill writes it only with the `triage` skill installed.
 3. **gh.** `gh auth status` succeeds.
 4. **Origin.** `origin` exists and the **Origin URL** pipeline prints an `owner/repo`, which `gh repo view <owner/repo>` reaches; skip the reach test while `gh` is signed out.
 
 When anything is missing, read [missing-prerequisites.md](missing-prerequisites.md) and follow it: the run stops there.
 
-Done when the run is refused, or stopped with every missing prerequisite and its fix reported, or nothing is missing and you know whether the home is new.
+Done when the run is refused, or stopped with every missing prerequisite and its fix reported, or nothing is missing.
 
 ## Sections
 
