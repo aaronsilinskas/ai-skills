@@ -1,7 +1,6 @@
 # Ship: sidecar notes
 
 Shipping a ticket or a docs change means commit, push and open a PR: work lands through a PR, never straight on the default branch, and the PR is the hand-off.
-A spec's ticket never ships: its implementer commits and reports done, and the orchestrator integrates it, as [implement-spec.md](implement-spec.md) says.
 
 Once the work is committed, the PR opens only when the project's check command passed from the worktree's root, as **Commit** in [implement.md](implement.md) says.
 
@@ -16,4 +15,4 @@ Leave the PR's checks to the user unless they ask you to wait for them.
 ## After review fixes
 
 Commit, pass the check again, and push without force.
-When the change grew, update the body file and send it with `gh pr edit -R <owner>/<repo> <PR> --body-file <file>`.
+When the change grew, update the PR body to match.

@@ -16,11 +16,7 @@ A change that touches a path in the project's `code_paths` (the key on its page 
 ## Writing a spec
 
 Check couplings before a scope rule.
-For each file or key the spec deletes or moves, run `git grep <name> origin/<default>`, and settle every hit in the spec before it says any file or key does not change: the hit changes too, or the spec says why it need not.
+For each file or key the spec deletes or moves, run `git grep <name> origin/<default>`, and settle every hit before the spec says what does not change: the hit changes too, or it need not, for a stated reason.
+Record each decision in module or domain terms, not file names, since `to-spec` keeps file paths out of a spec.
 
 For each new script and test, the spec names its language and the minimum runtime version it must run on, such as Python 3.11.
-
-## The tracker
-
-`to-spec`, `to-tickets` and `implement-spec` run as the skills say, apart from this skill's notes: `to-spec` publishes the spec to the tracker, and `to-tickets` publishes its tickets.
-Create, read and link issues with `gh`, as the project's issue-tracker docs say.

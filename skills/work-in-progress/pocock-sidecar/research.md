@@ -3,6 +3,12 @@
 Refinements to the `research` skill, and to any audit whose findings become issues.
 Put these rules in the research agent's brief, since it starts with a fresh context window.
 
+## Audits
+
+A read-only audit, and any repo evidence cited in an issue, reads the default branch on `origin`, not the main checkout's working tree.
+The main checkout may hold uncommitted drafts and lag `origin`, so reading it cites stale code or plans work that has already merged.
+Fetch first, then read with `git -C <repo> show origin/<default>:<path>` and `git -C <repo> grep <pattern> origin/<default>`, or in a fresh worktree from `origin/<default>`.
+
 ## Negative claims
 
 A negative claim says something doesn't exist: "no caller", "unused", "nothing registers it".
