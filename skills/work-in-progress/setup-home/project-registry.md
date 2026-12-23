@@ -4,17 +4,12 @@ The registry is `projects/README.md`, which links every page under `## Pages`, a
 
 **The page format.**
 A page's first line is `---`, then a **frontmatter** block of `key: value` lines, then a closing `---`, then a `# <page name>` heading and free notes.
-This skill writes three keys on a new page, in this order, and then a fourth, `check`:
-
-- `path`: the project's checkout root, as a **Home path**.
-- `github`: the project's repo as `owner/repo`, GitHub's own `nameWithOwner`.
-- `public`: `true` when that repo's visibility is `PUBLIC`, `false` otherwise.
-- `check`: the project's check command, run from its checkout's root, or `none` when it has nothing to run.
+This skill writes the keys [seeds/registry-readme.md](seeds/registry-readme.md) defines: `path`, `github` and `public` on a new page, in that order, and `check` later.
 
 A page is **readable** when every frontmatter line is `key: value` (blank and `#` lines aside), the closing `---` is there, and it sets `path` absolute or from `~`, `github` as `owner/repo`, and `public` as `true` or `false`; a value's matching quotes don't count.
 Other tools add keys of their own; this skill reads only its four.
 The **page name** is the repo part of the project's origin `owner/repo`.
-A project's **facts** are the values its page would hold: read them with the **Origin URL** pipeline and `gh repo view <owner/repo> --json nameWithOwner,visibility`.
+A project's **facts** are the values its page would hold: `path` as a **Home path**, `github` as GitHub's own `nameWithOwner`, and `public` as whether its `visibility` is `PUBLIC`, read with the **Origin URL** pipeline and `gh repo view <owner/repo> --json nameWithOwner,visibility`.
 The **home's page** is the readable page whose `path` is the **Same folder** as the root.
 A **taken page name** is a `projects/<page name>.md` that exists but is unreadable or names another folder: the user renames one of the two projects.
 
@@ -24,10 +19,9 @@ A **taken page name** is a `projects/<page name>.md` that exists but is unreadab
 2. For each readable page, compare its `github` (ignoring letter case) and `public` with `gh repo view <github> --json nameWithOwner,visibility`.
 3. Read the home's facts, and find the home's page.
 4. Read `projects/README.md`: which pages its `## Pages` list links, as `- [<name>](<name>.md)`, and which links name no page.
-5. For each readable page that sets no `check`, and the home's page when **Page** proposes it, find the **check candidates** in its checkout, which you only read: the commands that test, lint or type-check the whole repo from its root, found in `scripts/check.sh` (as `bash scripts/check.sh`), the `run:` steps of `.github/workflows/`, the root's `package.json` scripts, `Makefile` or `justfile` targets, or pytest configured in its `pyproject.toml` (as `uv run pytest` when the root has a `uv.lock`, else `pytest`). One command found in several places is one candidate.
+5. For each readable page that sets no `check`, and the home's page when **Page** proposes it, find the **check candidates** in its checkout, which you only read: the commands that test, lint or type-check the whole repo, as CI or its docs run them. One command found in several places is one candidate.
 
 ## Propose
-
 
 - **Page**: when there is no home's page, propose [seeds/project-page.md](seeds/project-page.md) filled from the home's facts, as `projects/<page name>.md`.
 - **README link**: every page's link in the README's `## Pages` list, the proposed page's included.

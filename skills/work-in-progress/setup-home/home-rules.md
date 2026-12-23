@@ -7,12 +7,9 @@ The section is this skill's, kept equal to the seed, so the seed's opening line 
 
 **The section** runs from the first **`## Home` line** to the line before the next `## ` heading, or to the file's end. It is in step when, its trailing blank lines aside, it equals the seed.
 
-**The file.** One file at the root holds the section; this part never creates the other:
-
-- Only `AGENTS.md`, or only `CLAUDE.md`: that file.
-- Both, and every line of `CLAUDE.md` that isn't blank is the import: `AGENTS.md`.
-- Both with their own content, and exactly one holds an in-step section: that one.
-- Both with their own content otherwise: the file is the user's to choose, in this part's question, leading with the one holding a `## Home` line when exactly one does, else the one holding the `## Agent skills` line; the summary row says so.
+**The file.** Put the section in `AGENTS.md` when `CLAUDE.md` only imports it, else in the one file there.
+When both hold their own content, use the one holding an in-step section; with none, ask in this part's question, leading with the one holding a `## Home` line, else the `## Agent skills` line.
+This part never creates the other file.
 
 **Propose:**
 

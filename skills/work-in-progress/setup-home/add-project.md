@@ -7,7 +7,7 @@ Follow this file in place of steps 1 to 5 of `SKILL.md`, whose steps 2 to 4 and 
 
 1. Run all of `SKILL.md`'s **Prerequisites**.
 2. With no path after `add`, ask the user for the project's folder.
-3. When the home is new or has no `projects/README.md`, tell the user to run `/setup-home` first, and stop.
+3. When the home is **new**, with no home's page (see [project-registry.md](project-registry.md)), or has no `projects/README.md`, tell the user to run `/setup-home` first, and stop.
 
 ## Refusals
 
@@ -23,7 +23,7 @@ Then read the project's **facts** and page name, as [project-registry.md](projec
 
 ## Explore
 
-Read only these parts, not the other sections or the home's tracker:
+Read only these parts:
 
 - **Page**: in step when a readable page's `path` is the **Same folder**; a finding on a **taken page name**, and the run writes nothing for this project; missing otherwise.
 - **README link**: in step when `projects/README.md`'s `## Pages` list links the page: the in-step page's name, or the page name.
