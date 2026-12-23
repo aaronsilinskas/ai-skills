@@ -13,6 +13,10 @@ A **home** is the repo agent sessions start in, with a `projects/` folder holdin
 Where a note differs from Matt's skill, the note wins.
 Everything a note leaves out, follow the skill as written.
 
+## Public projects
+
+In a public project, call the Skill tool with "leak-check" before anything goes out (a commit, push, tag, merge, issue, PR, comment or release), and fix every leak it finds.
+
 ## Notes
 
 Read the notes file for the work in hand, in full, before its first step:
