@@ -29,16 +29,16 @@ class HookTestCase(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
 
-    def file(self, name: str, text: str) -> str:
+    def file(self, name: str, text: str, encoding: str = "utf-8") -> str:
         path = self.tmp / name
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding=encoding)
         return str(path)
 
     def commented(self, comment: str) -> list[str]:
-        """One file per supported language, its second line a comment holding *comment*."""
-        folder = Path(tempfile.mkdtemp(dir=self.tmp)).name
+        """One file per supported language, its second line a comment holding ``comment``."""
+        folder = Path(tempfile.mkdtemp(dir=self.tmp)).relative_to(self.tmp)
         return [
-            self.file(f"{folder}/{name}", "x = 1\n" + line.format(comment))
+            self.file(str(folder / name), "x = 1\n" + line.format(comment))
             for name, line in COMMENTED.items()
         ]
 
@@ -103,6 +103,7 @@ class WorkTrackingTest(HookTestCase):
             ("done in a later ticket", "later ticket"),
             ("tracked as issue 42", "issue 42"),
             ("tracked as issue #42", "issue #42"),
+            ("tracked as Issue 42", "Issue 42"),
             ("works around #42", "#42"),
         ]:
             with self.subTest(comment=comment):
@@ -221,29 +222,27 @@ class AnyRuleTest(HookTestCase):
 
                 self.assertEqual(result.returncode, code, result.stderr)
 
+    def assert_first_line_banner_refused(self, paths: list[str]) -> None:
+        result = self.run_hook("section-banners", *paths)
+
+        self.assertEqual(result.returncode, 1)
+        for path in paths:
+            self.assertIn(f"{path}:1: section banner", result.stderr)
+
     def test_a_suffix_is_read_in_any_case(self) -> None:
         paths = [
             self.file(name.upper(), line.format("-" * 20)) for name, line in COMMENTED.items()
         ]
 
-        result = self.run_hook("section-banners", *paths)
-
-        self.assertEqual(result.returncode, 1)
-        for path in paths:
-            self.assertIn(f"{path}:1: section banner", result.stderr)
+        self.assert_first_line_banner_refused(paths)
 
     def test_a_byte_order_mark_hides_no_first_line_comment(self) -> None:
-        paths = []
-        for name, line in COMMENTED.items():
-            path = self.tmp / name
-            path.write_text(line.format("-" * 20), encoding="utf-8-sig")
-            paths.append(str(path))
+        paths = [
+            self.file(name, line.format("-" * 20), encoding="utf-8-sig")
+            for name, line in COMMENTED.items()
+        ]
 
-        result = self.run_hook("section-banners", *paths)
-
-        self.assertEqual(result.returncode, 1)
-        for path in paths:
-            self.assertIn(f"{path}:1: section banner", result.stderr)
+        self.assert_first_line_banner_refused(paths)
 
     def test_a_file_that_is_not_utf8_text_is_skipped(self) -> None:
         path = self.tmp / "a.py"
