@@ -1,14 +1,17 @@
 """Commit hooks for the comments-backpressure rules, run by pre-commit on the files it names.
 
 section-banners refuses a comment that is only a rule of ten or more - or =, or a titled one-line
-banner such as `--- name ---`. work-tracking refuses a comment that says "later ticket", "slice N",
-"issue N" or a bare issue number such as #12; owner/repo#N and issue URLs pass.
+banner such as `--- name ---`. work-tracking refuses a comment that says "later ticket", "issue N"
+or a bare issue number such as #12; owner/repo#N, issue URLs, HTML entities such as &#39; and hex
+colours with a letter, such as #ff0000, pass. An all-digit colour such as #333 is refused, since
+it looks the same as an issue number.
 
 Only comments are read, never strings or code: Python's through its tokenizer, and whole-line
 comments by their prefix in shell, YAML and TOML (#), C-family languages, JavaScript, TypeScript,
 Kotlin and Rust (//), and SQL and Lua (--). A comment after code on the same line is read only in
-Python, since telling it from a string needs the language's own tokenizer. Files of other
-languages, files that are not UTF-8 text and Python the tokenizer can't read are skipped.
+Python, since telling it from a string needs the language's own tokenizer. A line that starts with
+the prefix is read as a comment even inside a shell here-document or a YAML block scalar. Files of
+other languages, files that are not UTF-8 text and Python the tokenizer can't read are skipped.
 """
 
 from __future__ import annotations
@@ -64,7 +67,7 @@ class Finding:
 def read_text(name: str) -> Optional[str]:
     """The file's text, or None when it is not UTF-8 text or can't be read."""
     try:
-        return Path(name).read_text(encoding="utf-8")
+        return Path(name).read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError):
         return None
 
@@ -110,7 +113,7 @@ def banners(comment: Comment) -> Iterator[str]:
 
 
 WORK_REFERENCE = re.compile(
-    r"\blater tickets?\b|\bslice\s+\d+\b|\bissue\s+#?\d+\b|(?<![\w/.-])#\d+\b", re.IGNORECASE
+    r"\blater tickets?\b|\bissue\s+#?\d+\b|(?<![\w/.&-])#\d+\b", re.IGNORECASE
 )
 
 
