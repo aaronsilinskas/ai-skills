@@ -7,18 +7,15 @@ The integration branch is `spec-<S>` on `origin`, for spec `<S>`, and it moves o
 Implementers build, test and commit inside their ticket worktree, and nothing more: they never push, open a PR or merge.
 The orchestrator runs every step that changes `origin`.
 
-An orchestrator running as a sub-agent keeps its turn open while any implementer runs, and waits on their handbacks.
-Its turn ends only after the last ticket is integrated, since ending it forces its own handback.
-In Claude Code, wait with a run of `sleep` commands, each under 180 s, not a Monitor on the branch's commits, which expires after 30 minutes.
-A handback arrives between tool calls, so the first call after it ends the wait.
+An orchestrator running as a sub-agent keeps its turn open until the last ticket integrates, since ending it forces its own handback.
+In Claude Code, wait with a run of short `sleep` commands, not a Monitor, which expires: a handback arrives between tool calls, so the first call after it ends the wait.
 In another harness, wait the way it delivers a sub-agent's result.
 
 ## The main checkout is not the integration base
 
-The main checkout may hold unrelated uncommitted work, and its default branch may lag `origin` until a finish fast-forwards it after a merge.
-Implementers work from the integration branch on `origin`, so read repo files in the ticket's own worktree, not from the main checkout:
-an uncommitted draft in the checkout looks committed when read from disk.
-Ticket worktrees share refs, and each integration fetches, so `origin/spec-<S>` moves under every running ticket as others integrate, while the worktree's own commits stay put.
+Implementers work from the integration branch on `origin`, so read repo files in the ticket's own worktree, not from the main checkout.
+The main checkout may hold uncommitted drafts, which look committed when read from disk, and its default branch may lag `origin`.
+**The review base** in [implement.md](implement.md) says how to review against the moving `origin/spec-<S>`.
 
 ## Start the integration branch (skill step 3)
 
@@ -55,21 +52,18 @@ Integrate that ticket first, or put its rule in the brief of every ticket integr
 
 ## Work the frontier (skill steps 4 and 6)
 
-Track the integrated tickets yourself: keep a list, and add each ticket once its integration is pushed.
-Read each ticket's blockers with `gh`, as the project's issue-tracker docs say.
 A blocker integrated into `spec-<S>` counts as done, though its issue stays open until the spec PR merges.
-The frontier is every ticket not yet started whose blockers are all done; launch an implementer on each, and leave a ticket that waits on a person for the user.
+Leave a ticket that waits on a person for the user.
 
 ## Integrate a finished ticket (skill step 5)
 
-When an implementer reports done, first check any **flaky** or **pre-existing** verdict in its report: rerun each test command it quotes, on the ticket and on its base, and confirm the same verdict.
+When an implementer reports done, first check any **flaky** or **pre-existing** verdict ([failing-test.md](failing-test.md)) in its report: rerun each test command it quotes, on the ticket and on its base, and confirm the same verdict.
 The integration runs the check command, so a flaky test there stops the merge.
 File each confirmed one as its own issue; a verdict that doesn't hold up goes back to the implementer as **caused**.
 Settle each finding the report marks **blocking** (one where following the spec drops an existing guarantee) before integrating: fix it in the ticket, or ask the user to change the spec.
 
-Then integrate inline, not through a merger sub-agent.
-The check command is the `check` key of the project's page in the home's `projects/`.
-When the page has no `check` key, ask the user for the command before the first integration: the merge needs one, and `none` must be a choice.
+Then integrate inline, not through a merger sub-agent: a clean merge is a few commands, and a sub-agent spends a fresh context window to run them.
+The integration's check command is the one **Commit** in [implement.md](implement.md) names; when neither of its sources names one, ask the user for it before the first integration: the merge needs one, and `none` must be a choice.
 
 The integration holds these guarantees:
 
@@ -92,7 +86,7 @@ Route the work by who can do it, then integrate again:
 - **conflict**: send the conflicting files back to the ticket's own implementer, still reachable with `SendMessage`, since it knows the ticket's intent.
   It merges `origin/spec-<S>` into its branch inside its ticket worktree, resolves them, commits and reports done in its handback, not with `SendMessage`, so your wait on that handback ends.
   Only when that implementer is gone, hand the files and the worktree path to a fresh merger sub-agent instead.
-- **failing check**, **leak**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree; for a leak, it rewrites the ticket commits that carry it.
+- **failing check**, **leak**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree; for a leak, it calls the Skill tool with "leak-check" and follows it.
 - **push race**: another ticket was integrated first; just integrate again.
 
 ## Review and fixes (skill step 7)
@@ -103,16 +97,10 @@ A fix that touches several tickets' code goes on one of their issues, on a `spec
 
 ## The spec PR (skill steps 3 and 8)
 
-Open the skill's draft PR after the first integration, from the project's main checkout:
-
-1. Call the Skill tool with "pr", and write the body to a file outside the project. It ends with one `Closes #<N>` line for the spec and one for each integrated ticket.
-2. Run `gh pr create -R <owner>/<repo> --draft --base <default> --head spec-<S> --title "<title>" --body-file <file>`.
-
-Hand the PR URL to the user.
-Each time a ticket is integrated, add its `Closes` line to the body file and update the PR with `gh pr edit -R <owner>/<repo> spec-<S> --body-file <file>`.
-At step 8, rewrite the body the same way, keeping every `Closes` line.
-Post each review report with `gh pr comment`, then mark the PR ready with `gh pr ready spec-<S>`.
-Leave the PR's checks to the user unless they ask you to wait for them.
+Open the skill's draft PR after the first integration, from the project's main checkout, with `--draft --head spec-<S>`: the main checkout is not on the integration branch.
+Call the Skill tool with "pr", and write the body to a file outside the project.
+The body ends with one `Closes #<N>` line for the spec and one for each integrated ticket: add each ticket's line once it integrates, and keep every one when step 8 rewrites the body.
+Hand the PR URL to the user, and leave the PR's checks to the user unless they ask you to wait for them.
 Before the PR merges, verify that the spec's acceptance criteria are met, and report any that are not.
 
 ## Finish (skill step 9)

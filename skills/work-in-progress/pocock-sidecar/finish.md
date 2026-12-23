@@ -13,7 +13,7 @@ When that interpreter lives inside the worktree, stop: reinstall the hook from t
 
 Finish every ticket worktree whose PR merged, in every repo the merges touched, not only the PRs just named.
 An agent that ships a ticket usually ends before the user merges it, so nobody else finishes its worktree, and stale worktrees and local branches pile up.
-`git -C <repo> worktree list` shows each repo's worktrees; leave each one with no merged PR.
+Leave each worktree with no merged PR.
 A spec's ticket worktrees are not swept: integrating a ticket removes its worktree, and a merged spec finishes as below.
 
 ## Finish a ticket
@@ -21,7 +21,7 @@ A spec's ticket worktrees are not swept: integrating a ticket removes its worktr
 Remove a ticket's worktree and local branch only when all of these hold:
 
 - a merged PR has the ticket's branch as its head (`gh pr list --head <branch> --state merged --json number,headRefOid`);
-- `git -C <worktree> status --porcelain` prints nothing;
+- the worktree is clean;
 - the branch head is the PR's `headRefOid` or an ancestor of it. The merged branch may be gone from `origin`, so fetch the PR's head first with `git fetch origin pull/<PR>/head`;
 - the shared hook does not run from inside the worktree.
 
@@ -29,7 +29,7 @@ Otherwise leave the worktree as it is, and report the extra work so the user can
 Then remove the worktree without force, delete the local branch with `git branch -D` (a squash or rebase merge makes `-d` refuse it), and prune with `git fetch --prune origin`.
 Delete only local branches: the remote branch is left to GitHub and the user.
 
-Fast-forward the main checkout with `git -C <repo> merge --ff-only -m "Fast-forward" origin/<default>` only when it is on the default branch, `git status --porcelain` prints nothing there, and it has no commits that `origin/<default>` lacks.
+Fast-forward the main checkout with `git -C <repo> merge --ff-only origin/<default>` only when it is on the default branch, it is clean, and it has no commits that `origin/<default>` lacks.
 Otherwise, or when git refuses, leave it and say why.
 
 ## Abandon a ticket
