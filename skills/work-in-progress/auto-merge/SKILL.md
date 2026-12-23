@@ -1,6 +1,6 @@
 ---
 name: auto-merge
-description: "Place a just-opened PR at a risk level (docs only, or everything else) and turn on GitHub auto-merge when the home allows that level. Use right after opening or pushing to a PR in a project the home's AGENTS.md auto-merge line names, or to choose a project's levels with setup <project>. Not for merging PRs by hand."
+description: "Auto-merge: after opening or pushing to a PR in a project the home's AGENTS.md auto-merge line names, place it at a risk level and turn GitHub auto-merge on or off to match. Not for merging PRs by hand."
 argument-hint: "[setup <project>]"
 ---
 
@@ -33,13 +33,15 @@ When a path looks riskier than its level, such as a docs-only PR that edits a fi
 
 Run it after opening a PR in a project the line names, and again after every later push to it: a push can add a path under `code_paths` while auto-merge stays on.
 
-1. Find the project's page: the one whose `github` is the PR's repo.
+1. Find the project's page: the one whose `github` matches the PR's repo, ignoring case.
 2. List every changed path with `gh api --paginate repos/<github>/pulls/<PR>/files`, each file's `filename` plus its `previous_filename` for a rename.
    `gh pr view --json files` stops at 100 files, so it can miss the path that sets the level.
+   The files endpoint stops at 3000 files without an error, so when `gh pr view -R <github> <PR> --json changedFiles` is over 3000, the PR is **everything else**.
 3. Place the PR at a level.
 4. When the line allows that level, confirm that the PR's base branch requires at least one status check: a `required_status_checks` rule in `gh api repos/<github>/rules/branches/<base>` (rulesets), or a non-empty `.protection.required_status_checks` in `gh api repos/<github>/branches/<base>` (branch protection).
-   With no required check, `--auto` merges at once, so report that and leave auto-merge off.
+   With no required check, `--auto` merges at once, so report that: the PR waits for a person.
    Otherwise turn it on with `gh pr merge -R <github> <PR> --auto` and the flag for the repo's `viewerDefaultMergeMethod` (`MERGE` is `--merge`, `SQUASH` is `--squash`, `REBASE` is `--rebase`).
+   When the repo has auto-merge turned off, `--auto` fails: report the error: the PR waits for a person.
 5. When the line does not allow the level, the PR waits for a person.
    If auto-merge is already on from an earlier push, turn it off with `gh pr merge -R <github> <PR> --disable-auto`.
 
@@ -47,16 +49,4 @@ Done when the user has the PR's level, each changed path with the `code_paths` e
 
 ## Setup mode
 
-`setup <project>` chooses the levels a project may auto-merge.
-Show each draft and write each part only after the user confirms it.
-
-1. **Scan.** List the project's tracked files with `git -C <path> ls-files`, and show them sorted into the levels, by top-level folder and root file.
-2. **`code_paths`**, only when the page lacks it.
-   Draft it from the checkout's top-level tracked folders and root files: keep every one that holds code or builds, configures or ships the project, and leave out the ones that hold only docs, notes and images.
-   Show the page's diff, and on confirmation add the line before the frontmatter's closing `---`.
-   When the user declines, write nothing: every PR in the project stays at **everything else**.
-3. **Levels.** Ask which levels may auto-merge in this project, recommending **docs only**; `none` records a project that may auto-merge nothing.
-   Show the line's diff, and on confirmation set this project's entry, keeping every other project's.
-   A new line goes just before the `## Home` heading, or at the end of `AGENTS.md`.
-   When `AGENTS.md` holds more than one auto-merge line, or one you can't read, ask the user to fix it by hand first.
-4. **Report** each file written and each part declined; the home's changes go in through the home's own commit flow.
+`setup <project>` chooses the levels a project may auto-merge: read [setup.md](setup.md) and follow it.
