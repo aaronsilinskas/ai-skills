@@ -31,7 +31,7 @@ gh label create <name> -R <owner/repo> --color <colour> --description "<descript
 gh label edit <name> -R <owner/repo> --color <colour> --description "<description>"
 ```
 
-When it holds both creates and updates, offer **Create and update** (recommended), **Create only** and **Neither**.
+Offer **Yes** (recommended) and **No**, or, when it holds both creates and updates, **Create and update** (recommended), **Create only** and **Neither**.
 
 Create without `--force`, so an existing label changes only through a confirmed update.
 After the commands, read the labels again: each label run must now match its seed, and each that doesn't is a failed command for the end report.

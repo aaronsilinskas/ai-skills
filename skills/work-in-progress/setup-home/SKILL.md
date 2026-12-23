@@ -118,7 +118,7 @@ Then stop: run no check or section, and write nothing.
 
 Check presence only, never a version or a lock file: how a home installs its skills is the home's choice.
 
-1. **Skill sets.** The home needs two skill sets, each known by a **marker** skill that ships only with it: Matt Pocock's skills (`mattpocock/skills`), marker `setup-matt-pocock-skills`, and the engineering skills (`aaronsilinskas/ai-skills`), marker `to-idea`. A set is present when the session lists its marker, as `<skill>` or `<plugin>:<skill>`, or the marker is a folder in `.claude/skills/` or `.agents/skills/`, in the root or the user's home folder.
+1. **Skill sets.** The home needs the skill sets in [missing-prerequisites.md](missing-prerequisites.md)'s table, each known by a **marker** skill that ships only with it. A set is present when the session lists its marker, as `<skill>` or `<plugin>:<skill>`, or the marker is a folder in `.claude/skills/` or `.agents/skills/`, in the root or the user's home folder.
 2. **`/setup-matt-pocock-skills` output.** A `## Agent skills` line in `AGENTS.md` or `CLAUDE.md`, and `docs/agents/issue-tracker.md` and `docs/agents/domain.md`. `triage-labels.md` is no prerequisite: that skill writes it only with the `triage` skill installed.
 3. **gh.** `gh auth status` succeeds.
 4. **Origin.** `origin` exists and the **Origin URL** pipeline prints an `owner/repo`, which `gh repo view <owner/repo>` reaches; skip the reach test while `gh` is signed out.

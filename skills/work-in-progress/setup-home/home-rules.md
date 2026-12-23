@@ -7,7 +7,9 @@ The section is this skill's, kept equal to the seed, so the seed's opening line 
 
 **The section** runs from the first **`## Home` line** to the line before the next `## ` heading, or to the file's end. It is in step when, its trailing blank lines aside, it equals the seed.
 
-**The file.** Put the section in `AGENTS.md` when `CLAUDE.md` only imports it, else in the one file there; when both hold their own content, ask, in this part's question. This part never creates the other file.
+**The file.** Put the section in `AGENTS.md` when `CLAUDE.md` only imports it, else in the one file there.
+When both hold their own content, use the one holding an in-step section; with none, ask in this part's question, leading with the one holding a `## Home` line, else the `## Agent skills` line.
+This part never creates the other file.
 
 **Propose:**
 
