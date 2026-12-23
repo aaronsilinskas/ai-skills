@@ -8,9 +8,10 @@ repos:
   - repo: local
     hooks:
       - id: prose-marks
-        name: prose-marks
-        entry: python3 scripts/hooks/prose_marks.py
-        language: system
+        name: prose-marks (use - and straight quotes)
+        language: pygrep
+        entry: "\u2014|\u2018|\u2019|\u201c|\u201d"
+        types: [markdown]
       - id: section-banners
         name: section banners
         entry: python3 scripts/hooks/comment_hooks.py section-banners
