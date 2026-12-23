@@ -14,7 +14,7 @@ Where a note differs from Matt's skill, the note wins.
 
 ## Public projects
 
-In a public project, call the Skill tool with "leak-check" before anything goes out (a commit, push, tag, merge, issue, PR, comment or release), and fix every leak it finds.
+In a public project, call the Skill tool with "leak-check" before each commit, push, tag, merge or post (issue, PR, comment, release, or an edit to one), and follow it.
 
 ## Notes
 

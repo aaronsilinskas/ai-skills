@@ -85,7 +85,7 @@ Route the work by who can do it, then integrate again:
 - **conflict**: send the conflicting files back to the ticket's own implementer, still reachable with `SendMessage`, since it knows the ticket's intent.
   It merges `origin/spec-<S>` into its branch inside its ticket worktree, resolves them, commits and reports done in its handback, not with `SendMessage`, so your wait on that handback ends.
   Only when that implementer is gone, hand the files and the worktree path to a fresh merger sub-agent instead.
-- **failing check**, **leak**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree; for a leak, it rewrites the ticket commits that carry it.
+- **failing check**, **leak**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree; for a leak, it follows leak-check.
 - **push race**: another ticket was integrated first; just integrate again.
 
 ## Review and fixes (skill step 7)
