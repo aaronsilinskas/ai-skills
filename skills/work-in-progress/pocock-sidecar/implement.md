@@ -1,6 +1,6 @@
 # implement: sidecar notes
 
-Refinements to the `implement` skill, for a ticket or a docs change.
+Refinements to the `implement` skill, for a ticket or a low-risk change.
 Once the work is committed, ship it as [ship.md](ship.md) says; a spec's ticket stops at the commit.
 
 ## Run checks so a failure shows
@@ -18,7 +18,7 @@ git fetch origin
 git worktree add -b <branch> .claude/worktrees/<branch> origin/<default>
 ```
 
-`<branch>` is `fix-<N>-<slug>` for issue `<N>`, or `docs-<slug>` for a docs change, with `<slug>` a few words of the title in kebab case; `<default>` is the repo's default branch.
+`<branch>` is `fix-<N>-<slug>` for issue `<N>`, or `change-<slug>` for a low-risk change, with `<slug>` a few words of the title in kebab case; `<default>` is the repo's default branch.
 Ticket worktrees go under the main checkout's `.claude/worktrees/`, which the project's `.gitignore` must ignore.
 A project's own docs may name another place for them, or git-ignored paths (such as a tool folder) to link into each new worktree: read its docs before starting, and follow them.
 Do all edits, tests and commits inside the worktree.
@@ -30,9 +30,10 @@ Every worktree shares one hook, so an install there points it at that worktree's
 
 When a check needs a git-ignored tool the worktree lacks, report the check as not run.
 
-### Docs changes: no issue
+### Low-risk changes: no issue
 
-A docs change has no code to test and no issue to review against, so `tdd`, the **Seams** note and `code-review` don't apply.
+A low-risk change has no issue to review against, so the **Seams** note and `code-review`'s Spec axis don't apply.
+When it touches code, such as a refactor, run the project's tests, and call the Skill tool with "code-review", telling it there is no spec, so it runs the Standards axis alone.
 
 ## Seams
 
@@ -41,7 +42,7 @@ Ask about seams only when the issue has no acceptance criteria.
 
 ## The review base
 
-The review base is the merge-base sha of `HEAD` and `origin/spec-<S>` for a ticket of spec `<S>`, or of `HEAD` and `origin/<default>` for any other ticket.
+The review base is the merge-base sha of `HEAD` and `origin/spec-<S>` for a ticket of spec `<S>`, or of `HEAD` and `origin/<default>` for any other change.
 Pin it once, before the review, with `git -C <worktree> merge-base HEAD <base>`.
 `origin/spec-<S>` moves as other tickets integrate, so a base named by branch drifts under a running review.
 Call the Skill tool with "code-review" with that sha, and compare against the base from it too.

@@ -23,7 +23,7 @@ Read the notes file for the work in hand, in full, before its first step:
 - Running `ea`: [ea.md](ea.md).
 - Running `research` or an audit, or citing repo evidence in an issue: [research.md](research.md).
 - Running `code-review`: [code-review.md](code-review.md).
-- Running `implement`, for a ticket or a docs change: [implement.md](implement.md), then [ship.md](ship.md) once the work is committed.
+- Running `implement`, for a ticket or a low-risk change: [implement.md](implement.md), then [ship.md](ship.md) once the work is committed.
 - Running `implement-spec`, as orchestrator: [implement-spec.md](implement-spec.md).
 - The user reports PRs merged, or a ticket is dropped unmerged: [finish.md](finish.md).
 - Deciding whether a change needs an issue or a spec, or running `to-spec` or `to-tickets`: [sizing.md](sizing.md).

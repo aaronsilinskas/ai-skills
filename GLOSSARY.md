@@ -1,6 +1,6 @@
 # Skills
 
-The terms that more than one skill in this repo uses: the home the skills run from, the projects it registers and their check commands, the leak check and the commit hooks the skills carry.
+The terms that more than one skill in this repo uses: the home the skills run from, the projects it registers and their check commands, the leak check, the risk levels a change is placed at, and the commit hooks the skills carry.
 Decisions that govern them are in `docs/adr/`.
 
 ## Language
@@ -28,6 +28,35 @@ _Avoid_: test command, test suite (when the whole check is meant)
 **Leak check**:
 The agent's own review, before it commits, pushes, tags, merges or posts to a public **Project**, that the text names nothing private from the **Home**.
 _Avoid_: leak grep, public-repo check
+
+### Risk
+
+**Risk level**:
+How much harm a change could do if it is wrong: **Low risk**, **Medium risk** or **High risk**.
+The agent judges it from whether the change is a **One-way door** or a **Two-way door**, and from its **Blast radius**, and the highest level any input sets wins.
+
+**Low risk**:
+A **Two-way door** that could harm no user if it is wrong, such as notes, a wiki page, a verified **Refactor**, or a re-vendor byte-identical to a merged commit of its source, with that commit in the lock file.
+
+**Medium risk**:
+A **Two-way door** that could harm some users until it is reverted.
+
+**High risk**:
+A **One-way door**, or a change whose claims the agent can't verify.
+
+**One-way door**:
+A change that is destructive or hard to reverse.
+
+**Two-way door**:
+A change that is cheap to roll back.
+
+**Blast radius**:
+The users who could be harmed if a change is wrong: people, and the systems that call, import or vendor the **Project**, judged by the behaviour they see, never by file paths or repo boundaries.
+_Avoid_: scope, reach
+
+**Refactor**:
+A change to how code is organised, never to what it does.
+_Avoid_: cleanup, when behaviour changes
 
 ### Hooks
 
