@@ -2,7 +2,7 @@
 
 The home rules are a `## Home` section, from [seeds/home-rules.md](seeds/home-rules.md), telling an agent in the home where it is, which project a request targets, where that project's facts live, and what its public text may name.
 The section is this skill's, kept equal to the seed, so the seed's opening line tells the user a home's own rules go in a section of their own.
-Its **Leak check** rule is the home's only leak check, and it defers to the home's own rules for what else public text may name, such as an allow list of outside paths and repos kept in a section of its own.
+Its **Leak check** rule is the home's only leak check; a home keeps its allow list of outside paths and repos that public text may name in a section of its own.
 
 ## `## Home` section
 

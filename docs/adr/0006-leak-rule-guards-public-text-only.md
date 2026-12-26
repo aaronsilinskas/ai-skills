@@ -26,5 +26,5 @@ This narrows ADR 0002's enforcement; its rule that no home names or describes an
 
 - The agent is the only guard: a commit, push or post from the maintainer's own terminal or editor is not checked.
 - The check works only as well as the agent's reading, so the rule has it read everything that goes out again once fixed.
-- The rule costs about five lines in every session of every home.
+- The rule adds a few lines of context to every session of every home.
 - A home whose `## Home` section predates the rule has no leak check until `/setup-home` runs again there.

@@ -14,7 +14,7 @@
 - **Commands.** Run `git`, `gh`, the tracker's CLI and the project's scripts inside the project: `git -C` with the path on its page, `gh -R` with its `github` repo, or `cd` into its folder first.
 - **Leak check.** Before each commit, push, tag, merge or post (issue, PR, comment, release, or an edit to one) in a project whose page says `public: true`, or in a repo with no page in `projects/`, read all of what goes out, including the commits a push or merge carries.
   Nothing in it may name this home (its name, repo or path), a private project, another repo of its owners that no page marks public, or a path under a user's home folder.
-  Placeholders such as `<owner>/<repo>`, paths relative to the project, and anything this home's own rules allow, pass.
-  Judge by what the text points to, not by its spelling.
-  Fix each leak before it goes out, rewriting a commit not yet pushed, then read all of it again; a leak already out goes to the user.
+  Placeholders such as `<owner>/<repo>`, paths relative to the project, and anything this home's own rules allow pass; judge by what the text points to, not by its spelling.
+  Fix each leak before it goes out, rewriting a commit not yet pushed; ask the user when the text needs the name, and leave a leak already pushed or posted to them.
+  The check is done when a full read of the fixed text finds no leak.
 - **Other homes.** This home never names or describes another home, in what it commits or in git-ignored files.

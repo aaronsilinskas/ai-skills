@@ -26,7 +26,7 @@ The project's page in the **Project registry** records it, or declares that the 
 _Avoid_: test command, test suite (when the whole check is meant)
 
 **Leak check**:
-The agent's own review, before it commits, pushes, tags, merges or posts to a public **Project**, that the text names nothing private from the **Home**.
+The agent's own review, before it commits, pushes, tags, merges or posts to a public **Project**, or to a repo the **Home** has no page for, that the text names nothing private from the **Home**.
 The home rules that `setup-home` seeds carry it, as their **Leak check** rule.
 _Avoid_: leak grep, public-repo check
 
