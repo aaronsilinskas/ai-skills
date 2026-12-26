@@ -1,52 +1,71 @@
 ---
 name: auto-merge
-description: "Auto-merge: after opening or pushing to a PR in a project the home's AGENTS.md auto-merge line names, place it at a risk level and turn GitHub auto-merge on or off to match. Not for merging PRs by hand."
-argument-hint: "[setup <project>]"
+description: "Auto-merge: after opening or pushing to a PR in a project the home's AGENTS.md auto-merge line names, assess the PR's risk level and turn GitHub auto-merge on or off to match. Not for merging PRs by hand."
 ---
 
 # Auto-merge
 
-Decide by **risk level** whether a PR may merge itself once its checks pass, in a home where agent sessions start.
+Decide whether a PR may merge itself once its checks pass, by your own **risk assessment** of it, in a home where agent sessions start.
 
 - **Home**: the repo where sessions start, with a project registry in `projects/`, one page per project, as `/setup-home` makes it.
-- **`code_paths`**: the page key listing, comma-separated, the paths a docs change may not touch, relative to the repo's root. An entry ending in `/` covers a folder, any other names one file, and `*`, `?` and `**` make a glob. `code_paths: ,` declares a project with no code.
-- **The line**: one line in the home's `AGENTS.md` turns this skill on and records which levels each project may auto-merge, such as:
+- **The line**: one line in the home's `AGENTS.md` names, for each project, the highest risk level that may auto-merge; every lower level may too.
+  The user writes and edits it by hand, such as:
 
   ```markdown
-  - **Auto-merge.** After opening a PR in a project named here, or pushing to one, call the Skill tool with "auto-merge" for its PR mode. Levels that may auto-merge: widgets: docs only; tools: none.
+  - **Auto-merge.** Highest risk level that may auto-merge: widgets: low risk; tools: medium risk.
   ```
 
-  With no line, or a project it doesn't name, nothing auto-merges.
+  With no line, a line you can't read, or a project it doesn't name, nothing auto-merges.
 
 ## Risk levels
 
-Lowest risk first:
+Judge two inputs, the **door** and the **blast radius**, and place the PR at the highest level either one sets:
 
-1. **docs only**: every changed path is outside the page's `code_paths`.
-2. **everything else**: a changed path is under `code_paths`, or the page has no usable `code_paths`: the key is missing, empty, or holds an entry you can't read.
+- **Door**: a two-way door is cheap to roll back; a destructive or hard-to-reverse change is a one-way door, as the `pr` skill's Merge Danger section says.
+- **Blast radius**: the users who could be harmed if the change is wrong: people, and the systems that call, import or vendor the project.
+  Judge it by the behaviour those users see, never by file paths or repo boundaries.
 
-Fail closed: when you can't tell, the PR is **everything else**.
-A renamed file counts by its old path and its new one.
-When a path looks riskier than its level, such as a docs-only PR that edits a file which builds or ships the project, say so and ask the user before turning auto-merge on.
+The levels, lowest first:
 
-## PR mode
+1. **Low risk**: a two-way door, and no user could be harmed, such as notes, a wiki page, a verified refactor or a proven re-vendor.
+2. **Medium risk**: a two-way door, and some users could be harmed until a revert.
+3. **High risk**: a one-way door, or a PR whose claims you can't verify.
 
-Run it after opening a PR in a project the line names, and again after every later push to it: a push can add a path under `code_paths` while auto-merge stays on.
+Fail closed: when you can't choose between two levels, take the higher one.
+
+**Skill text** is functionality its users, agents, see: judge a change to it by what those agents would do differently.
+A **proven re-vendor** is the exception, and is low risk: every changed file is byte-identical to a merged commit of its source, and the lock file records that commit.
+
+A **refactor** changes how code is organised, never what it does.
+Check a PR that claims to be one, as far as you can:
+
+- public interfaces, outputs and messages are unchanged;
+- the existing tests pass, unchanged or moved without weaker assertions;
+- no feature, flag, option or default is added or removed.
+
+When a check fails or can't run, the PR is not a refactor: judge it by what it changes, and say why in the report.
+
+**The PR body's Merge Danger section** is one more input: read its door and blast radius as a level, by the rules above, and the PR takes the higher of the two levels.
+When the body rates the PR lower than you do, post a short PR comment that names both levels and the level used.
+With no section, use your own level and say so in the report.
+
+## Steps
+
+Run them after opening a PR in a project the line names, and again after every later push to it: a push can raise the level while auto-merge stays on.
 
 1. Find the project's page: the one whose `github` matches the PR's repo, ignoring case.
-2. List every changed path with `gh api --paginate repos/<github>/pulls/<PR>/files`, each file's `filename` plus its `previous_filename` for a rename.
-   `gh pr view --json files` stops at 100 files, so it can miss the path that sets the level.
-   The files endpoint stops at 3000 files without an error, so when `gh pr view -R <github> <PR> --json changedFiles` is over 3000, the PR is **everything else**.
-3. Place the PR at a level.
+2. Read the PR's body and its whole diff.
+   List every changed file with `gh api --paginate repos/<github>/pulls/<PR>/files`, since `gh pr view --json files` stops at 100 files.
+   The files endpoint stops at 3000 files without an error, so when `gh pr view -R <github> <PR> --json changedFiles` is over 3000, you can't read the whole change: the PR is **high risk**.
+3. Place the PR at a level, as **Risk levels** says.
 4. When the line allows that level, confirm that the PR's base branch requires at least one status check: a `required_status_checks` rule in `gh api repos/<github>/rules/branches/<base>` (rulesets), or a non-empty `.protection.required_status_checks` in `gh api repos/<github>/branches/<base>` (branch protection).
    With no required check, `--auto` merges at once, so report that: the PR waits for a person.
    Otherwise turn it on with `gh pr merge -R <github> <PR> --auto` and the flag for the repo's `viewerDefaultMergeMethod` (`MERGE` is `--merge`, `SQUASH` is `--squash`, `REBASE` is `--rebase`).
    When the repo has auto-merge turned off, `--auto` fails: report the error: the PR waits for a person.
+   Once it is on, post a short PR comment with the level, the door, the blast radius and one line of reasoning, unless an earlier comment already gives the same level.
 5. When the line does not allow the level, the PR waits for a person.
    If auto-merge is already on from an earlier push, turn it off with `gh pr merge -R <github> <PR> --disable-auto`.
 
-Done when the user has the PR's level, each changed path with the `code_paths` entry it matched (or none), and whether auto-merge is on.
+In a public project, call the Skill tool with "leak-check" on each PR comment before you post it.
 
-## Setup mode
-
-`setup <project>` chooses the levels a project may auto-merge: read [setup.md](setup.md) and follow it.
+Done when the user has the PR's level, its door and blast radius with the reasons for each, every comment you posted, and whether auto-merge is on.

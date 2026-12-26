@@ -5,13 +5,17 @@ Read it before deciding whether a change needs an issue or a spec, or running `t
 
 ## Sizing
 
-A code change that fits in one PR, with its design settled, skips the spec.
+A low-risk change needs no issue: build it as [implement.md](implement.md) says.
+A change is **low risk** when it is cheap to roll back and no user could be harmed if it is wrong.
+Its users are people, and the systems that call, import or vendor the project: judge the harm by the behaviour they see, never by file paths.
+Skill text is behaviour its users, agents, see.
+Notes, a wiki page, a refactor that changes no behaviour, and a re-vendor byte-identical to a merged commit of its source are low risk.
+When you can't tell, the change is not low risk.
+
+Any other change that fits in one PR, with its design settled, skips the spec.
 Open one issue for it, with no spec parent, and build it with `/implement` as a lone ticket, so its PR closes that issue and `code-review` runs before merge.
 Anything that needs design discussion or more than one ticket takes a spec: `/to-spec`, then `/to-tickets`, then `/implement-spec`.
 These four skills are user-invoked: ask the user to run the next one.
-
-A change only to docs needs no issue: build it as a docs change, as [implement.md](implement.md) says.
-A change that touches a path in the project's `code_paths` (the key on its page in the home's `projects/`) is not a docs change, whatever its files hold, and needs an issue.
 
 ## Writing a spec
 

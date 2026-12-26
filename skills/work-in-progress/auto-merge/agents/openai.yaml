@@ -1,3 +1,3 @@
 interface:
   display_name: "Auto-merge"
-  short_description: "Auto-merge PRs at the risk levels a home allows"
+  short_description: "Assess PR risk and auto-merge the levels a home allows"
