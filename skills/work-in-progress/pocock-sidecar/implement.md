@@ -33,7 +33,7 @@ When a check needs a git-ignored tool the worktree lacks, report the check as no
 ### Low-risk changes: no issue
 
 A low-risk change has no issue to review against, so the **Seams** note and `code-review`'s Spec axis don't apply.
-When it touches code, such as a refactor, run the project's tests, and call the Skill tool with "code-review" for its Standards axis alone.
+When it touches code, such as a refactor, run the project's tests, and call the Skill tool with "code-review", telling it there is no spec, so it runs the Standards axis alone.
 
 ## Seams
 

@@ -43,10 +43,12 @@ Check a PR that claims to be one, as far as you can:
 - the existing tests pass, unchanged or moved without weaker assertions;
 - no feature, flag, option or default is added or removed.
 
-When a check fails or can't run, the PR is not a refactor: judge it by what it changes, and say why in the report.
+When a check fails, the PR is not a refactor: judge it by what it changes.
+When a check can't run, the claim is unverified, so the PR is **high risk**.
+Either way, say why in the report.
 
 **The PR body's Merge Danger section** is one more input: read its door and blast radius as a level, by the rules above, and the PR takes the higher of the two levels.
-When the body rates the PR lower than you do, post a short PR comment that names both levels and the level used.
+When the body rates the PR lower than you do, post a **mismatch comment**, as **PR comments** says.
 With no section, use your own level and say so in the report.
 
 ## Steps
@@ -62,10 +64,17 @@ Run them after opening a PR in a project the line names, and again after every l
    With no required check, `--auto` merges at once, so report that: the PR waits for a person.
    Otherwise turn it on with `gh pr merge -R <github> <PR> --auto` and the flag for the repo's `viewerDefaultMergeMethod` (`MERGE` is `--merge`, `SQUASH` is `--squash`, `REBASE` is `--rebase`).
    When the repo has auto-merge turned off, `--auto` fails: report the error: the PR waits for a person.
-   Once it is on, post a short PR comment with the level, the door, the blast radius and one line of reasoning, unless an earlier comment already gives the same level.
+   Once it is on, post an **auto-merge comment**, as **PR comments** says.
 5. When the line does not allow the level, the PR waits for a person.
    If auto-merge is already on from an earlier push, turn it off with `gh pr merge -R <github> <PR> --disable-auto`.
 
-In a public project, call the Skill tool with "leak-check" on each PR comment before you post it.
+## PR comments
+
+- **Mismatch comment**: names the body's level, your level, and the level used.
+- **Auto-merge comment**: gives the level, the door, the blast radius and one line of reasoning.
+
+Skip a comment when an earlier one on the PR already says the same, since the steps run again after every push.
+In a public project, call the Skill tool with "leak-check" on each comment before you post it.
+Post it with `gh pr comment -R <github> <PR> --body-file <file>`.
 
 Done when the user has the PR's level, its door and blast radius with the reasons for each, every comment you posted, and whether auto-merge is on.

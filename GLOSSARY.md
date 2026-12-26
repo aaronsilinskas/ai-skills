@@ -33,10 +33,10 @@ _Avoid_: leak grep, public-repo check
 
 **Risk level**:
 How much harm a change could do if it is wrong: **Low risk**, **Medium risk** or **High risk**.
-The agent judges it from the change's **Door** and **Blast radius**, and the highest level any input sets wins.
+The agent judges it from whether the change is a **One-way door** or a **Two-way door**, and from its **Blast radius**, and the highest level any input sets wins.
 
 **Low risk**:
-A **Two-way door** that could harm no user if it is wrong, such as notes, a wiki page, a verified **Refactor**, or a re-vendor byte-identical to a merged commit of its source.
+A **Two-way door** that could harm no user if it is wrong, such as notes, a wiki page, a verified **Refactor**, or a re-vendor byte-identical to a merged commit of its source, with that commit in the lock file.
 
 **Medium risk**:
 A **Two-way door** that could harm some users until it is reverted.

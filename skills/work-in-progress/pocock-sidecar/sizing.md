@@ -7,9 +7,9 @@ Read it before deciding whether a change needs an issue or a spec, or running `t
 
 A low-risk change needs no issue: build it as [implement.md](implement.md) says.
 A change is **low risk** when it is cheap to roll back and no user could be harmed if it is wrong.
-Its users are people, and the systems that call, import or vendor the project: judge the harm by the behaviour they see, never by file paths.
+Its users are people, and the systems that call, import or vendor the project: judge the harm by the behaviour they see, never by file paths or repo boundaries.
 Skill text is behaviour its users, agents, see.
-Notes, a wiki page, a refactor that changes no behaviour, and a re-vendor byte-identical to a merged commit of its source are low risk.
+Notes, a wiki page, a refactor whose interfaces, outputs and tests are unchanged, and a re-vendor byte-identical to a merged commit of its source, with that commit in the lock file, are low risk.
 When you can't tell, the change is not low risk.
 
 Any other change that fits in one PR, with its design settled, skips the spec.
