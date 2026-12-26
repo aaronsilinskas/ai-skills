@@ -27,6 +27,7 @@ _Avoid_: test command, test suite (when the whole check is meant)
 
 **Leak check**:
 The agent's own review, before it commits, pushes, tags, merges or posts to a public **Project**, that the text names nothing private from the **Home**.
+The home rules that `setup-home` seeds carry it, as their **Leak check** rule.
 _Avoid_: leak grep, public-repo check
 
 ### Risk

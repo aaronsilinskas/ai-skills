@@ -12,5 +12,9 @@
 - **File access only.** Each project's folder is open to sessions here through `permissions.additionalDirectories` in `.claude/settings.json`, which grants file access only.
   No project instruction file or skill loads with it, which is why the rule above says to read them.
 - **Commands.** Run `git`, `gh`, the tracker's CLI and the project's scripts inside the project: `git -C` with the path on its page, `gh -R` with its `github` repo, or `cd` into its folder first.
-- **Public projects.** When a project's page says `public: true`, nothing committed there may name this home, its paths or its other projects.
+- **Leak check.** Before each commit, push, tag, merge or post (issue, PR, comment, release, or an edit to one) in a project whose page says `public: true`, or in a repo with no page in `projects/`, read all of what goes out, including the commits a push or merge carries.
+  Nothing in it may name this home (its name, repo or path), a private project, another repo of its owners that no page marks public, or a path under a user's home folder.
+  Placeholders such as `<owner>/<repo>`, paths relative to the project, and anything this home's own rules allow, pass.
+  Judge by what the text points to, not by its spelling.
+  Fix each leak before it goes out, rewriting a commit not yet pushed, then read all of it again; a leak already out goes to the user.
 - **Other homes.** This home never names or describes another home, in what it commits or in git-ignored files.
