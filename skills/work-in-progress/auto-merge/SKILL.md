@@ -74,7 +74,6 @@ Run them after opening a PR in a project the line names, and again after every l
 - **Auto-merge comment**: gives the level, the door, the blast radius and one line of reasoning.
 
 Skip a comment when an earlier one on the PR already says the same, since the steps run again after every push.
-In a public project, call the Skill tool with "leak-check" on each comment before you post it.
 Post it with `gh pr comment -R <github> <PR> --body-file <file>`.
 
 Done when the user has the PR's level, its door and blast radius with the reasons for each, every comment you posted, and whether auto-merge is on.

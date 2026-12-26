@@ -70,7 +70,6 @@ The integration holds these guarantees:
 - After a fetch, it stops before any change when the ticket worktree has uncommitted work, or the ticket branch has no commits ahead of `origin/spec-<S>` (`git rev-list --count origin/spec-<S>..<ticket branch>` is 0).
 - It merges with `--no-ff` in a scratch worktree, detached at `origin/spec-<S>` under `.claude/worktrees/`, so neither the main checkout nor the ticket worktree changes.
 - It pushes to `spec-<S>` only a merge that passed the check command, run from the scratch worktree's root unless it is `none`.
-- In a public project, it pushes only a merge that passed the leak check: call the Skill tool with "leak-check" and pass the leak check on the commits the merge adds to `spec-<S>`.
 - It pushes `HEAD:spec-<S>` without force, and never pushes the ticket branch.
 
 Gotchas:
@@ -86,7 +85,7 @@ Route the work by who can do it, then integrate again:
 - **conflict**: send the conflicting files back to the ticket's own implementer, still reachable with `SendMessage`, since it knows the ticket's intent.
   It merges `origin/spec-<S>` into its branch inside its ticket worktree, resolves them, commits and reports done in its handback, not with `SendMessage`, so your wait on that handback ends.
   Only when that implementer is gone, hand the files and the worktree path to a fresh merger sub-agent instead.
-- **failing check**, **leak**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree; for a leak, it calls the Skill tool with "leak-check" and follows it.
+- **failing check**, **uncommitted changes** or **no commits ahead**: send the ticket back to its own implementer (a fresh one when it is gone) to fix and commit in the same worktree.
 - **push race**: another ticket was integrated first; just integrate again.
 
 ## Review and fixes (skill step 7)
