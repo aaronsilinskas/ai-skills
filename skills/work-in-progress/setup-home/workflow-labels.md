@@ -6,7 +6,8 @@ The doc's seed is [seeds/workflow-labels.md](seeds/workflow-labels.md).
 
 **Tracker gate.** The home's parts run only when the home's tracker is **GitHub Issues**; otherwise both are **skipped**, with no reads or writes.
 
-**Triage names.** A repo may rename its triage labels in its `docs/agents/triage-labels.md`: the table row whose first cell holds a role's seed name in backticks gives the repo's name in its second cell, backticks stripped.
+**Triage names.** A repo may rename its triage labels in its `docs/agents/triage-labels.md`, only in a table whose second column holds the repo's label, headed such as `Label in our tracker` or `Label in our backlog`.
+There, the row whose first cell holds a role's seed name in backticks gives the repo's name in its second cell, backticks stripped.
 The **label set** is the seed with these names applied; colours and descriptions always come from the seed.
 
 ## Labels
