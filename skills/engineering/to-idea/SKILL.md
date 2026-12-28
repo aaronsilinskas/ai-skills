@@ -11,7 +11,7 @@ Capture a discovery or new idea as an issue so it isn't lost, without stopping t
 
 Synthesize what's already known from the conversation, publish, and return to the original work.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-skills`.
 
 `idea` is a role, like the triage roles. Use the label the vocabulary maps it to, or `idea` if it maps none.
 

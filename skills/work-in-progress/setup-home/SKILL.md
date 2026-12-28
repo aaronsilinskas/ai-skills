@@ -1,6 +1,6 @@
 ---
 name: setup-home
-description: "Set up or audit the home where agent sessions start, or register a project with add <path>. Run after /setup-matt-pocock-skills."
+description: "Set up or audit the home where agent sessions start, or register a project with add <path>. Run after /setup-skills."
 argument-hint: "[add <path>]"
 disable-model-invocation: true
 ---
@@ -10,7 +10,7 @@ disable-model-invocation: true
 Make this repo a **home**, or keep an existing home in step.
 
 - **Home**: the git repo where agent sessions start, holding the project registry and the rules those sessions follow.
-- **Project**: a GitHub repo that sessions started in the home work on, the home itself included. Its issue tracker is whatever `/setup-matt-pocock-skills` recorded in its `docs/agents/issue-tracker.md`.
+- **Project**: a GitHub repo that sessions started in the home work on, the home itself included. Its issue tracker is whatever `/setup-skills` recorded in its `docs/agents/issue-tracker.md`.
 - **Project registry**: the `projects/` folder in the home, one page per project.
 - **Root**: the home's checkout root, `git rev-parse --show-toplevel`. Run every command from there.
 
@@ -118,8 +118,8 @@ Then stop: run no check or section, and write nothing.
 
 Check presence only, never a version or a lock file: how a home installs its skills is the home's choice.
 
-1. **Skills.** The home needs the `aaronsilinskas/ai-skills` skills, known by two **marker** skills, `setup-matt-pocock-skills` and `to-idea`: finding both shows the whole set is installed. They are present when, for each marker, the session lists it, as `<skill>` or `<plugin>:<skill>`, or it is a folder in `.claude/skills/` or `.agents/skills/`, in the root or the user's home folder.
-2. **`/setup-matt-pocock-skills` output.** A `## Agent skills` line in `AGENTS.md` or `CLAUDE.md`, and `docs/agents/issue-tracker.md` and `docs/agents/domain.md`. `triage-labels.md` is no prerequisite: that skill writes it only with the `triage` skill installed.
+1. **Skills.** The home needs the `aaronsilinskas/ai-skills` skills, known by two **marker** skills, `setup-skills` and `to-idea`: finding both shows the whole set is installed. They are present when, for each marker, the session lists it, as `<skill>` or `<plugin>:<skill>`, or it is a folder in `.claude/skills/` or `.agents/skills/`, in the root or the user's home folder.
+2. **`/setup-skills` output.** A `## Agent skills` line in `AGENTS.md` or `CLAUDE.md`, and `docs/agents/issue-tracker.md` and `docs/agents/domain.md`. `triage-labels.md` is no prerequisite: that skill writes it only with the `triage` skill installed.
 3. **gh.** `gh auth status` succeeds.
 4. **Origin.** `origin` exists and the **Origin URL** pipeline prints an `owner/repo`, which `gh repo view <owner/repo>` reaches; skip the reach test while `gh` is signed out.
 
