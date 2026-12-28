@@ -47,16 +47,6 @@ def test_fire_step_produces_higher_intensity_at_base():
 
 A name that overstates the test lies about coverage. Check the name against the inputs fired and the assertions made. They must agree.
 
-```python
-# Name claims "near zero", but fires exactly zero
-def test_near_zero_axis_yields_near_zero_progress():
-    fire(x=0.0)
-
-# Fix: rename to the boundary it actually guards
-def test_zero_acceleration_yields_zero_progress():
-    fire(x=0.0)
-```
-
 If the name says "X causes Y", the test must change X and observe Y.
 
 ## Test structure
@@ -106,13 +96,6 @@ Coverage traces back to product guarantees, not code paths. Code that no behavio
 
 When planning tests before they exist, or auditing a suite for coverage gaps, read [planning-coverage.md](planning-coverage.md).
 
-## What to avoid
-
-- **Tests that just exercise a code path.** If deleting the test would have zero impact on catching real bugs, it doesn't need to exist.
-- **Asserting the return type when the value itself can be asserted.** `assert color == 0xFF0000` is more useful than `assert isinstance(color, int)`.
-- **Testing framework or library behavior.** The standard library's own correctness is not your job to verify.
-- **Tests built purely for line coverage.** Coverage is a byproduct of good behavioral tests, not a goal in itself.
-
 ## Examples
 
 ### Reviewing an existing test
@@ -122,14 +105,11 @@ Given:
 ```python
 def test_effect_renderer_returns_rgb_int() -> None:
     ...
-    assert isinstance(color, int)
     assert color == 0xFF0000
 ```
 
-Issues:
+Issue:
 
-- The name says `returns_rgb_int`, but the type check is noise once the value is asserted.
-- Two assertions, and the first is redundant.
 - The name doesn't explain *why* 0xFF0000. What palette and position were expected to produce red?
 
 Improved:
