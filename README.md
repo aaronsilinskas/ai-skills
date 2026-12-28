@@ -26,7 +26,6 @@ To try it, ask the agent to review a file you just changed against `code-quality
 
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
-| [ask-matt](skills/engineering/ask-matt/SKILL.md) | You | Tells you which skill or flow fits your situation, among most of the skills that came from Matt. |
 | [code-quality](skills/engineering/code-quality/SKILL.md) | You or model | A language-neutral review bar for production code: readability, right-sized optimization, public-API discipline, type coverage. It judges against the project's `GLOSSARY.md`, ADRs and standards files, and hands embedded targets to `embedded-python`. |
 | [code-review](skills/engineering/code-review/SKILL.md) | You or model | Reviews the changes since a commit, branch or tag along two axes, in parallel subagents: does the code follow the project's standards, and does it do what the issue or spec asked for. |
 | [codebase-design](skills/engineering/codebase-design/SKILL.md) | You or model | A shared vocabulary for designing deep modules: a lot of behaviour behind a small interface, at a clean seam, testable through that interface. |
@@ -35,6 +34,7 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | [domain-modeling](skills/engineering/domain-modeling/SKILL.md) | You or model | Builds and sharpens a project's domain model: challenges fuzzy terms, and updates `GLOSSARY.md` and ADRs as decisions are made. |
 | [embedded-python](skills/engineering/embedded-python/SKILL.md) | You or model | Rules for CircuitPython, MicroPython and other constrained hardware, where allocations and GC pauses matter: no allocation on hot paths, mutate in place, plain loops, runtime-safe typing. The agent applies them while writing the code, not only at review. |
 | [grill-with-docs](skills/engineering/grill-with-docs/SKILL.md) | You | Interviews you about a plan until it is sharp, and records the terms and decisions in `GLOSSARY.md` and ADRs as you go. |
+| [guide-me](skills/engineering/guide-me/SKILL.md) | You | Asks what you want to do, then names the one skill to use next and says why. Start here when you don't know which skill fits. |
 | [implement](skills/engineering/implement/SKILL.md) | You | Builds the work in a spec or a set of tickets, test-first with `tdd`, and reviews it with `code-review`. Opens a pull request, unless `implement-spec` is running it. |
 | [implement-spec](skills/engineering/implement-spec/SKILL.md) | You | Builds a whole spec on one integration branch, running subagents in parallel on the tickets that are ready. |
 | [improve-codebase-architecture](skills/engineering/improve-codebase-architecture/SKILL.md) | You | Scans a codebase for modules worth deepening, shows them in an HTML report, then interviews you about the one you pick. |
@@ -91,8 +91,8 @@ These skills are still being vetted, and their behaviour may change.
 
 - **Keep it current** by running the same `npx skills add` command again. `npx skills update` also works, but it doesn't add skills you don't have yet.
   After an update, run `/setup-home` again in each home, so its home rules match the new seed: a home without the current rules has no leak check.
-- **Installed before `setup-skills`?** Run the install command again to get it. Then run `npx skills remove` (add `-g` for a personal install) and pick the skill it replaces, the setup skill named after Matt.
-- **Already have Matt's skills?** Install only from this repo. All the copies here except `setup-skills` have the same names as his, so installing from both leaves you with whichever came last. If you have his Claude Code plugin, uninstall it, or his skills show up beside these as `mattpocock-skills:<name>`.
+- **Installed before `setup-skills` or `guide-me`?** Run the install command again to get them. Then run `npx skills remove` (add `-g` for a personal install) and pick the skills they replace, the two with Matt's name in theirs.
+- **Already have Matt's skills?** Install only from this repo. All the copies here except `setup-skills` and `guide-me` have the same names as his, so installing from both leaves you with whichever came last. If you have his Claude Code plugin, uninstall it, or his skills show up beside these as `mattpocock-skills:<name>`.
 - **Install per project.** A personal install (`-g`, or a skill in `~/.claude/skills`) overrides the same-named project skill in every project on the machine.
 - **Take every skill.** Many of them call each other, and installing only some with `-s` hasn't been tested.
 

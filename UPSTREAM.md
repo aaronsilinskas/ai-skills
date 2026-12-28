@@ -6,7 +6,7 @@ Many of this repo's skills are copies of [Matt Pocock's skills](https://github.c
 - **Sha:** `a4351dd`
 - **Synced:** 2026-12-28
 
-The copied skills are the ones listed in `COPIED_SKILLS` in [`scripts/upstream-check.sh`](scripts/upstream-check.sh), by their upstream names. `setup-matt-pocock-skills` is called `setup-skills` here; the rest keep their names. Each keeps its upstream bucket, except that `skills/in-progress/` there is `skills/work-in-progress/` here.
+The copied skills are the ones listed in `COPIED_SKILLS` in [`scripts/upstream-check.sh`](scripts/upstream-check.sh), by their upstream names. `setup-matt-pocock-skills` is called `setup-skills` here, and `ask-matt` is `guide-me`, a rewrite; the rest keep their names. Each keeps its upstream bucket, except that `skills/in-progress/` there is `skills/work-in-progress/` here.
 
 ## When to sync
 
