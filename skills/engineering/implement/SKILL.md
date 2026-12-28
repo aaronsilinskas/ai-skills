@@ -22,8 +22,8 @@ Run typechecking regularly, single test files regularly, and the full test suite
 
 If a test outside your change fails, run it three times on your branch and on the base. Fix it if you caused it. Otherwise report it as pre-existing or flaky.
 
-Once the project's check command passes, commit your work to the current branch.
+Once the project's check command passes, apart from failures you report as pre-existing or flaky, commit your work to the current branch.
 
 Then call the Skill tool with "code-review" on the merge-base sha of your branch and its base, to review all commits made in this session. Fix every finding, optional ones included, unless it is out of scope, contradicts the spec or an ADR, or needs a refactor larger than the ticket. Report each one you leave. Commit any fixes on top, once the check passes again.
 
-For a spec's ticket, stop here. Otherwise push, and open a PR with the "pr" skill and a `Closes #<N>` line.
+If an orchestrator gave you the worktree, stop here. Otherwise push, call the Skill tool with "pr", and open the PR with a `Closes #<N>` line.

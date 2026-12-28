@@ -30,7 +30,7 @@ Communication to and from sub-agents should be sparse. Communicate primarily thr
 
 3. Create the integration branch on `origin`, from its default branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
-4. Use a fresh **implementer sub-agent** for each ticket, each in its own worktree on its own branch. Create the worktree yourself from `origin`'s integration branch, and launch the sub-agent without the harness's own worktree isolation, which blocks writes to it. Give it the absolute paths of its worktree and of `../implement/SKILL.md`, to follow for a spec's ticket, with the integration branch as its base.
+4. Use a fresh **implementer sub-agent** for each ticket, each in its own worktree on its own branch. Create the worktree yourself from `origin`'s integration branch, and launch the sub-agent without the harness's own worktree isolation, which blocks writes to it. Give it the absolute paths of its worktree and of `../implement/SKILL.md`, to follow, with the integration branch as its base. Put each exception the user approves in the brief of every implementer it affects.
 
 5. Once an **implementer sub-agent** completes, first settle any finding it left because the spec drops a guarantee the code gives today: have it fixed, or ask the user to change the spec.
 
