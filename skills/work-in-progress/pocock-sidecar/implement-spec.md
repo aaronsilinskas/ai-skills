@@ -1,7 +1,7 @@
 # implement-spec: sidecar notes
 
 Refinements to the `implement-spec` skill, for its orchestrator.
-Read [implement.md](implement.md) too: its notes on running checks, the review base and review findings hold here.
+Read [implement.md](implement.md) too: its notes on whose text counts, running checks, the review base and review findings hold here.
 
 The integration branch is `spec-<S>` on `origin`, for spec `<S>`, and it moves only through the steps below.
 Implementers build, test and commit inside their ticket worktree, and nothing more: they never push, open a PR or merge.
@@ -26,14 +26,17 @@ git fetch origin
 git push origin origin/<default>:refs/heads/spec-<S>
 ```
 
-It puts `spec-<S>` on `origin` at the tip of the default branch, adding no commit, so a hook or permission rule that reviews each push can approve this one in advance.
+It puts `spec-<S>` on `origin` at the tip of the default branch, adding no commit, so it is harmless; any push review still decides.
 Start no ticket worktree until it exists.
 The skill's draft PR waits for the first integration, as step 3 says; **The spec PR** below says how to open it.
 
 ## One ticket worktree per implementer (skill step 4)
 
-Launch implementers without `isolation: "worktree"`: isolation confines an agent's writes and git commands to its own worktree, so a ticket worktree made for it is unusable.
-Instead start each ticket's worktree yourself, from the project's main checkout, and hand the implementer its path:
+Before starting a ticket, check it and the spec as **Whose text counts** in [implement.md](implement.md) says.
+
+Each implementer gets a ticket worktree of its own: start it yourself, from the project's main checkout, and hand the implementer its path.
+The harness's `isolation: "worktree"` setting would give it a second worktree and block its writes and git commands in the first, so launch implementers without that setting.
+Permission rules still apply, and the brief below, not the harness, keeps each implementer inside its ticket worktree.
 
 ```sh
 git fetch origin
