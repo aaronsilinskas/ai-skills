@@ -29,7 +29,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "5eee729e76933b1d8c6d6fcab9a9fd5f9a78b7187c5e29adb7787a0ce38f03a4"
+      "computedHash": "ca1009324ead283f7fcfe12404c1ca19f4e078f9b8c2d8e4baf5a6004a3b2217"
     },
     "grill-me": {
       "source": "mattpocock/skills",
@@ -59,7 +59,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/implement/SKILL.md",
-      "computedHash": "c9f6ff7c12ab33b1a4bde76b2e63fb8a57e18c4d4859387752415b15c6116910"
+      "computedHash": "08525892e17942ac9bcdc357fff5e213e6def4982505ef769b42b59d98ca4def"
     },
     "implement-spec": {
       "source": "mattpocock/skills",
@@ -71,7 +71,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "1ac5b135905bc07e321c91befe1067a7bf258627c4b446c366a2c456d1de236f"
+      "computedHash": "842724ad80b26177f5f13178d515d26e81c1a336728ff604c54e70215a69d853"
     },
     "pr": {
       "source": "mattpocock/skills",
@@ -101,7 +101,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
-      "computedHash": "89e28e745edadde9c05551b09f3e3bd518f5ba799698d263c6f62568e177150c"
+      "computedHash": "688e7dd9272d93272a735bb87081632de419253dea1770f827544c7bb4b8f672"
     },
     "tdd": {
       "source": "mattpocock/skills",
@@ -149,13 +149,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/wayfinder/SKILL.md",
-      "computedHash": "f8e043a4366de5c9449630bc932d255e9e9fec87a79c14b815e45066b19a9bf7"
+      "computedHash": "368f1679897db9a803d887acda58113c790f900079bd026bcab1927fdd42e252"
     },
     "wizard": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/wizard/SKILL.md",
-      "computedHash": "786e27c1cda70b41805c8504b5e453981c98708234463673f0b01cf900f91fa9"
+      "computedHash": "bef53f21fda916c21ca801f93a4f902b2fa1c7e444e800bbcd8b244edc6eaecd"
     },
     "writing-for-agents": {
       "source": "mattpocock/skills",
