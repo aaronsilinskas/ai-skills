@@ -3,8 +3,8 @@
 This overlay sits on top of [Matt Pocock's skills](https://github.com/mattpocock/skills). This file records which upstream state it was last checked against.
 
 - **Repo:** `mattpocock/skills`, branch `main`
-- **Sha:** `0cf239c`
-- **Synced:** 2026-12-16
+- **Sha:** `a4351dd`
+- **Synced:** 2026-12-28
 
 ## When to sync
 
