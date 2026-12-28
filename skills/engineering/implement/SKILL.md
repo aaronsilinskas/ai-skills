@@ -20,9 +20,9 @@ Before you change behaviour, call the Skill tool with "tdd". The ticket's accept
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
-If a test outside your change fails, run it three times on your branch and on the base. Fix it if you caused it. Otherwise report it as pre-existing or flaky.
+Deal with every failing test, even one outside your change or one that fails only sometimes: your change may make an old failure more frequent. Fix its cause in this ticket. If that fix is larger than the ticket, file a bug issue for it, make it block this ticket, report it and stop. Never rerun, skip or loosen a test to get a pass.
 
-Once the project's check command passes, apart from failures you report as pre-existing or flaky, commit your work to the current branch.
+Once the project's check command passes, commit your work to the current branch.
 
 Then call the Skill tool with "code-review" on the merge-base sha of your branch and its base, to review all commits made in this session. Fix every finding, optional ones included, unless it is out of scope, contradicts the spec or an ADR, or needs a refactor larger than the ticket. Commit any fixes on top, once the check passes again, then review again.
 
