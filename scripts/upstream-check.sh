@@ -42,7 +42,6 @@ COPIED_SKILLS=(
   implement-spec
   improve-codebase-architecture
   loop-me
-  migrate-to-shoehorn
   pr
   prototype
   research
