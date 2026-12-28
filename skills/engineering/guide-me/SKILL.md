@@ -13,9 +13,9 @@ metadata:
 
 Route the user to the **one** skill to run next.
 
-Start from what they already said, and look up any fact you can. If they said nothing, ask what they want to do. While two paths still fit, ask the one question that tells them apart, then wait for the answer.
+Start from what they already said, and look up any fact you can. If they said nothing, ask what they want to do. While two paths still fit, ask one question that tells them apart, and wait.
 
-Read the chosen skill's `SKILL.md` to check that it fits. Then name it, what to pass it, why it fits, and whether to run it in this session or a new one. Stop there: the user starts it.
+Check the fit in the chosen skill's `SKILL.md`. Then say which skill, why, what to pass it, and whether to run it in this session or a new one. Stop there: the user starts it.
 
 ## The flow
 
@@ -25,13 +25,13 @@ For work on a project. Anything else is under [Outside the flow](#outside-the-fl
 | --- | --- |
 | No time now, but worth remembering | `/to-idea` |
 | A parked idea, to work on now | `/grill-with-docs` |
-| A raw bug report or request in the tracker, usually someone else's | `/triage` |
+| An untriaged bug report or request in the tracker | `/triage` |
 | A ticket from `/to-tickets` or `/triage` | `/implement` |
 | A spec with no tickets | `/to-tickets` |
-| A spec with tickets | `/implement` for one ticket at a time, or `/implement-spec` for all of them, in parallel on one branch |
+| A spec with tickets | `/implement` for one ticket, or `/implement-spec` for all of them on one branch |
 | Clearly huge and foggy, or an open `/wayfinder` map | `/wayfinder` |
 | A cleared `/wayfinder` map | `/to-spec`, passing the map |
-| Something broken or slow, with a cause that is hard to find | `/diagnosing-bugs` |
+| Something broken or slow, and hard to find | `/diagnosing-bugs` |
 | Code health | `/improve-codebase-architecture` |
 | A build that went badly | `/retro` |
 | Any other change or plan, of any size | `/grill-with-docs`, or `/grill-me` with no repo |
@@ -42,23 +42,23 @@ After `/grill-with-docs`:
 
 - **Too big or foggy:** `/wayfinder`, in the same session, so its map starts from what the grilling settled.
 - **Nothing left to decide, and one session of work:** `/implement`.
-- **Larger:** `/to-spec`, then `/to-tickets`, then build it as a spec with tickets.
+- **Larger:** `/to-spec`, then `/to-tickets`, then as a spec with tickets.
 
 ## Outside the flow
 
-You can't see the descriptions of these, since only the user can start them:
+Only the user can start these, so you can't see their descriptions:
 
 - `/setup-skills`: once per project, before the skills that use its issue tracker.
 - `/wait-what`: the last message didn't land.
 - `/to-questionnaire`: someone else holds the answers.
 - `/teach`: learn something over several sessions.
-- `/writing-fragments`: collect material for an article. Then `/writing-beats` builds it beat by beat, or `/writing-shape` paragraph by paragraph.
+- `/writing-fragments`: collect material for an article. `/writing-beats` then builds it beat by beat, or `/writing-shape` by paragraph.
 - `/loop-me`: specify recurring work to delegate.
-- `/setup-home`: make a repo the home for sessions across projects, or add a project to it.
-- `/ea`: an assistant that delegates work and remembers what it learns.
-- `/handoff`, `/claude-handoff`: move the work elsewhere, as [Which session](#which-session) says.
+- `/setup-home`: one repo to start every project's sessions in.
+- `/ea`: an assistant that delegates and remembers.
+- `/handoff`, `/claude-handoff`: move the work elsewhere (see [Which session](#which-session)).
 
-For other needs, such as a review or research, choose from the skills whose descriptions you can see, or say that none fits.
+For anything else, such as a review or research, choose from the descriptions you can see, or say that none fits.
 
 ## Which session
 
@@ -66,14 +66,12 @@ For other needs, such as a review or research, choose from the skills whose desc
 - Each ticket's `/implement`, each `/implement-spec` and each `/wayfinder` ticket gets a new session.
 - `/retro` runs in the session it looks back on, or in another if the user names that session.
 
-Otherwise, decide between phases (after the grilling, after the build), not during one. The first that fits wins:
+Otherwise, decide between phases, such as after a build. During one, only split off a side task, with `/handoff`. The first that fits wins:
 
 1. The next phase needs this conversation, and there is room: continue.
 2. It needs nothing from here: `/clear`.
 3. It moves to another tool, directory or person: `/handoff`. To a new Claude Code background agent: `/claude-handoff`.
 4. It can run without the user: a subagent.
 5. Otherwise: `/compact`, saying what comes next.
-
-During a phase, `/handoff` can split off a side task.
 
 Adapted from [Matt Pocock's flowchart](https://www.youtube.com/watch?v=k2zgcTDq4aQ).
