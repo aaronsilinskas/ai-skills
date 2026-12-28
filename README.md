@@ -1,6 +1,6 @@
 # Agent Skills
 
-[Agent Skills](https://agentskills.io/) for building software with a coding agent. They take an idea from an interview to a spec, tickets, tested code and a reviewed pull request. Around that flow, they add quality bars for production code and tests, a push-back pass on comments, rules for embedded Python on constrained hardware, and a quick way to park an idea as an issue.
+[Agent Skills](https://agentskills.io/) for building software with a coding agent. They take an idea from an interview to a spec, tickets, tested code and a reviewed pull request. Around that flow, they add quality bars for production code and tests, a push-back pass on comments, rules for embedded Python on constrained hardware, and a quick way to park an idea as an issue. A few more help with other work, such as writing an article.
 
 Most of the skills are [Matt Pocock's](https://github.com/mattpocock/skills) work, copied here under his MIT license; each one names him as its author. Huge thanks to Matt for the foundation.
 
@@ -26,7 +26,7 @@ To try it, ask the agent to review a file you just changed against `code-quality
 
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
-| [ask-matt](skills/engineering/ask-matt/SKILL.md) | You | Tells you which skill or flow fits your situation, among the skills that came from Matt. |
+| [ask-matt](skills/engineering/ask-matt/SKILL.md) | You | Tells you which skill or flow fits your situation, among most of the skills that came from Matt. |
 | [code-quality](skills/engineering/code-quality/SKILL.md) | You or model | A language-neutral review bar for production code: readability, right-sized optimization, public-API discipline, type coverage. It judges against the project's `GLOSSARY.md`, ADRs and standards files, and hands embedded targets to `embedded-python`. |
 | [code-review](skills/engineering/code-review/SKILL.md) | You or model | Reviews the changes since a commit, branch or tag along two axes, in parallel subagents: does the code follow the project's standards, and does it do what the issue or spec asked for. |
 | [codebase-design](skills/engineering/codebase-design/SKILL.md) | You or model | A shared vocabulary for designing deep modules: a lot of behaviour behind a small interface, at a clean seam, testable through that interface. |
@@ -71,7 +71,7 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | [air-quality-data](skills/misc/air-quality-data/SKILL.md) | You or model | Fetches and compares live AQI and pollutant readings (PM2.5, PM10) from EPA AirNow, PurpleAir, IQAir and OpenAQ through bundled scripts. |
 | [git-guardrails-claude-code](skills/misc/git-guardrails-claude-code/SKILL.md) | You or model | Sets up a Claude Code hook that blocks dangerous git commands, such as `git push`, `git reset --hard` and `git branch -D`, before they run. The hook needs `jq`. |
 | [migrate-to-shoehorn](skills/misc/migrate-to-shoehorn/SKILL.md) | You or model | Replaces `as` type assertions in TypeScript tests with `@total-typescript/shoehorn`, so a test can pass only the data it needs. |
-| [scaffold-exercises](skills/misc/scaffold-exercises/SKILL.md) | You or model | Creates the folders and stub readmes for a course's exercises, laid out to pass the `ai-hero-cli` linter. |
+| [scaffold-exercises](skills/misc/scaffold-exercises/SKILL.md) | You or model | Creates the folders and stub readmes for a course's exercises, laid out to pass the `ai-hero-cli` linter, and commits them. |
 
 ### Work in progress
 
