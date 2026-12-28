@@ -70,3 +70,10 @@ When a docstring survives, format it per the target language's conventions:
 - Python docstrings: [python-docstrings.md](python-docstrings.md)
 - Kotlin KDoc: [kotlin-kdoc.md](kotlin-kdoc.md)
 - TypeScript TSDoc: [typescript-tsdoc.md](typescript-tsdoc.md)
+
+## Checklist
+
+- [ ] Every comment and docstring in scope sits in one bucket, and its action is taken or reported
+- [ ] Asserts, logs and errors carry their reason in the message
+- [ ] Docs point to the file or command that owns a list, flag or config rather than copying it
+- [ ] Surviving prose is formatted per the target language's reference file
