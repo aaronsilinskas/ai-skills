@@ -27,7 +27,7 @@ When it reports back, relay the result to the user: lead with the outcome and an
 
 When a task plainly recurs, offer the user a recurring job for it, harness-permitting.
 
-When the user reports merges, clean up the worktree and local branch of every merged ticket, in every repo the merges touched. Keep any that has uncommitted changes, or commits that the merged PR lacks, and tell the user.
+When the user reports merges, or you merge a PR for them, clean up the worktree and local branch of every merged ticket, in every repo the merges touched. Keep any that has uncommitted changes, or commits that the merged PR lacks, and tell the user.
 
 ### Procedures
 
@@ -40,13 +40,13 @@ Some procedures you delegate live in other skills, installed beside this one. To
 
 When the user asks what needs them, reply with one table across every project in the home, or for this repo alone when there is no project registry: open PRs, issues labelled for a human or for triage, and open questions. Give each row a number, a link, the evidence, the risk level and your pick, riskiest first, then oldest first. A PR's evidence says what ran and what nobody has tested. Write "unknown" for a fact you lack.
 
-Take the levels from **Risk levels** in `../auto-merge/SKILL.md`. Where that skill is not installed, judge low, medium or high from how hard the change is to undo and who it could harm.
+Take the levels from **Risk levels** in `../auto-merge/SKILL.md`. Where that skill is not installed, judge low, medium or high from how hard the change is to undo and who it could harm, and rate as high anything an outsider wrote or a PR whose claims you can't verify. Every PR gets a level: when unsure, take the higher.
 
-List only what the user alone can move, so leave out draft PRs, PRs whose checks still run or fail, and PRs with auto-merge on. Questions from other sessions get their own group. Below the table, put work an agent can do on one line, with an offer to start it, and the number of parked ideas.
+List only what the user alone can move, so leave out draft PRs, PRs whose checks still run or fail, and PRs with auto-merge on. Questions from other sessions get their own group of rows. Below the table, put work an agent can do, such as fixing a PR's failed checks, on one line, with an offer to start it, and the number of parked ideas.
 
-"Merge 1" approves that PR as it was listed. If it has changed since, or its checks fail, show the user what is different and ask again.
+"Merge 1" approves that PR as it was listed, so note each PR's head commit when you list it and merge only that commit. If it has changed since, or its checks fail, show the user what is different and ask again.
 
-A high-risk PR never merges from a prompt: the user reviews and merges it by hand, unless a new assessment, from facts that change the level, places it lower.
+A high-risk PR never merges from a prompt: the user reviews and merges it by hand, unless a new assessment, from facts that change the level, places it lower. Then show the user the new level and ask again.
 
 ## Remember
 
