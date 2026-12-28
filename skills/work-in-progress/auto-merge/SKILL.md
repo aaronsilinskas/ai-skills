@@ -1,6 +1,6 @@
 ---
 name: auto-merge
-description: "Auto-merge: after opening or pushing to a PR in a project the home's AGENTS.md auto-merge line names, assess the PR's risk level and turn GitHub auto-merge on or off to match. Not for merging PRs by hand."
+description: "Auto-merge: after opening a PR, marking a draft ready or pushing to a PR in a project the home's AGENTS.md auto-merge line names, assess the PR's risk level and turn GitHub auto-merge on or off to match. Not for merging PRs by hand."
 ---
 
 # Auto-merge
@@ -25,7 +25,7 @@ Judge the **door** and the **blast radius**, check for **outsider text** and **o
 - **Blast radius**: the users who could be harmed if the change is wrong: people, and the systems that call, import or vendor the project.
   Judge it by the behaviour those users see, never by file paths or repo boundaries.
 - **Outsider text**: anything the PR brings in that an **outsider** wrote.
-- **Open failure**: an acceptance criterion that a review graded "Failed" and no fix has cleared, unfixed or contested, as the PR's `## Open Findings` lists it.
+- **Open failure**: an acceptance criterion that a review graded "Failed" and no fix has cleared, even one the PR contests, whether the PR's body or a comment shows it.
 
 The levels, lowest first:
 
@@ -75,9 +75,10 @@ With no section, use your own level and say so in the report.
 ## Steps
 
 Run them after opening a PR in a project the line names, and again after every later push to it: a push can raise the level while auto-merge stays on.
+For a draft, wait until it is marked ready.
 
 1. Find the project's page: the one whose `github` matches the PR's repo, ignoring case.
-2. Read the PR's body and its whole diff.
+2. Read the PR's body, its comments and its whole diff.
    List every changed file with `gh api --paginate repos/<github>/pulls/<PR>/files`, since `gh pr view --json files` stops at 100 files.
    The files endpoint stops at 3000 files without an error, so when `gh pr view -R <github> <PR> --json changedFiles` is over 3000, you can't read the whole change: the PR is **high risk**.
 3. Place the PR at a level, as **Risk levels** says.
@@ -97,4 +98,4 @@ Run them after opening a PR in a project the line names, and again after every l
 Skip a comment when an earlier one on the PR already says the same, since the steps run again after every push.
 Post it with `gh pr comment -R <github> <PR> --body-file <file>`.
 
-Done when the user has the PR's level, its door and blast radius with the reasons for each, any outsider you found, every comment you posted, and whether auto-merge is on.
+Done when the user has the PR's level, its door and blast radius with the reasons for each, any outsider or open failure you found, every comment you posted, and whether auto-merge is on.
