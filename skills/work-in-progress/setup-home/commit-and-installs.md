@@ -10,7 +10,7 @@ Suggest committing every pending setup file on a branch and merging through a PR
 
 ```sh
 git -C <root> switch -c setup-home
-git -C <root> add -- projects/README.md projects/<page name>.md docs/agents/workflow-labels.md
+git -C <root> add -- projects/README.md projects/<page name>.md
 git -C <root> commit -m "Set up the home"
 git -C <root> push -u origin setup-home
 gh pr create -R <owner/repo> --title "Set up the home" --body "Set up the home with /setup-home."
