@@ -34,25 +34,12 @@ def update(self, state, timer):
 
 Specific patterns to avoid in hot paths:
 
-- List/dict/set literals or comprehensions
+- List/dict/set literals, comprehensions or generator expressions
 - `lambda` or closure creation
 - Object instantiation (`Foo(...)`)
 - String formatting (`f"..."`, `"".join(...)`)
-- Exception raising for control flow
 
 ## Loop Rules (Hot Paths)
-
-Always use plain `for` loops. List comprehensions and generator expressions allocate:
-
-```python
-# Bad
-total = sum(x for x in buffer)
-
-# Good
-total = 0.0
-for i in range(len(buffer)):
-    total += buffer[i]
-```
 
 Keep branch logic minimal inside loops. Pre-compute bounds and constants outside the loop:
 
@@ -115,19 +102,6 @@ Define `TYPE_CHECKING` in the module rather than importing it, since `typing` is
 
 Guarded names appear only inside annotations, since they are unbound at runtime. A module whose annotations name one starts with `from __future__ import annotations`. CircuitPython and MicroPython never evaluate annotations, but CPython before 3.14 evaluates them eagerly, so host-side tests would hit an unbound name. CircuitPython builds `__future__` in; on MicroPython, install it from micropython-lib (`mip install __future__`).
 
-**Break long strings with an explicit `+`:**
-
-mpy-cross rejects adjacent string literals split across lines, so a long string written that way fails to compile for the board even though CPython accepts it. Join the pieces with `+` inside parentheses instead:
-
-```python
-raise ValueError(
-    f"audio pin {name} is not a pin on this board; "
-    + "name one of the board pins listed in the config"
-)
-```
-
-A linter can enforce this: ruff's ISC002 with `allow-multiline = false` rejects the split form.
-
 **Module count matters.** Import cost is paid at startup on-device. Keep related logic in the same file rather than splitting into many small modules when startup latency is a concern.
 
 **Still unavailable on latest CircuitPython / MicroPython:**
@@ -177,8 +151,6 @@ class PulseReader:
 
 Quote the annotation when the module has no `from __future__ import annotations`. A port that only passes a handle through, without using it, types it with a checker-only `Any` alias declared under `if TYPE_CHECKING:`, which each adapter narrows to the real type.
 
-Prefer explicit, simple data structures (`list`, `dict`, plain classes with `__slots__`) over convenience wrappers.
-
 ## Type Hint Exceptions
 
 Embedded targets often hit the concrete constraints behind the exceptions in `code-quality`'s Type Coverage section, for example:
@@ -195,7 +167,7 @@ Embedded targets often hit the concrete constraints behind the exceptions in `co
 wave = audiocore.WaveFile(f)  # type: ignore[call-arg]
 ```
 
-The link makes the ignore honest and lets it go once the fixed stubs ship: the version bump that brings them reports the ignore as unused, so it is removed. Never patch or shadow the stub with a local copy, which hides the defect from upstream and drifts from every later stub release. An ignore for a stub defect with no linked upstream issue fails review.
+The link makes the ignore honest and lets it go once the fixed stubs ship: the version bump that brings them reports the ignore as unused, so it is removed. Never patch or shadow the stub with a local copy, which hides the defect from upstream and drifts from every later stub release.
 
 ## Class-Level Constants
 
@@ -213,7 +185,7 @@ class MyConfig:
     DEFAULT_BRIGHTNESS: Final = 0x33
 ```
 
-`Final` is part of the standard `typing` module and is respected by Pylance, mypy, and Pyrefly. The import goes under the `TYPE_CHECKING` guard described above. Write the annotation bare, as above.
+`Final` is part of the standard `typing` module and is respected by Pylance, mypy, and Pyrefly.
 
 ## State Object Lifecycle
 
@@ -246,7 +218,6 @@ class _Data:
 
 - [ ] No list/dict/set allocation inside hot-path loops
 - [ ] No comprehensions in hot paths, only plain `for` loops
-- [ ] No exceptions used for control flow
 - [ ] Constants and math calls hoisted outside inner loops
 - [ ] State objects initialized once via a guard, mutated in place on subsequent frames
 - [ ] `__slots__` used on long-lived per-instance state objects
@@ -254,7 +225,6 @@ class _Data:
 - [ ] Modules whose annotations name a guarded import start with `from __future__ import annotations`
 - [ ] Class-level constants annotated with `Final` (unquoted, no type parameter; import under `if TYPE_CHECKING:`)
 - [ ] No imports from unavailable stdlib modules
-- [ ] Long strings joined with `+` inside parentheses, never adjacent literals split across lines
 - [ ] Generics declared only under `if TYPE_CHECKING:` as subclasses of a runtime class; no implementation under `else:`
 - [ ] Hardware handles annotated with their stub type, imported under `if TYPE_CHECKING:`, never `object`
 - [ ] Every stub-defect ignore is scoped to its error code and links an upstream issue; no local copy of a stub
