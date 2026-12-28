@@ -27,7 +27,7 @@ When it reports back, relay the result to the user: lead with the outcome and an
 
 When a task plainly recurs, offer the user a recurring job for it, harness-permitting.
 
-When the user reports merges, clean up the worktree and local branch of every merged ticket, in every repo the merges touched. Remove one only when it is clean, the merged PR holds its head, and the shared pre-commit hook's interpreter (`INSTALL_PYTHON`) is not inside it.
+When the user reports merges, clean up the worktree and local branch of every merged ticket, in every repo the merges touched. Remove one only when it is clean and the merged PR holds its head.
 
 ### Procedures
 
