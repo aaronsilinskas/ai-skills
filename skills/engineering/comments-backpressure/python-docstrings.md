@@ -11,7 +11,7 @@ def value(self, pos: int) -> float:
 
 ## Class docstrings
 
-Put the class's first caller contract on the summary line, and each further one under a short section named after it (for example, **Update model**: when and how state is mutated). Construction parameters go under `Args:`.
+Put the class's first caller contract on the summary line, and each further one under a short section named after it (for example, **Update model**: when and how state is mutated). Construction parameters go under `Args:` here, so `__init__` gets no docstring.
 
 ```python
 class Ripple:
@@ -38,10 +38,6 @@ def write_pulses(self, durations: list[int]) -> None:
         durations: In µs, alternating mark and space, starting with a mark.
     """
 ```
-
-## `__init__`
-
-Construction parameters go in the class docstring's `Args:`, so `__init__` gets none.
 
 ## Symbol references
 
