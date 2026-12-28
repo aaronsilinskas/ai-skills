@@ -213,3 +213,18 @@ class _Data:
         self.buffer = [0.0] * buffer_count
         self.phase = 0
 ```
+
+## Checklist
+
+- [ ] No list/dict/set allocation inside hot-path loops
+- [ ] No comprehensions in hot paths, only plain `for` loops
+- [ ] Constants and math calls hoisted outside inner loops
+- [ ] State objects initialized once via a guard, mutated in place on subsequent frames
+- [ ] `__slots__` used on long-lived per-instance state objects
+- [ ] `typing` and `collections.abc` imports only under `TYPE_CHECKING = False` / `if TYPE_CHECKING:`, never in a `try:` (advanced constructs such as `TypeVar`, `Protocol` and `Callable` are still absent from latest releases)
+- [ ] Modules whose annotations name a guarded import start with `from __future__ import annotations`
+- [ ] Class-level constants annotated with `Final` (unquoted, no type parameter; import under `if TYPE_CHECKING:`)
+- [ ] No imports from unavailable stdlib modules
+- [ ] Generics declared only under `if TYPE_CHECKING:` as subclasses of a runtime class; no implementation under `else:`
+- [ ] Hardware handles annotated with their stub type, imported under `if TYPE_CHECKING:`, never `object`
+- [ ] Every stub-defect ignore is scoped to its error code and links an upstream issue; no local copy of a stub
