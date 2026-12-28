@@ -69,7 +69,6 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [air-quality-data](skills/misc/air-quality-data/SKILL.md) | You or model | Fetches and compares live AQI and pollutant readings (PM2.5, PM10) from EPA AirNow, PurpleAir, IQAir and OpenAQ through bundled scripts. |
-| [git-guardrails-claude-code](skills/misc/git-guardrails-claude-code/SKILL.md) | You or model | Sets up a Claude Code hook that blocks dangerous git commands, such as `git push`, `git reset --hard` and `git branch -D`, before they run. The hook needs `jq`. |
 | [migrate-to-shoehorn](skills/misc/migrate-to-shoehorn/SKILL.md) | You or model | Replaces `as` type assertions in TypeScript tests with `@total-typescript/shoehorn`, so a test can pass only the data it needs. |
 | [scaffold-exercises](skills/misc/scaffold-exercises/SKILL.md) | You or model | Creates the folders and stub readmes for a course's exercises, laid out to pass the `ai-hero-cli` linter, and commits them. |
 

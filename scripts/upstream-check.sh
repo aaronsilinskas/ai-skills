@@ -34,7 +34,6 @@ COPIED_SKILLS=(
   diagnosing-bugs
   domain-modeling
   ea
-  git-guardrails-claude-code
   grill-me
   grill-with-docs
   grilling
