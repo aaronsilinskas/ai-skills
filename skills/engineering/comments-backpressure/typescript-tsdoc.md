@@ -14,7 +14,7 @@ function validateBandMap(bands: Map<string, Range>, context: string): void { ...
 
 ## Summary first
 
-The first paragraph is the summary shown in tooling hovers: one sentence, before any `@remarks` or `@example` block.
+The first paragraph is the summary: one sentence, before any `@remarks` or `@example` block.
 
 ## Symbol references
 
