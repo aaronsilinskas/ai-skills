@@ -6,17 +6,17 @@ It is **pending** when `git status --porcelain --untracked-files=all` lists it.
 ## Commit through a PR
 
 This part shows whenever a setup file is pending, on a run that wrote nothing too.
-Suggest committing every pending setup file on a branch and merging through a PR, so the change is reviewed, in one code block the user or an agent can copy, with `<root>` and `<owner/repo>` filled in:
+Suggest committing every pending setup file on a branch and merging through a PR, so the change is reviewed, in one code block the user or an agent can copy, with `<root>`, `<owner/repo>` and `<branch>` filled in:
 
 ```sh
-git -C <root> switch -c setup-home
+git -C <root> switch -c <branch>
 git -C <root> add -- projects/README.md projects/<page name>.md
 git -C <root> commit -m "Set up the home"
-git -C <root> push -u origin setup-home
-gh pr create -R <owner/repo> --title "Set up the home" --body "Set up the home with /setup-home."
+git -C <root> push -u origin <branch>
+gh pr create -R <owner/repo> --head <branch> --title "Set up the home" --body "Set up the home with /setup-home."
 ```
 
-Leave out the `git switch -c` line when HEAD is on a branch other than the default (`gh repo view --json defaultBranchRef`, else `origin/HEAD`), which already holds the work.
+`<branch>` is `setup-home`, unless HEAD is already on a branch other than the default (`gh repo view <owner/repo> --json defaultBranchRef`, else `origin/HEAD`): then it is that branch, and the block has no `git switch -c` line.
 When the block stages the output of `/setup-skills`, name those files and say they belong to the home, since every session started in it reads them.
 
 ## Skill installs

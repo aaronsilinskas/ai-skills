@@ -13,11 +13,10 @@ Make this repo a **home**, or keep an existing home in step.
 - **Project**: a GitHub repo that sessions started in the home work on, the home itself included.
 - **Project registry**: the `projects/` folder in the home, one page per project.
 - **Root**: the home's checkout root, `git rev-parse --show-toplevel`. Run every command from there.
+- **Main checkout**: the root, or in a linked worktree the folder holding `git rev-parse --git-common-dir`.
 
 **Modes.** `/setup-home` sets up a new home or audits an existing one, by one path: each section proposes only what the home lacks.
-`/setup-home add <path>` registers one more project: read [add-project.md](add-project.md) and follow it in place of steps 1 to 5.
-
-It never writes the output of `/setup-skills` in `docs/agents/`.
+`/setup-home add <path>` registers one more project: read [add-project.md](add-project.md) and follow it.
 
 ## Rules
 
@@ -25,7 +24,7 @@ These hold in every step and section.
 
 - **In step.** A part is in step when the home already holds what its write would leave, and an in-step part proposes nothing. So a rerun after a full run asks nothing and writes nothing.
 - **Drafts.** Build each draft as the file's whole proposed content, in a scratch folder outside the home, and keep a copy of the file as you read it. Show a new file's draft whole, and an existing file's as `diff -u <file> <draft>`. Two parts that edit one file each show their own diff against the file as read; the write applies both.
-- **Seeds verbatim.** Every write comes from the seeds in [seeds/](seeds/). A draft from a seed is the seed with only its placeholders filled. An edit changes only its own lines: every other line of the file stays byte for byte as it is.
+- **Seeds verbatim.** A draft from a seed in [seeds/](seeds/) is the seed with only its placeholders filled. An edit changes only its own lines: every other line of the file stays byte for byte as it is.
 - **Changed since read.** Just before each write, test the file again: it must still be absent, or still equal your copy (`cmp`), or still be as this run's own last write left it. When it is not, write nothing to it and list it under **Left for you** as changed since read.
 - **Origin URL.** An HTTPS remote can carry a token, so never print the `origin` URL or put it in a message or a file. Read a checkout's GitHub repo only as `owner/repo`, through this pipeline, which prints nothing for an origin that is not GitHub's:
 
@@ -43,7 +42,7 @@ These hold in every step and section.
 
 Run **Prerequisites** first; when they stop the run, report what they found and end there.
 
-Then read each section's file in the order **Sections** lists them, and find each part's state:
+Then read each section's file and find each part's state:
 
 - **missing**: something the part holds is absent, such as a file, a key or a link;
 - **differs**: everything is there, but something is not as the draft would leave it;
@@ -54,7 +53,7 @@ Done when you know each part's state and draft.
 ### 2. Send the summary
 
 The **summary** is a gate: the user's map of the whole home, sent on every run, a rerun where every row is in step included.
-Fill this template, one row per part, in the order **Sections** lists them:
+Fill this template, one row per part:
 
 ```markdown
 | Section | Part | State | Notes |
@@ -73,7 +72,7 @@ Done when the summary has gone out with no question in its turn.
 
 Begin only after the summary went out, in an earlier turn.
 
-- Ask one question per part not in step, in the order **Sections** lists them, leading with the recommended answer.
+- Ask one question per part not in step, leading with the recommended answer.
 - Put the full draft in the recommended option's `preview`: each new file whole, and each diff. The user confirms only what they have read, so a description is not a draft. With a question tool that has no preview, send the draft in a message just before the question.
 
 Done when every part not in step has been asked with its full draft.
@@ -88,7 +87,7 @@ Done when every presented part is confirmed or declined.
 
 ### 5. Write
 
-Write each confirmed part in the order **Sections** lists them, under the **Changed since read** rule.
+Write each confirmed part under the **Changed since read** rule.
 
 Done when every confirmed part is written or left as changed since read.
 
@@ -101,7 +100,7 @@ Close the run with the **End report**.
 ### Nested home
 
 Homes never reference each other, so refuse a repo inside another home.
-Walk each folder above the root, resolved with `pwd -P`, skipping the repo's own main checkout (the folder holding `git rev-parse --git-common-dir`), so a linked worktree inside it passes.
+Walk each folder above the root, resolved with `pwd -P`, skipping the **main checkout**, so a linked worktree inside it passes.
 A folder holding a `projects/` folder and an `AGENTS.md` or `CLAUDE.md` with a **`## Home` line** is another home.
 
 On a refusal, tell the user this repo sits inside another home, naming neither that home nor its path, and that the fix is to make the home in a repo outside every home.
@@ -123,7 +122,7 @@ Done when the run is refused, or stopped with every missing prerequisite and its
 ## Sections
 
 Each section reads, proposes and writes only its own files, and each part has its own summary row and question.
-Steps 1, 3 and 5 take them in this order; read a section's file when a step reaches it.
+Every step takes them in this order; read a section's file when a step reaches it.
 
 1. **Project registry**: parts **Page**, **README link** and **Check**, in [project-registry.md](project-registry.md).
 2. **Settings**: parts **Folder access** and **git stash deny rule**, in [settings.md](settings.md).
@@ -141,6 +140,6 @@ Otherwise the report holds these parts in this order, leaving out an empty one, 
 - **Run `/setup-skills`**: each project, the home included, where the user should run it, skipping one whose folder isn't there; in add mode, only the added project. It needs a first run where any of the output that **Checks** names is missing. It needs one more run, to create the missing labels, where the tracker is GitHub or GitLab and no one table in `docs/agents/triage-labels.md` maps the triage, `idea` and `wayfinder:*` roles.
 - **Skill problems**: each fault of this skill met during the run, such as an instruction that didn't fit the home, with how the run worked around it. Ask the user to report it as an issue on `aaronsilinskas/ai-skills`. These stay out of **Left for you**, which holds only the home's own leftovers.
 - **Commit through a PR** and **Skill installs**: read [commit-and-installs.md](commit-and-installs.md) and write both parts as it says.
-- **Restart**: when the run changed `.claude/settings.json`, tell the user its changes apply from the next session started in the home, since a session reads its settings once, at its start.
+- **Folder trust**: when the run added to `permissions.additionalDirectories`, tell the user the entries apply only once they have accepted Claude Code's trust dialog for the home.
 
 Done when the report holds every write, in-step part, leftover, `/setup-skills` run and skill problem of this run, and its commands name real files.

@@ -1,7 +1,7 @@
 # Add-project mode
 
 `/setup-home add <path>` registers one more project: its **Page**, its **README link**, its page's **Check** key, and its **Folder access** entry.
-Follow this file in place of steps 1 to 5 of `SKILL.md`, whose steps 2 to 4 and **Rules** still apply as written; close with step 6.
+This file replaces steps 1 and 5 of `SKILL.md`; its **Rules** and steps 2, 3, 4 and 6 apply as written.
 
 ## Before exploring
 
@@ -30,16 +30,11 @@ Read only these parts, and what the end report's **Run `/setup-skills`** needs:
 - **Check**: as **Check** in [project-registry.md](project-registry.md), for this page.
 - **Folder access**: as in [settings.md](settings.md), for this folder alone; an entry for another project is the full run's to audit.
 
-A project whose every part is in step is already **registered**: say so and write nothing.
-Otherwise ask each missing part, with **Yes** (recommended) and **No**.
-Name the page file, the folder and, for **Check**, where the command was found.
-
 ## Summary
 
 The summary's first line is `Project: <github> at <path>`.
 Its table has one row per part above.
 The **Page** row names `projects/<name>.md`, and, when `<name>` differs from the folder's name, says the page is named after the GitHub repo.
-Every other page and settings entry is the full run's to audit; this mode leaves them out.
 
 ## Write
 
