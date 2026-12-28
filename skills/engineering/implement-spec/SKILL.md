@@ -38,8 +38,8 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 6. When an implementer stops on a bug issue it filed, add that issue to the **task graph** as a ticket that blocks its own. An integrated blocker counts as done, even while its issue is open. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with "code-review" on the integration branch, from a worktree at its tip on `origin`. Fix all issues raised by the code review in a single fresh **implementer subagent**, and integrate them as in step 5.
+7. Once all tickets are complete, call the Skill tool with "code-review" on the integration branch, from a worktree at its tip on `origin`. Fix all issues raised by the code review in a single fresh **implementer subagent**, and integrate them as in step 5. Have it check each "Failed" criterion again after the fix: none may stay open.
 
-8. If a draft PR exists, rewrite its body (keeping the closing references, and listing every finding still open under `## Open Findings`), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+8. If a draft PR exists, rewrite its body (keeping the closing references, listing every finding still open under `## Open Findings`, and every criterion still "Not verified", from the ticket reviews too, under `## Evidence`), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch with those findings and criteria.
 
 9. Clean up all **implementer subagent** worktrees.
