@@ -19,7 +19,7 @@ Check the fit in the chosen skill's `../<skill>/SKILL.md`, relative to this skil
 
 ## The flow
 
-For a change to a project, from idea to build. The first row that fits wins. A single job, such as a review, research or a prototype, is [outside the flow](#outside-the-flow).
+For a change to a project, from idea to build. The first row that fits wins. A job with no row here, such as a review, research or a prototype, is [outside the flow](#outside-the-flow).
 
 | Situation | Skill |
 | --- | --- |
@@ -32,7 +32,7 @@ For a change to a project, from idea to build. The first row that fits wins. A s
 | Clearly huge and foggy, or a `/wayfinder` map with decisions left | `/wayfinder` |
 | A cleared `/wayfinder` map | `/to-spec`, passing the map |
 | Something broken or slow, and hard to find | `/diagnosing-bugs` |
-| Code health | `/improve-codebase-architecture` |
+| Code that is hard to change or test, with no fix chosen yet | `/improve-codebase-architecture` |
 | A session to learn from, such as a build that went badly | `/retro` |
 | Any other change or plan | `/grill-with-docs`, or `/grill-me` with no repo |
 
@@ -40,9 +40,9 @@ A change the user calls tiny goes to `/grill-with-docs` too: only its scan shows
 
 After `/grill-with-docs`, or the grilling in `/improve-codebase-architecture`:
 
-- **Too big or foggy:** `/wayfinder`, in the same session, so its map starts from what the grilling settled.
+- **Decisions left that this session can't settle:** `/wayfinder`, in the same session, so its map starts from what the grilling settled.
 - **Nothing left to decide, and one session of work:** `/implement`.
-- **Larger:** `/to-spec`, then `/to-tickets`, then as a spec with tickets.
+- **Nothing left to decide, but larger:** `/to-spec`, then `/to-tickets`, then as a spec with tickets.
 
 ## Outside the flow
 
@@ -55,7 +55,7 @@ Only the user can start these, so you can't see their descriptions:
 - `/writing-fragments`: collect material for an article. `/writing-beats` then builds it beat by beat, or `/writing-shape` by paragraph.
 - `/loop-me`: specify recurring work to delegate.
 - `/setup-home`: one repo to start every project's sessions in, a [home repo](https://www.aihero.dev/the-home-repo-pattern).
-- `/ea`: an assistant for long sessions. It keeps several tasks moving, even ones that depend on each other, by delegating to subagents, and it remembers. Ask it what needs you for one list of the PRs, issues and questions that wait on you across your projects.
+- `/ea`: an assistant for long sessions. It keeps several tasks moving, even ones that depend on each other, by delegating to subagents, and it remembers. It also answers "what needs me?" across your projects.
 - `/handoff`, `/claude-handoff`: move the work elsewhere (see [Which session](#which-session)).
 
 For any other job, choose from the descriptions you can see, or say that none fits.
@@ -67,14 +67,12 @@ For any other job, choose from the descriptions you can see, or say that none fi
 - Each ticket's `/implement`, each `/implement-spec` and each `/wayfinder` ticket gets a new session.
 - `/retro` runs in the session it looks back on, or in another if the user names that session.
 
-Otherwise, decide between phases, such as the grilling, the build and the QA. The first that fits wins:
+Between any other two phases, such as the build and the QA, the first that fits wins:
 
 1. The next phase moves to another tool, directory or person: `/handoff`. To a new Claude Code background agent: `/claude-handoff`.
 2. It needs this conversation, and there is room: continue.
 3. It needs nothing from here: `/clear`.
 4. It can run without the user: a subagent.
 5. Otherwise: `/compact`, saying what comes next.
-
-During a phase, continue, or split work off to a subagent or with `/handoff`.
 
 Adapted from [Matt Pocock's flowchart](https://www.youtube.com/watch?v=k2zgcTDq4aQ).
