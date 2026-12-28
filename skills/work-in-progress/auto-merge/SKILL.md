@@ -19,18 +19,19 @@ Decide whether a PR may merge itself once its checks pass, by your own **risk as
 
 ## Risk levels
 
-Judge the **door** and the **blast radius**, check for **outsider text**, and place the PR at the highest level any of them sets:
+Judge the **door** and the **blast radius**, check for **outsider text** and **open failures**, and place the PR at the highest level any of them sets:
 
 - **Door**: a two-way door is cheap to roll back; a destructive or hard-to-reverse change is a one-way door, as the `pr` skill's Merge Danger section says.
 - **Blast radius**: the users who could be harmed if the change is wrong: people, and the systems that call, import or vendor the project.
   Judge it by the behaviour those users see, never by file paths or repo boundaries.
 - **Outsider text**: anything the PR brings in that an **outsider** wrote.
+- **Open failure**: an acceptance criterion that a review graded "Failed" and no fix has cleared, unfixed or contested, as the PR's `## Open Findings` lists it.
 
 The levels, lowest first:
 
 1. **Low risk**: a two-way door, and no user could be harmed, such as notes, a wiki page, a verified refactor or a proven re-vendor.
 2. **Medium risk**: a two-way door, and some users could be harmed until a revert.
-3. **High risk**: a one-way door, outsider text, or a PR whose claims you can't verify.
+3. **High risk**: a one-way door, outsider text, an open failure, or a PR whose claims you can't verify.
 
 Fail closed: when you can't choose between two levels, take the higher one.
 

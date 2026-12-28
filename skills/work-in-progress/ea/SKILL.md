@@ -40,7 +40,7 @@ Some procedures you delegate live in other skills, installed beside this one. To
 
 When the user asks what needs them, reply with one table across every project in the home, or for this repo alone when there is no project registry: open PRs, issues labelled for a human or for triage, and open questions. Give each row a number, a link, the evidence, the risk level and your pick, riskiest first, then oldest first. A PR's evidence says what ran and what nobody has tested. Write "unknown" for a fact you lack.
 
-Take the levels from **Risk levels** in `../auto-merge/SKILL.md`. Where that skill is not installed, judge low, medium or high from how hard the change is to undo and who it could harm, and rate as high anything an outsider wrote or a PR whose claims you can't verify. Every PR gets a level: when unsure, take the higher.
+Take the levels from **Risk levels** in `../auto-merge/SKILL.md`. Where that skill is not installed, judge low, medium or high from how hard the change is to undo and who it could harm, and rate as high anything an outsider wrote, a PR that lists a "Failed" criterion as open, or a PR whose claims you can't verify. Every PR gets a level: when unsure, take the higher.
 
 List only what the user alone can move, so leave out draft PRs, PRs whose checks still run or fail, and PRs with auto-merge on. Questions from other sessions get their own group of rows. Below the table, put work an agent can do, such as fixing a PR's failed checks, on one line, with an offer to start it, and the number of parked ideas.
 

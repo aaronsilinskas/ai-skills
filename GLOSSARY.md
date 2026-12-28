@@ -33,7 +33,7 @@ _Avoid_: leak grep, public-repo check
 
 **Risk level**:
 How much harm a change could do if it is wrong: **Low risk**, **Medium risk** or **High risk**.
-The agent judges it from whether the change is a **One-way door** or a **Two-way door**, from its **Blast radius**, and from whether an **Outsider** wrote any of it, and the highest level any input sets wins.
+The agent judges it from whether the change is a **One-way door** or a **Two-way door**, from its **Blast radius**, from whether an **Outsider** wrote any of it, and from whether it has an open "Failed" criterion, and the highest level any input sets wins.
 
 **Low risk**:
 A **Two-way door** that could harm no user if it is wrong, such as notes, a wiki page, a verified **Refactor**, or a re-vendor byte-identical to a merged commit of its source, with that commit in the lock file and a source that is not an **Outsider**'s.
@@ -42,7 +42,7 @@ A **Two-way door** that could harm no user if it is wrong, such as notes, a wiki
 A **Two-way door** that could harm some users until it is reverted.
 
 **High risk**:
-A **One-way door**, a change that brings in anything an **Outsider** wrote, or a change whose claims the agent can't verify.
+A **One-way door**, a change that brings in anything an **Outsider** wrote, a change with an acceptance criterion that a review graded "Failed" and no fix has cleared, or a change whose claims the agent can't verify.
 
 **Outsider**:
 Someone who is not an owner, member or collaborator of the repo a PR targets, or, for a re-vendor, a source repo the user can't push to.
