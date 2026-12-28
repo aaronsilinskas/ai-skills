@@ -3,7 +3,8 @@
 A user may keep separate homes for unrelated areas of work, and the main risk is information crossing between them.
 So no home names or describes another, not even in a git-ignored file, and every isolation rule is built from the current home's own facts: its name, repo and path, its registered projects, and the owners those repos imply.
 `setup-home` carries the rule in its home-rules seed, which every home's `## Home` section equals, and that seed's **Leak check** rule applies it to public text.
-The skills follow the same rule: their text, seeds and tests name no real home, owner or project.
+The skills follow the same rule: their text, seeds and tests name no real home, nor any owner or project taken from one.
+Naming this repo, or the public source a skill is credited to, is fine.
 
 ## Considered Options
 
