@@ -19,7 +19,8 @@
 #      f. No git-tracked SKILL.md under skills/ holds `$`
 #         followed by a digit: Claude Code replaces $0, $1... in a skill's
 #         text with its invocation arguments, so a script that needs them
-#         lives in the skill's scripts/ folder instead.
+#         lives in the skill's scripts/ folder instead. One line is exempt:
+#         setup-ts-deep-modules's note on its config's $1, copied from upstream.
 #   2. Wiring parity:
 #      a. Every skills/<bucket>/<skill> directory appears exactly once in a
 #         README bucket table, and the README lists no skill that isn't on disk.
@@ -231,7 +232,8 @@ run_convention_check user-calls "user-invoked skill calls another user-invoked s
 run_convention_check skill-names "skill name: that differs from its directory"
 
 # Same exit-status handling as the em-dash sweep.
-hits="$(git grep -n -E '\$[0-9]' -- ':(glob)skills/**/SKILL.md')"
+# shellcheck disable=SC2016  # the $1 and backticks are literal text, not expansions
+hits="$(git grep -n -E -e '\$[0-9]' --and --not -e '^- The config.s `\$1` back-references' -- ':(glob)skills/**/SKILL.md')"
 grep_status=$?
 if [[ $grep_status -eq 0 ]]; then
   fail "\$ followed by a digit in a SKILL.md, which a skill's arguments would replace; move the script to the skill's scripts/ folder:"

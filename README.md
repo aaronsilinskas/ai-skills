@@ -69,6 +69,9 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [air-quality-data](skills/misc/air-quality-data/SKILL.md) | You or model | Fetches and compares live AQI and pollutant readings (PM2.5, PM10) from EPA AirNow, PurpleAir, IQAir and OpenAQ through bundled scripts. |
+| [git-guardrails-claude-code](skills/misc/git-guardrails-claude-code/SKILL.md) | You or model | Sets up a Claude Code hook that blocks dangerous git commands, such as `git push`, `git reset --hard` and `git branch -D`, before they run. The hook needs `jq`. |
+| [migrate-to-shoehorn](skills/misc/migrate-to-shoehorn/SKILL.md) | You or model | Replaces `as` type assertions in TypeScript tests with `@total-typescript/shoehorn`, so a test can pass only the data it needs. |
+| [scaffold-exercises](skills/misc/scaffold-exercises/SKILL.md) | You or model | Creates the folders and stub readmes for a course's exercises, laid out to pass the `ai-hero-cli` linter. |
 
 ### Work in progress
 
@@ -77,9 +80,15 @@ These skills are still being vetted, and their behaviour may change.
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [auto-merge](skills/work-in-progress/auto-merge/SKILL.md) | You or model | In a home `setup-home` made, lets a PR merge itself when its risk level allows it. Your agent assesses each PR as low, medium or high risk from its door (how cheap it is to roll back) and its blast radius (the people and systems that could be harmed), rates anything an outsider wrote as high risk, checks any refactor claim, and comments on the PR when it turns auto-merge on. One line you write in the home's `AGENTS.md` names the highest level each project may auto-merge. |
+| [claude-handoff](skills/work-in-progress/claude-handoff/SKILL.md) | You | Hands the conversation to a new Claude Code background agent, which picks up the work at once. |
 | [ea](skills/work-in-progress/ea/SKILL.md) | You | Your executive assistant: hand it anything, and it delegates the work to subagents and keeps what it learns in a wiki the next session can read. |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
+| [loop-me](skills/work-in-progress/loop-me/SKILL.md) | You | Interviews you about the recurring work in your life, and writes a spec for each workflow worth delegating. |
 | [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, with each one's check command, folder access to each, home rules that send agents to the right project's docs and keep the home's private names and paths out of its public repos, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-matt-pocock-skills`. |
+| [setup-ts-deep-modules](skills/work-in-progress/setup-ts-deep-modules/SKILL.md) | You | Sets up `dependency-cruiser` in a TypeScript repo, so code outside a package can import only the files at its root. |
+| [writing-beats](skills/work-in-progress/writing-beats/SKILL.md) | You | Builds an article from your raw notes one beat at a time. You pick each next beat from two or three options. |
+| [writing-fragments](skills/work-in-progress/writing-fragments/SKILL.md) | You | Interviews you about something you want to write, and collects the good lines and ideas in one file, with no structure yet. |
+| [writing-shape](skills/work-in-progress/writing-shape/SKILL.md) | You | Shapes your raw notes into an article, paragraph by paragraph, and questions the order and format as it goes. |
 
 ## Install options
 

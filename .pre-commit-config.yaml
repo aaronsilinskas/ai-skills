@@ -14,8 +14,12 @@ repos:
         name: section banners
         entry: python3 scripts/hooks/comment_hooks.py section-banners
         language: system
-        # Copied from mattpocock/skills with its two "edit below/above" marker lines.
-        exclude: ^skills/engineering/diagnosing-bugs/scripts/hitl-loop\.template\.sh$
+        # Copied from mattpocock/skills, each with two banner lines.
+        exclude: |
+          (?x)^skills/(
+            engineering/diagnosing-bugs/scripts/hitl-loop\.template\.sh|
+            work-in-progress/setup-ts-deep-modules/dependency-cruiser\.config\.cjs
+          )$
       - id: work-tracking
         name: work-tracking references
         entry: python3 scripts/hooks/comment_hooks.py work-tracking
