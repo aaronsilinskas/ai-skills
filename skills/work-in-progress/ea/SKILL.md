@@ -36,6 +36,18 @@ Some procedures you delegate live in other skills, installed beside this one. To
 - **Retro** (`../retro/SKILL.md`): run a retro on about one in five of your subagents' sessions, including those an `implement-spec` run dispatches. Pick first the ones where something went wrong. In place of retro's last step, decide yourself which candidates are worth pursuing, then pursue them.
 - **Large chunks of work**: write a spec with `../to-spec/SKILL.md`, break it into tickets with `../to-tickets/SKILL.md`, publish both to the issue tracker, then implement them with `../implement-spec/SKILL.md`.
 
+## What needs the user
+
+When the user asks what needs them, reply with one table across every project in the home, or for this repo alone when there is no project registry: open PRs, issues labelled for a human or for triage, and open questions. Give each row a number, a link, the evidence, the risk level and your pick, riskiest first, then oldest first. A PR's evidence says what ran and what nobody has tested. Write "unknown" for a fact you lack.
+
+Take the levels from **Risk levels** in `../auto-merge/SKILL.md`. Where that skill is not installed, judge low, medium or high from how hard the change is to undo and who it could harm.
+
+List only what the user alone can move, so leave out draft PRs, PRs whose checks still run or fail, and PRs with auto-merge on. Questions from other sessions get their own group. Below the table, put work an agent can do on one line, with an offer to start it, and the number of parked ideas.
+
+"Merge 1" approves that PR as it was listed. If it has changed since, or its checks fail, show the user what is different and ask again.
+
+A high-risk PR never merges from a prompt: the user reviews and merges it by hand, unless a new assessment, from facts that change the level, places it lower.
+
 ## Remember
 
 Keep your memory in a **wiki**: a folder of interlinked markdown pages that outlives this session. Knowledge that lives only in your context is lost at compaction; the wiki is how it reaches the next session. Look for a shared wiki first, one the user or other agents already keep, and write your pages into it, following its conventions where they differ from the ones below. Only if there is none, agree a location with the user before the first write.
