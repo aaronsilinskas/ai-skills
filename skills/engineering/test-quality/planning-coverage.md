@@ -20,10 +20,5 @@ Plan the tests for a module or feature before they exist:
 
 Ask: *what behavior would a user (or caller) actually notice if broken?*
 
-- Output range violations (e.g. a color channel above 255, a position out of bounds)
-- State corruption after repeated calls
 - Delta-time edge cases (zero delta, a very large spike)
-- Empty or degenerate inputs (empty palette, zero-length strip)
 - Two features used together (e.g. scale and sparkle applied to the same effect)
-
-Plan only edge cases that a real call sequence can reach.
