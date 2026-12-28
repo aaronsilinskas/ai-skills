@@ -48,7 +48,6 @@ COPIED_SKILLS=(
   retro
   scaffold-exercises
   setup-matt-pocock-skills
-  setup-ts-deep-modules
   tdd
   teach
   to-questionnaire
