@@ -20,11 +20,12 @@ Skills follow [Matt's authoring conventions](https://github.com/mattpocock/skill
 - A skill's directory takes its frontmatter `name:`.
 - Every skill ships `agents/openai.yaml` in Matt's shape. User-invoked skills set `policy.allow_implicit_invocation: false`.
 - Spell it "sub-agent".
+- A skill copied from someone else keeps its credit: their license, unmodified, as `LICENSE.txt` in the skill's folder, a `license:` line in the frontmatter, and `author` and `source` under `metadata`. A second source gets a `CREDITS.md`, as in `pr`.
 - Write a skill as instructions an agent carries out with judgement. Keep a script only where it must run with no agent present, such as a commit hook's body, or where its logic is too fiddly to state in prose.
 
 One exception to Matt's conventions: skill frontmatter keeps `argument-hint` wherever a skill has one, so the slash-command prompt still hints at what to pass.
 
-Use Matt's `writing-for-agents` skill (installed under `.claude/skills/`) when creating or updating a skill.
+Use the `writing-for-agents` skill when creating or updating a skill.
 
 
 ## Plugins
@@ -76,4 +77,5 @@ python3 -B -m unittest discover -s skills/<bucket>/<skill>/tests
 
 ## Upstream
 
-[`UPSTREAM.md`](UPSTREAM.md) records the `mattpocock/skills` commit this overlay was last tested against, and how to sync to a newer one.
+The skills copied from [Matt Pocock's](https://github.com/mattpocock/skills) are this repo's own, and are edited here.
+[`UPSTREAM.md`](UPSTREAM.md) records the commit they were last compared with, and how to pull in a later fix by hand.

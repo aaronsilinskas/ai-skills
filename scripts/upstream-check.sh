@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
-# upstream-check.sh: the mechanical part of a sync with Matt's skills.
+# upstream-check.sh: reports what changed in Matt's skills since this repo
+# last pulled from them.
 #
 # Compares a base ref (by default the sha recorded in UPSTREAM.md) with the
 # current main of mattpocock/skills and reports:
 #
-#   1. Dependency diff: the upstream paths the fork-only skills rely on.
+#   1. Copied skills diff: what changed upstream in the skills this repo copied,
+#      and in the license and conventions they came with.
 #   2. Skill list: upstream skills added or removed since the base ref.
 #
 # Report-only: it never edits UPSTREAM.md and always exits 0, so it can't
@@ -23,19 +25,45 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 UPSTREAM_URL="https://github.com/mattpocock/skills.git"
 
-# Upstream paths the fork-only skills depend on (git pathspecs). The bucket is
-# globbed so a skill moving between buckets is still caught.
-DEPENDENCY_PATHS=(
-  ':(glob)skills/*/tdd/**'
-  ':(glob)skills/*/code-review/**'
-  ':(glob)skills/*/codebase-design/**'
-  ':(glob)skills/*/domain-modeling/**'
-  ':(glob)skills/*/setup-matt-pocock-skills/issue-tracker-*.md'
-  ':(glob)skills/*/setup-matt-pocock-skills/triage-labels.md'
-  ':(glob)skills/*/setup-matt-pocock-skills/domain.md'
-  'AGENTS.md'
-  '.agents/invocation.md'
+# The skills copied from upstream, by their upstream names.
+COPIED_SKILLS=(
+  ask-matt
+  code-review
+  codebase-design
+  diagnosing-bugs
+  domain-modeling
+  ea
+  grill-me
+  grill-with-docs
+  grilling
+  handoff
+  implement
+  implement-spec
+  improve-codebase-architecture
+  pr
+  prototype
+  research
+  retro
+  setup-matt-pocock-skills
+  tdd
+  teach
+  to-questionnaire
+  to-spec
+  to-tickets
+  triage
+  wait-what
+  wayfinder
+  wizard
+  writing-for-agents
 )
+
+# Upstream paths to compare (git pathspecs): the license and conventions the
+# copies came with, and each copied skill. The bucket is globbed so a skill
+# moving between buckets is still caught.
+UPSTREAM_PATHS=('LICENSE' 'AGENTS.md' '.agents/invocation.md')
+for skill in "${COPIED_SKILLS[@]}"; do
+  UPSTREAM_PATHS+=(":(glob)skills/*/$skill/**")
+done
 
 error() {
   printf 'ERROR  %s\n' "$1"
@@ -58,6 +86,11 @@ skills_at() {
   git -C "$CLONE" ls-tree -r --name-only "$1" -- skills |
     sed -nE 's#^skills/([^/]+/[^/]+)/SKILL\.md$#\1#p' | sort
 }
+
+# Compared by count, not by name, since a copy may be renamed here.
+credited="$(grep -lxF '  source: https://github.com/mattpocock/skills' "$ROOT"/skills/*/*/SKILL.md | wc -l)"
+[[ $credited -eq ${#COPIED_SKILLS[@]} ]] ||
+  error "COPIED_SKILLS lists ${#COPIED_SKILLS[@]} skills, but $((credited)) under skills/ name mattpocock/skills as their source"
 
 if [[ $# -gt 0 ]]; then
   base_ref="$1"
@@ -85,14 +118,14 @@ echo "Main:  $(git -C "$CLONE" rev-parse --short "$head")" \
   "($(git -C "$CLONE" rev-list --count "$base..$head") commits ahead of base)"
 
 echo
-echo "== Dependency diff =="
-git -C "$CLONE" diff --quiet "$base" "$head" -- "${DEPENDENCY_PATHS[@]}"
+echo "== Copied skills diff =="
+git -C "$CLONE" diff --quiet "$base" "$head" -- "${UPSTREAM_PATHS[@]}"
 case $? in
 0) echo "(none)" ;;
 1)
-  git -C "$CLONE" --no-pager diff --stat "$base" "$head" -- "${DEPENDENCY_PATHS[@]}"
+  git -C "$CLONE" --no-pager diff --stat "$base" "$head" -- "${UPSTREAM_PATHS[@]}"
   echo
-  git -C "$CLONE" --no-pager diff "$base" "$head" -- "${DEPENDENCY_PATHS[@]}"
+  git -C "$CLONE" --no-pager diff "$base" "$head" -- "${UPSTREAM_PATHS[@]}"
   ;;
 *) error "git diff failed between $base_ref and main" ;;
 esac

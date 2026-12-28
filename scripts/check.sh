@@ -5,9 +5,8 @@
 # Runs six checks and exits non-zero if ANY of them fails. All of them run
 # every time (even after an earlier failure) so one run surfaces every problem.
 #
-#   1. Conventions, the ones Matt Pocock's skills follow, since this repo overlays them:
-#      a. No em-dash (U+2014) in any git-tracked file outside .claude/skills/,
-#         which holds Matt's installed copies that this repo doesn't own.
+#   1. Conventions, for every skill, the ones copied from Matt Pocock included:
+#      a. No em-dash (U+2014) in any git-tracked file.
 #      In b to e, a skill is a skills/<bucket>/<skill>/ directory.
 #      b. Every skill's SKILL.md has a `description:` that parses as a YAML
 #         scalar (quote it when it contains ": ").
@@ -15,8 +14,7 @@
 #         `allow_implicit_invocation` matches `disable-model-invocation`:
 #         false for a user-invoked skill, absent or true otherwise.
 #      d. No user-invoked skill calls another user-invoked skill through the
-#         Skill tool. User-invoked names come from skills/ and the upstream
-#         skills installed under .claude/skills/.
+#         Skill tool.
 #      e. Every skill's frontmatter `name:` equals its directory name.
 #      f. No git-tracked SKILL.md under skills/ holds `$`
 #         followed by a digit: Claude Code replaces $0, $1... in a skill's
@@ -28,10 +26,11 @@
 #      b. Every plugins/<plugin> has one .claude-plugin/marketplace.json entry,
 #         at the version its .claude-plugin/plugin.json gives, and one row in
 #         the README's plugin table; neither lists a plugin that isn't on disk.
-#      c. The skills in skills-lock.json are the .claude/skills/ directories.
+#      c. Every .claude/skills/<skill>, the skills this repo uses on itself, is
+#         a relative symlink to the skills/<bucket>/<skill> directory of its name.
 #   3. Links: every relative link in a git-tracked Markdown file, outside
-#      .claude/skills/ and setup-home's seeds (written into other repos),
-#      names a git-tracked file or directory.
+#      setup-home's seeds (written into other repos), names a git-tracked file
+#      or directory.
 #   4. Plugins: `claude plugin validate .` passes and `claude plugin test`
 #      passes for each plugin. Prints SKIP when the claude CLI isn't on the
 #      PATH; CI installs it.
@@ -82,13 +81,13 @@ echo "== Check 1: conventions =="
 EM_DASH="$(printf '\342\200\224')"
 # git grep exits 0 on a match, 1 on no match, >1 on an actual error. Keep
 # those apart so a broken tree can't masquerade as a clean sweep.
-hits="$(git grep -n -F "$EM_DASH" -- . ':!.claude/skills/')"
+hits="$(git grep -n -F "$EM_DASH")"
 grep_status=$?
 if [[ $grep_status -eq 0 ]]; then
   fail "em-dash (U+2014) in git-tracked files; rewrite each sentence by hand:"
   printf '%s\n' "$hits" | indent
 elif [[ $grep_status -eq 1 ]]; then
-  pass "no em-dash in any git-tracked file outside .claude/skills/"
+  pass "no em-dash in any git-tracked file"
 else
   fail "git grep failed (exit $grep_status), could not complete the em-dash sweep"
 fi
@@ -189,7 +188,7 @@ elif check == "openai-yaml":
 
 elif check == "user-calls":
     user_names = set()
-    for path in SKILL_FILES + glob.glob(".claude/skills/*/SKILL.md"):
+    for path in SKILL_FILES:
         fields = frontmatter(path)
         if user_invoked(fields):
             user_names.add(fields.get("name") or os.path.basename(os.path.dirname(path)))
@@ -303,12 +302,17 @@ elif check == "plugins":
                             f"but {manifest} has {version!r}")
     summary = f"{len(on_disk)} plugins in marketplace.json at their plugin.json version, and in README"
 
-elif check == "lock":
-    on_disk = {os.path.basename(p.rstrip("/")) for p in glob.glob(".claude/skills/*/")}
-    with open("skills-lock.json") as f:
-        locked = list(json.load(f).get("skills", {}))
-    problems = compare("skill", on_disk, locked, "skills-lock.json")
-    summary = f"{len(on_disk)} upstream skills in .claude/skills/ match skills-lock.json"
+elif check == "symlinks":
+    entries = sorted(glob.glob(".claude/skills/*"))
+    problems = []
+    for entry in entries:
+        name = os.path.basename(entry)
+        targets = [f"../../{d}" for d in glob.glob(f"skills/*/{name}")]
+        if not os.path.islink(entry):
+            problems.append(f"{entry}: not a symlink; keep the skill under skills/ and link to it")
+        elif os.readlink(entry) not in targets:
+            problems.append(f"{entry}: links to {os.readlink(entry)}, not to ../../skills/<bucket>/{name}")
+    summary = f"{len(entries)} .claude/skills/ entries link to the skill of their name under skills/"
 
 else:
     sys.exit(f"unknown parity check: {check}")
@@ -323,7 +327,7 @@ PY
 
 run_parity_check skills "skills on disk and in the README differ"
 run_parity_check plugins "plugins on disk, in marketplace.json and in the README differ"
-run_parity_check lock "skills-lock.json and .claude/skills/ differ"
+run_parity_check symlinks ".claude/skills/ entries that don't link to this repo's skills"
 
 echo
 echo "== Check 3: relative Markdown links =="
@@ -332,12 +336,9 @@ python3 - >"$links_file" 2>&1 <<'PY'
 import os, re, subprocess, sys
 from urllib.parse import unquote
 
-# Not checked: Matt's copies, which this repo doesn't own, and setup-home's
-# seeds, whose links resolve in the repo they are written into.
-EXCLUDED = (
-    ".claude/skills/",
-    "skills/work-in-progress/setup-home/seeds/",
-)
+# Not checked: setup-home's seeds, whose links resolve in the repo they are
+# written into.
+EXCLUDED = "skills/work-in-progress/setup-home/seeds/"
 
 # An inline link's target is <angle-bracketed>, or runs to whitespace or the
 # closing paren, allowing one level of balanced parens inside.

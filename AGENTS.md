@@ -1,8 +1,9 @@
 # Agent notes
 
-This repo is a skill source, and it also uses Matt Pocock's skills while working on itself.
+This repo is a skill source, and it uses its own skills while working on itself.
 
-- **Upstream copies.** `.claude/skills/` holds Matt's skills, installed by `npx skills` and refreshed only by a sync (see `UPSTREAM.md`). Do not edit them; the overlay's own skills live under `skills/`.
+- **Every skill lives under `skills/`.** The ones copied from [Matt Pocock's skills](https://github.com/mattpocock/skills) are this repo's own: edit them here, like any other skill. `UPSTREAM.md` says how to pull in a later fix of his.
+- **`.claude/skills/` holds only symlinks** to the skills this repo uses on itself. Never install a skill over them.
 - **Conventions.** Follow the [Conventions](./CONTRIBUTING.md#conventions) in `CONTRIBUTING.md` when adding or editing a skill.
 - **READMEs are for a new user.** Each README says what problem it solves and how to try it, and describes only the current state. History belongs in ADRs, release notes and git; maintainer material belongs in `CONTRIBUTING.md`.
 - **Research lives in-repo.** Research that still describes the repo goes under `docs/research/` and lands through small PRs; delete a study once it is no longer current. Do not create throwaway `research/<name>` branches.
