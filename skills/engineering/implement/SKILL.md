@@ -18,16 +18,16 @@ Unless you were given a worktree, work in a new one, where the project's docs sa
 
 Before you change behaviour, call the Skill tool with "tdd". The ticket's acceptance criteria are the pre-agreed seams.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Run typechecking and single test files regularly.
 
 Deal with every failing test, even one outside your change or one that fails only sometimes: your change may make an old failure more frequent. Fix its cause in this ticket. If that fix is larger than the ticket, file a bug issue for it, make it block this ticket, report it and stop. Never rerun, skip or loosen a test to get a pass.
 
-Once the project's check command passes, commit your work to the current branch.
+Once the project's check command passes, or its full test suite if it has no check command, commit your work to the current branch.
 
-Then call the Skill tool with "code-review" on the merge-base sha of your branch and its base, to review all commits made in this session. Fix every finding, optional ones included, unless it is out of scope, contradicts the spec or an ADR, or needs a refactor larger than the ticket. Commit any fixes on top, once the check passes again, then review again, with the Verification subagent checking only the criteria that failed or that the fixes affect.
+Then call the Skill tool with "code-review" on the merge-base sha of your branch and its base, to review all commits made in this session. Fix every finding, optional ones included, unless it is out of scope, contradicts the spec or an ADR, or needs a refactor larger than the ticket. Commit any fixes on top, once the check passes again.
 
-Fix and review at most twice. Skip the second round if the first fixes were trivial and no criterion was graded "Failed". Report the findings of the last review rather than fix them, unless one is a real defect. Give the reason for each finding still open.
+If any fix was more than trivial, or any criterion was graded "Failed", review a second and last time, with the Verification subagent checking only the criteria that failed or that the fixes affect. Report that review's findings rather than fix them, unless one is a real defect. Give the reason for each finding still open.
 
-Fix a "Failed" criterion even after the last review, and check it again yourself. Only a fix that passes that check clears it. One you can't fix, or contest, stays "Failed": list it first in the open findings, marked "Failed, unfixed" or "Failed, contested", with the verifier's command and output and your own evidence.
+Fix a "Failed" criterion even after the second review, and check it again yourself. Only a fix that passes that check, or the user's change to the spec, clears it. One you can't fix, or contest, stays "Failed": list it first in the open findings, marked "Failed, unfixed" or "Failed, contested", with the verifier's command and output and your own evidence.
 
-If an orchestrator gave you the worktree, stop here, and report the open findings and each criterion still "Not verified", with its reason. Otherwise push, call the Skill tool with "pr", and open the PR with a `Closes #<N>` line, those findings under `## Open Findings`, and each criterion still "Not verified", with its reason, under `## Evidence`.
+If you were given an integration branch as your base, stop here, and report the open findings, and each criterion still "Not verified" with its reason. Otherwise push, call the Skill tool with "pr", and open the PR with a `Closes #<N>` line, those findings under `## Open Findings`, and those criteria, with their reasons, under `## Evidence`.
