@@ -46,8 +46,7 @@ A **Two-way door** that could harm some users until it is reverted.
 A **One-way door**, a change that brings in anything an **Outsider** wrote, or a change whose claims the agent can't verify.
 
 **Outsider**:
-Someone who is not an owner, member or collaborator of the repo a PR targets.
-A re-vendor's source is an outsider's when the signed-in `gh` user can't push to it.
+Someone who is not an owner, member or collaborator of the repo a PR targets, or, for a re-vendor, a source repo the user can't push to.
 
 **One-way door**:
 A change that is destructive or hard to reverse.
