@@ -13,7 +13,7 @@ metadata:
 Scaffold the per-repo configuration that the engineering skills assume:
 
 - **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)
-- **Labels**: the ones the skills apply to issues, and this repo's names for them
+- **Labels**: this repo's names for the triage, `idea` and `wayfinder` labels
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
@@ -30,7 +30,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `docs/adr/` and any `src/*/docs/adr/` directories
 - `docs/agents/`: does this skill's prior output already exist? Note the names an existing `triage-labels.md` gives the roles, whatever its table's shape.
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
-- Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) On a tracker other than GitHub or GitLab, this decides whether Section B runs.
+- Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.)
 - [Bounded contexts](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense. Almost every repo has just one.
 
 ### 2. Present findings and ask
@@ -70,7 +70,7 @@ Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited (see step 4 for selection rules)
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when Section B ran)
-- On GitHub or GitLab, the labels the tracker lacks, which step 4 creates
+- On GitHub or GitLab, the labels the tracker lacks, which step 4 creates. Read its whole label list: `gh` and `glab` return 30 by default
 
 Let them edit before writing.
 
@@ -108,14 +108,14 @@ On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) d
 
 Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.md`, only when Section B ran.
 
-On GitHub or GitLab, create each label in [labels.json](./labels.json) that the tracker lacks, under this repo's name for it, with the colour and description given there (`glab` wants a `#` before the colour). Leave every label that already exists as it is.
+On GitHub or GitLab, create each label in [labels.json](./labels.json) that the tracker lacks, under this repo's name for it, with the colour and description given there (`glab` wants a `#` before the colour). Leave every label that already exists as it is, so never pass `--force`.
 
 Then write the docs files using the seed templates in this skill folder as a starting point:
 
 - [issue-tracker-github.md](./issue-tracker-github.md): GitHub issue tracker
 - [issue-tracker-gitlab.md](./issue-tracker-gitlab.md): GitLab issue tracker
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker
-- [triage-labels.md](./triage-labels.md): label mapping (only when Section B ran). Redraw an existing one in this table's shape, keeping the names and notes the repo added
+- [triage-labels.md](./triage-labels.md): label mapping. Redraw an existing one in this table's shape, keeping the names and notes the repo added
 - [domain.md](./domain.md): domain doc consumer rules + layout
 
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.

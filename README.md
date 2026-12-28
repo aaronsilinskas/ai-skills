@@ -14,7 +14,7 @@ From your project's root, install the skills, taking every one when asked:
 npx skills add aaronsilinskas/ai-skills
 ```
 
-Then, in your agent, run `/setup-skills` once. It writes the project config the skills read (an `## Agent skills` block and `docs/agents/`), and creates the labels they use on GitHub or GitLab.
+Then, in your agent, run `/setup-skills` once. It writes the project config the skills read (an `## Agent skills` block and `docs/agents/`), and creates the triage, `idea` and `wayfinder` labels on GitHub or GitLab.
 
 To try it, ask the agent to review a file you just changed against `code-quality`, and it reports findings against your project's own glossary, ADRs and standards files. Or type `/to-idea` followed by a sentence about something you noticed. It files that as an `idea`-labeled issue in your tracker.
 

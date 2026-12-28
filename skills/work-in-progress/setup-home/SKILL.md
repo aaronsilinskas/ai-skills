@@ -62,7 +62,7 @@ Fill this template, one row per part, in the order **Sections** lists them:
 | <section> | <part, or blank for a one-part section> | <in step / missing / differs / finding> | <what is missing or differs, or the finding> |
 ```
 
-A part with items in more than one state takes the first of **missing**, **differs** and **finding** it holds, and its Notes count each, such as "7 missing, 4 differ".
+A part with items in more than one state takes the first of **missing**, **differs** and **finding** it holds, and its Notes count each, such as "2 missing, 1 differs".
 
 Send the summary as a message with no question, ending on "When you say you're ready, I'll ask the questions."
 When there is nothing to ask, end on a line saying so instead, and go straight to step 6.
@@ -112,7 +112,7 @@ Then stop: run no check or section, and write nothing.
 Check presence only, never a version or a lock file: how a home installs its skills is the home's choice.
 
 1. **Skills.** The home needs the `aaronsilinskas/ai-skills` skills, known by two **marker** skills, `setup-skills` and `to-idea`: finding both shows the whole set is installed. They are present when, for each marker, the session lists it, as `<skill>` or `<plugin>:<skill>`, or it is a folder in `.claude/skills/` or `.agents/skills/`, in the root or the user's home folder.
-2. **`/setup-skills` output.** A `## Agent skills` line in `AGENTS.md` or `CLAUDE.md`, and `issue-tracker.md`, `domain.md` and `triage-labels.md` in `docs/agents/`.
+2. **`/setup-skills` output.** A `## Agent skills` line in `AGENTS.md` or `CLAUDE.md`, and `docs/agents/issue-tracker.md` and `docs/agents/domain.md`.
 3. **gh.** `gh auth status` succeeds.
 4. **Origin.** `origin` exists and the **Origin URL** pipeline prints an `owner/repo`, which `gh repo view <owner/repo>` reaches; skip the reach test while `gh` is signed out.
 
@@ -138,9 +138,9 @@ Otherwise the report holds these parts in this order, leaving out an empty one, 
 - **Written**: each file created or changed, under its section.
 - **In step**: the parts with nothing to change, in one line.
 - **Left for you**: each declined part, each finding with the action that fixes it, each file left as changed since read, and a leftover `docs/agents/workflow-labels.md`, which the user can delete with the lines that point to it.
-- **Run `/setup-skills`**: each project, the home included, where the user should run it, read from the project's `docs/agents/`; in add mode, only the added project. It needs a first run where `issue-tracker.md` or `domain.md` is missing. It needs one more run, to create the missing labels, where the tracker is GitHub or GitLab and `triage-labels.md` has no `wayfinder:map` row.
+- **Run `/setup-skills`**: each project, the home included, where the user should run it, read from its `docs/agents/`, skipping one whose folder isn't there; in add mode, only the added project. It needs a first run where `issue-tracker.md` or `domain.md` is missing. It needs one more run, to create the missing labels, where the tracker is GitHub or GitLab and `triage-labels.md` has no `wayfinder:map` row.
 - **Skill problems**: each fault of this skill met during the run, such as an instruction that didn't fit the home, with how the run worked around it. Ask the user to report it as an issue on `aaronsilinskas/ai-skills`. These stay out of **Left for you**, which holds only the home's own leftovers.
 - **Commit through a PR** and **Skill installs**: read [commit-and-installs.md](commit-and-installs.md) and write both parts as it says.
 - **Restart**: when the run changed `.claude/settings.json`, tell the user its changes apply from the next session started in the home, since a session reads its settings once, at its start.
 
-Done when the report holds every write, in-step part, leftover and skill problem of this run, and its commands name real files.
+Done when the report holds every write, in-step part, leftover, `/setup-skills` run and skill problem of this run, and its commands name real files.

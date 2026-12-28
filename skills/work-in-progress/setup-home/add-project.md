@@ -23,7 +23,7 @@ Then read the project's **facts** and page name, as [project-registry.md](projec
 
 ## Explore
 
-Read only these parts:
+Read only these parts, and what the end report's **Run `/setup-skills`** needs:
 
 - **Page**: in step when a readable page's `path` is the **Same folder**; a finding on a **taken page name**, and the run writes nothing for this project; missing otherwise.
 - **README link**: in step when `projects/README.md`'s `## Pages` list links the page: the in-step page's name, or the page name.

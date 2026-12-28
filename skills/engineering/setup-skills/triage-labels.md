@@ -1,6 +1,6 @@
 # Triage Labels
 
-The skills speak in terms of roles: five for triage, `idea` for `to-idea`, and five for `wayfinder`. This file maps each role to the actual label string used in this repo's issue tracker.
+The skills speak in terms of roles: five triage states, `idea` for `to-idea`, and five for `wayfinder`. This file maps each role to the actual label string used in this repo's issue tracker.
 
 | Role in the skills    | Label in our tracker  | Meaning                                  |
 | --------------------- | --------------------- | ---------------------------------------- |

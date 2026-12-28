@@ -17,7 +17,7 @@ Issues and specs live in GitHub Issues on `aaronsilinskas/ai-skills`, managed wi
 
 ### Triage labels
 
-Uses the default five triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Uses the default names for the triage, `idea` and `wayfinder:*` labels. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
