@@ -16,6 +16,6 @@ The skills speak in terms of roles: five triage states, `idea` for `to-idea`, an
 | `wayfinder:grilling`  | `wayfinder:grilling`  | Ticket settled by grilling the user      |
 | `wayfinder:task`      | `wayfinder:task`      | Ticket for manual work before a decision |
 
-When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
+When a skill mentions a role, use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use, except the `wayfinder:*` names, which `wayfinder` applies as they are.
