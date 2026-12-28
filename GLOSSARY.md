@@ -42,7 +42,7 @@ A **Two-way door** that could harm no user if it is wrong, such as notes, a wiki
 A **Two-way door** that could harm some users until it is reverted.
 
 **High risk**:
-A **One-way door**, a change that brings in anything an **Outsider** wrote, a change with an acceptance criterion that a review graded "Failed" and no fix has cleared, or a change whose claims the agent can't verify.
+A **One-way door**, a change that brings in anything an **Outsider** wrote, a change with an acceptance criterion that a review graded "Failed" and that neither a fix nor the user's change to the spec has cleared, or a change whose claims the agent can't verify, including any criterion listed as "Not verified".
 
 **Outsider**:
 Someone who is not an owner, member or collaborator of the repo a PR targets, or, for a re-vendor, a source repo the user can't push to.
