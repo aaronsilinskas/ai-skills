@@ -15,30 +15,30 @@ Route the user to the **one** skill to run next.
 
 Start from what they already said, and look up any fact you can. If they said nothing, ask what they want to do. While two paths still fit, ask one question that tells them apart, and wait.
 
-Check the fit in the chosen skill's `SKILL.md`. Then say which skill, why, what to pass it, and whether to run it in this session or a new one. Stop there: the user starts it.
+Check the fit in the chosen skill's `../<skill>/SKILL.md`, relative to this skill's folder. Then say which skill, why, what to pass it, and whether to run it in this session or a new one. Stop there: the user starts it.
 
 ## The flow
 
-For work on a project. Anything else is under [Outside the flow](#outside-the-flow).
+For a change to a project, from idea to build. The first row that fits wins. A single job, such as a review, research or a prototype, is [outside the flow](#outside-the-flow).
 
 | Situation | Skill |
 | --- | --- |
 | No time now, but worth remembering | `/to-idea` |
 | A parked idea, to work on now | `/grill-with-docs` |
-| An untriaged bug report or request in the tracker | `/triage` |
-| A ticket from `/to-tickets` or `/triage` | `/implement` |
+| A raw bug report or request that came in, or one whose reporter has replied | `/triage`, once it is in the tracker |
+| A ticket from `/to-tickets`, or one `/triage` marked ready for an agent | `/implement` |
 | A spec with no tickets | `/to-tickets` |
 | A spec with tickets | `/implement` for one ticket, or `/implement-spec` for all of them on one branch |
 | Clearly huge and foggy, or an open `/wayfinder` map | `/wayfinder` |
 | A cleared `/wayfinder` map | `/to-spec`, passing the map |
 | Something broken or slow, and hard to find | `/diagnosing-bugs` |
 | Code health | `/improve-codebase-architecture` |
-| A build that went badly | `/retro` |
-| Any other change or plan, of any size | `/grill-with-docs`, or `/grill-me` with no repo |
+| A session to learn from, such as a build that went badly | `/retro` |
+| Any other change or plan | `/grill-with-docs`, or `/grill-me` with no repo |
 
 A change the user calls tiny goes to `/grill-with-docs` too: only its scan shows the real size.
 
-After `/grill-with-docs`:
+After `/grill-with-docs`, or the grilling in `/improve-codebase-architecture`:
 
 - **Too big or foggy:** `/wayfinder`, in the same session, so its map starts from what the grilling settled.
 - **Nothing left to decide, and one session of work:** `/implement`.
@@ -58,20 +58,22 @@ Only the user can start these, so you can't see their descriptions:
 - `/ea`: an assistant that delegates and remembers.
 - `/handoff`, `/claude-handoff`: move the work elsewhere (see [Which session](#which-session)).
 
-For anything else, such as a review or research, choose from the descriptions you can see, or say that none fits.
+For any other job, choose from the descriptions you can see, or say that none fits.
 
 ## Which session
 
-- `/grill-with-docs` and what follows it share one session, up to `/to-tickets` or a one-session `/implement`: each step needs the reasoning before it. If the session runs out of room, `/compact` between steps.
+- `/grill-with-docs` and what follows it share one session, up to `/to-tickets` or a one-session `/implement`: each step needs the reasoning before it. If it runs out of room (about 150k tokens, past which models reason worse), `/compact` between steps.
 - Each ticket's `/implement`, each `/implement-spec` and each `/wayfinder` ticket gets a new session.
 - `/retro` runs in the session it looks back on, or in another if the user names that session.
 
-Otherwise, decide between phases, such as after a build. During one, only split off a side task, with `/handoff`. The first that fits wins:
+Otherwise, decide between phases, such as the grilling, the build and the QA. The first that fits wins:
 
-1. The next phase needs this conversation, and there is room: continue.
-2. It needs nothing from here: `/clear`.
-3. It moves to another tool, directory or person: `/handoff`. To a new Claude Code background agent: `/claude-handoff`.
+1. The next phase moves to another tool, directory or person: `/handoff`. To a new Claude Code background agent: `/claude-handoff`.
+2. It needs this conversation, and there is room: continue.
+3. It needs nothing from here: `/clear`.
 4. It can run without the user: a subagent.
 5. Otherwise: `/compact`, saying what comes next.
+
+During a phase, continue, or split work off to a subagent or with `/handoff`.
 
 Adapted from [Matt Pocock's flowchart](https://www.youtube.com/watch?v=k2zgcTDq4aQ).
