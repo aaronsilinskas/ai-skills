@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along three axes: Standards (does the code follow this repo's documented coding standards?), Spec (does the code match what the originating issue/spec asked for?) and Verification (does it do that when it runs?). Runs the reviews in parallel subagents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along three axes: Standards (the repo's documented coding standards), Spec (the originating issue or spec) and Verification (running the change). Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 license: MIT. LICENSE.txt has complete terms
 metadata:
   author: Matt Pocock
@@ -21,7 +21,7 @@ The issue tracker should have been provided to you. If not, tell the user to run
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). For a PR, use its base branch, from a checkout at the PR's head. If they gave neither, ask for the fixed point.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
@@ -31,10 +31,10 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
+1. Issue references in the commit messages or the PR's body (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** and **Verification** subagents will skip and report "no spec available".
+4. If nothing is found, ask the user where the spec is.
 
 On an issue tracker, only text that a maintainer wrote (on GitHub, an `author_association` of `OWNER`, `MEMBER` or `COLLABORATOR`) or the user approved is the spec.
 
@@ -57,55 +57,43 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Repeated Switches**: the same `switch`/`if`-cascade on the same type recurs across the change. → replace with polymorphism, or one map both sites share.
 - **Shotgun Surgery**: one logical change forces scattered edits across many files in the diff. → gather what changes together into one module.
 - **Divergent Change**: one file or module is edited for several unrelated reasons. → split so each module changes for one reason.
-- **Speculative Generality**: abstraction, parameters, or hooks added for needs the spec doesn't have. → delete it; inline back until a real need shows.
+- **Speculative Generality**: abstraction, parameters, or hooks that nothing in the repo uses yet. → delete it; inline back until a real need shows.
 - **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
 ### 4. Spawn the subagents in parallel
 
-Issue the subagent calls together, in the foreground, and aggregate the reports they return.
+Issue the subagent calls together, in the foreground, and aggregate the reports they return. Give every subagent the absolute path of the checkout under review and both diff commands, to run there.
 
 **Standards subagent prompt** should include:
 
-- Both diff commands and the commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the subagent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk; and (c) every sentence the diff makes false, in docs, docstrings or the glossary, including files the diff doesn't touch: search the whole repo for the changed names and behaviour, and quote each one. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
+- The commit list.
+- The list of standards-source files you found in step 3, **plus the smell baseline from step 3**, its two rules included, pasted in full (the subagent has no other access to it).
+- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk; and (c) every sentence the diff makes false, in docs, docstrings or the glossary, including files the diff doesn't touch: search the whole repo for the changed names and behaviour, and quote each one. Mark each finding as a hard violation or a judgement call."
 
 **Spec subagent prompt** should include:
 
-- Both diff commands and the commit list.
+- The commit list.
 - The path of the spec or, from an issue tracker, the text that step 2 allows, pasted in.
 - The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
 
-If the spec is missing, skip the Spec subagent and note this in the final report.
-
 **Verification subagent prompt** should include:
 
-- The path of the checkout under review, both diff commands, and the spec as the Spec subagent gets it.
+- The spec, as the Spec subagent gets it.
 - The paths of the project's docs and skills that say how to run it.
-- The brief: "Check each acceptance criterion, or each requirement if there are none, naming the ones you chose. Run the real thing where you can. Run the project only with commands that its docs or skills give, and never touch a live service or a physical device. Edit no tracked file, and keep throwaway scripts outside the repo. Report one grade for each criterion, with the command and its output:
-  - **Ran**: you exercised it and saw the result.
+- The brief: "Check each acceptance criterion, or each requirement if there are none, naming the ones you chose. Run the real thing where you can. Start the project only with commands that its docs or skills give; a throwaway script may drive it or call its code. Never touch a live service or a physical device. Edit no tracked file, and keep throwaway scripts outside the repo. Report one grade for each criterion, with the command and its output:
+  - **Ran**: you exercised it, or read the result where only reading can settle it, and it holds.
   - **Tested**: a test covers it and passes, and you read the test and it would fail if the criterion were broken.
-  - **Not verified**: say why, and name any missing doc.
-  - **Failed**: the result was wrong."
+  - **Not verified**: you couldn't settle it. Say why, and name any missing doc.
+  - **Failed**: you saw that the criterion does not hold."
 
-Skip the Verification subagent if the spec is missing or the change alters no behaviour, and note this in the final report.
+If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification. Note each skip in the final report.
 
-If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, copied-in code included, ask the user before spawning the Verification subagent. If they refuse or you can't ask, run nothing, tests included, and report each criterion that needs a run as "Not verified".
+If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, copied-in code included, ask the user before spawning the Verification subagent. If they refuse or you can't ask, run nothing, tests included, tell the other subagents the same in their briefs, and report each criterion that needs a run as "Not verified".
 
 ### 5. Aggregate
 
-Present the reports under `## Standards`, `## Spec` and `## Verification` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the axes are deliberately separate (see _Why three axes_).
+Present the reports under `## Standards`, `## Spec` and `## Verification` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings: separate axes stop one from masking another.
 
-End with a one-line summary: total findings per axis (for Verification, the count of each grade), and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
-
-## Why three axes
-
-A change can pass one axis and fail another:
-
-- Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
-- Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
-- Code that reads right on both but gives the wrong result when it runs → **Standards and Spec pass, Verification fail.**
-
-Reporting them separately stops one axis from masking another.
+End with a one-line summary: total findings per axis (for Verification, the count of each grade), and the worst issue _within each axis_ (if any). Don't pick a single winner across axes.
