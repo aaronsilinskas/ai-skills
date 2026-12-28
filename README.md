@@ -2,7 +2,7 @@
 
 [Agent Skills](https://agentskills.io/) for building software with a coding agent. They take an idea from an interview to a spec, tickets, tested code and a reviewed pull request. Around that flow, they add quality bars for production code and tests, a push-back pass on comments, rules for embedded Python on constrained hardware, and a quick way to park an idea as an issue.
 
-Most of the skills started as copies of [Matt Pocock's skills](https://github.com/mattpocock/skills). Huge thanks to Matt for the foundation. Each copied skill names him as its author and carries his MIT license.
+Most of the skills are [Matt Pocock's](https://github.com/mattpocock/skills) work, copied here under his MIT license; each one names him as its author. Huge thanks to Matt for the foundation.
 
 The repo also hosts two Claude Code plugins, which don't need the skills.
 
@@ -43,7 +43,7 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | [research](skills/engineering/research/SKILL.md) | You or model | Investigates a question against primary sources in a background agent, and leaves a cited Markdown file in the repo. |
 | [retro](skills/engineering/retro/SKILL.md) | You | Looks back over a session and suggests improvements to the agent's environment: checks, standards, docs and tooling. |
 | [setup-matt-pocock-skills](skills/engineering/setup-matt-pocock-skills/SKILL.md) | You | Sets a project up for the engineering skills: its issue tracker, triage labels and domain docs. Run it once per project, before the others. |
-| [tdd](skills/engineering/tdd/SKILL.md) | You or model | Test-driven development with a red-green-refactor loop, one vertical slice at a time. |
+| [tdd](skills/engineering/tdd/SKILL.md) | You or model | Test-driven development with a red-green loop, one vertical slice at a time. |
 | [test-quality](skills/engineering/test-quality/SKILL.md) | You or model | A quality bar for the tests themselves (naming, one behavior per test, coverage traced to guarantees) plus per-language mocking guides. `tdd` owns the red-green loop; this is the review pass. |
 | [to-idea](skills/engineering/to-idea/SKILL.md) | You | Captures a discovery as a lightweight `idea`-labeled issue: a stub to come back to, not a spec. It reads the label from the project's triage-labels doc. |
 | [to-spec](skills/engineering/to-spec/SKILL.md) | You | Turns the current conversation into a spec and publishes it to your issue tracker. |

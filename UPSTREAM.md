@@ -1,6 +1,6 @@
 # Upstream baseline
 
-Many of this repo's skills started as copies of [Matt Pocock's skills](https://github.com/mattpocock/skills). They are this repo's own now, and are edited here. This file records the upstream commit they were last compared with, so a later fix of his can be pulled in by hand.
+Many of this repo's skills are copies of [Matt Pocock's skills](https://github.com/mattpocock/skills), owned and edited here. This file records the upstream commit they were last compared with, so a later fix of his can be pulled in by hand.
 
 - **Repo:** `mattpocock/skills`, branch `main`
 - **Sha:** `a4351dd`

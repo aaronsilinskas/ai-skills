@@ -77,5 +77,5 @@ python3 -B -m unittest discover -s skills/<bucket>/<skill>/tests
 
 ## Upstream
 
-Many of the skills started as copies of [Matt Pocock's](https://github.com/mattpocock/skills), and are now this repo's own: edit them here like any other skill.
+The skills copied from [Matt Pocock's](https://github.com/mattpocock/skills) are this repo's own, and are edited here.
 [`UPSTREAM.md`](UPSTREAM.md) records the commit they were last compared with, and how to pull in a later fix by hand.

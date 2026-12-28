@@ -87,6 +87,11 @@ skills_at() {
     sed -nE 's#^skills/([^/]+/[^/]+)/SKILL\.md$#\1#p' | sort
 }
 
+# Compared by count, not by name, since a copy may be renamed here.
+credited="$(grep -lxF '  source: https://github.com/mattpocock/skills' "$ROOT"/skills/*/*/SKILL.md | wc -l)"
+[[ $credited -eq ${#COPIED_SKILLS[@]} ]] ||
+  error "COPIED_SKILLS lists ${#COPIED_SKILLS[@]} skills, but $((credited)) under skills/ name mattpocock/skills as their source"
+
 if [[ $# -gt 0 ]]; then
   base_ref="$1"
 else
