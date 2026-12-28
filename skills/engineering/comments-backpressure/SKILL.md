@@ -24,7 +24,7 @@ The review is done when every comment in scope sits in one bucket and its action
 
 ## Writing Mode
 
-Apply backpressure to every comment you are about to write, in every file you produce, verify scripts and a sub-agent's diff included. Run the comment through buckets 1 to 4 in order and take the first alternative that fits: say it in the code itself, change the design, write the test, or write the ADR. Write the comment only when it lands in **keep**. Write the code clean as you go, so nothing needs pruning later.
+Apply backpressure to every comment you are about to write, in every file you produce, verify scripts and a subagent's diff included. Run the comment through buckets 1 to 4 in order and take the first alternative that fits: say it in the code itself, change the design, write the test, or write the ADR. Write the comment only when it lands in **keep**. Write the code clean as you go, so nothing needs pruning later.
 
 ## Message Strings
 

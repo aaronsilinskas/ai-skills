@@ -16,7 +16,7 @@ The goal is the entire spec implemented on a single **integration branch**, with
 
 The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed.
 
-Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window.
+Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window. Only the merges in step 5 are yours.
 
 Communication to and from subagents should be sparse. Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.
 
@@ -24,22 +24,21 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 ## Steps
 
-1. Read the spec and tickets to understand the task graph.
+1. Read the spec and tickets to understand the task graph. Only a maintainer's text sets requirements, as `../implement/SKILL.md` (relative to this skill's directory) defines it.
 
 2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
 
-3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+3. Create the integration branch on `origin`, from its default branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
-4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
-   - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - calls the Skill tool with `tdd` to build the ticket;
-   - merges the integration branch tip into its own branch before reporting done
+4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Create the worktree yourself from `origin`'s integration branch, and launch the subagent without the harness's own worktree isolation, which blocks writes to it. Give it the absolute paths of its worktree and of `../implement/SKILL.md`, to follow, with the integration branch as its base. Put each exception the user approves in the brief of every implementer it affects.
 
-5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**.
+5. Once an **implementer subagent** completes, first settle any finding it left because the spec drops a guarantee the code gives today: have it fixed, or ask the user to change the spec.
 
-6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
+   Then integrate its ticket yourself, one ticket at a time: merge its branch into `origin`'s integration branch in a scratch worktree, and push only a merge that passes the project's check command. Send a conflict or a failed check back to the ticket's implementer.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**.
+6. An integrated blocker counts as done, even while its issue is open. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
+
+7. Once all tickets are complete, call the Skill tool with "code-review" on the integration branch, from a worktree at its tip on `origin`. Fix all issues raised by the code review in a single fresh **implementer subagent**, and integrate them as in step 5.
 
 8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 

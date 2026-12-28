@@ -19,7 +19,7 @@ Skills follow [Matt's authoring conventions](https://github.com/mattpocock/skill
 - Quote any `description:` that contains `: `.
 - A skill's directory takes its frontmatter `name:`.
 - Every skill ships `agents/openai.yaml` in Matt's shape. User-invoked skills set `policy.allow_implicit_invocation: false`.
-- Spell it "sub-agent".
+- Spell it "subagent", without a dash.
 - A skill copied from someone else keeps its credit: their license, unmodified, as `LICENSE.txt` in the skill's folder, a `license:` line in the frontmatter, and `author` and `source` under `metadata`. A second source gets a `CREDITS.md`, as in `pr`.
 - Write a skill as instructions an agent carries out with judgement. Keep a script only where it must run with no agent present, such as a commit hook's body, or where its logic is too fiddly to state in prose.
 

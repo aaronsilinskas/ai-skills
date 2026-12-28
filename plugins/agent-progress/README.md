@@ -26,7 +26,8 @@ The next time the session launches a subagent, a progress bar appears above the 
 - `mcp__agent-progress__progress` (optional): the main session reports a plan (`title`, `tasks`, `done`, `finished`). The bar then counts accepted tasks out of the planned ones rather than agents, and the panel lists tasks that haven't started yet. A task is matched to its subagent when the task title equals the Agent tool's `description`. Only the main session can call it; a call from a subagent is ignored.
 
 You don't need any particular prompt for this. Asking Claude to "report progress with the progress tool" when you hand it a big delegated job is enough to get the plan view.
-A session that orchestrates sub-agents can follow **Show the plan** in the pocock-sidecar skill's [ea notes](../../skills/work-in-progress/pocock-sidecar/ea.md#show-the-plan) for when to call each field.
+The session then sends the whole plan once it is settled, raises `done` as each task is accepted, sends new `tasks` under the same `title` when the plan changes, and sends `finished: true` at the end.
+Steps no subagent runs, such as a shell job or a step of your own, can be tasks too: the session counts them in `done` itself, and the panel lists them as planned until the plan finishes.
 
 Cost is a rough estimate from token counts and a built-in price table (`PRICES` in `hooks/register.tsx`, list prices as of 2026-11), not a bill. Cache writes are priced at the 1-hour rate.
 

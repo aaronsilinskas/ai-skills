@@ -13,7 +13,7 @@ Synthesize what's already known from the conversation, publish, and return to th
 
 The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
 
-`idea` is a role, like the triage roles. Its label string comes from the `idea` row in `docs/agents/triage-labels.md`. If that file or the row is missing, use the label `idea`.
+`idea` is a role, like the triage roles. Use the label the vocabulary maps it to, or `idea` if it maps none.
 
 ## Process
 
