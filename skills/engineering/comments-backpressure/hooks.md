@@ -12,6 +12,7 @@ For each hook the user wants, in the repo:
 1. For a script hook, copy its script to `scripts/hooks/`, unless the repo's docs name another folder for hook scripts.
 2. Add its entry below to the `hooks:` list of the `repo: local` item in `.pre-commit-config.yaml`, adding that item if there is none. For a script hook, put the copy's path in `entry`.
 3. Exclude the paths that hold vendored or third-party text, with an `exclude:` on the entry or at the config's top level.
+4. If the clone has no pre-commit Git hook yet, run `pre-commit install` from its main checkout. Without it, the entries run only by hand.
 
 ```yaml
 - id: section-banners
@@ -31,6 +32,6 @@ For each hook the user wants, in the repo:
 
 Copy the `prose-marks` entry exactly. Its double quotes let YAML decode the escapes, where single quotes crash the hook. Its `|` alternation matches whole characters, where a `[...]` class matches single UTF-8 bytes and hits the en dash.
 
-The install is done when `pre-commit run <id> --all-files` passes for each new entry, or the user has seen its hits.
+The install is done when the clone has the Git hook and each new entry passes `pre-commit run <id> --all-files`, or the user has seen its hits.
 
 When this skill updates, copy each script again: the repo runs its own copy.
