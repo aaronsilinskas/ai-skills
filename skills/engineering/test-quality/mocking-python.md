@@ -33,8 +33,9 @@ type-check without a test-only `Protocol` or a stray `cast`:
 
 - **A fake of a class the project owns subclasses the real base**, overriding
   only what the test needs. When the base's signature changes, the checker
-  flags the fake. Don't `cast` it, and don't add a production `Protocol` for
-  the test's sake.
+  flags the fake, but only if its overrides are annotated: mypy skips
+  unannotated ones unless it runs with `--strict`. Don't `cast` it, and don't
+  add a production `Protocol` for the test's sake.
 - **A fake of a third-party type gets one typed cast helper**, beside the fake.
   The helper is the only place the fake is passed off as the real type, and
   call sites use it. For a module that exists only as type stubs, so the test
