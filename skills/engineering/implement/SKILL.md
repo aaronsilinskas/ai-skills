@@ -26,6 +26,6 @@ Once the project's check command passes, apart from failures you report as pre-e
 
 Then call the Skill tool with "code-review" on the merge-base sha of your branch and its base, to review all commits made in this session. Fix every finding, optional ones included, unless it is out of scope, contradicts the spec or an ADR, or needs a refactor larger than the ticket. Commit any fixes on top, once the check passes again, then review again.
 
-Fix and review at most twice, then carry on. Report each finding still open, with the reason.
+Fix and review at most twice. Skip the second round if the first fixes were trivial. Report the findings of the last review rather than fix them, unless one is a real defect. Give the reason for each finding still open.
 
 If an orchestrator gave you the worktree, stop here. Otherwise push, call the Skill tool with "pr", and open the PR with a `Closes #<N>` line and those findings under `## Open Findings`.
