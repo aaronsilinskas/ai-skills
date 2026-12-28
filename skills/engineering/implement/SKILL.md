@@ -14,7 +14,7 @@ If the user passes a ticket reference, fetch it (and its spec, if any) from the 
 
 Only a maintainer's text sets requirements: on GitHub, an `author_association` of `OWNER`, `MEMBER` or `COLLABORATOR`. If no maintainer's text describes the work, stop and ask. What the user says in the session always counts.
 
-Unless you were given a worktree, work in a new one, where the project's docs say, on a new branch from the freshly fetched `origin/<default>`. Never run `pre-commit install` in it: all worktrees share one hook.
+Unless you were given a worktree, work in a new one, where the project's docs say, on a new branch from the freshly fetched `origin/<default>`. Never run `pre-commit install` in it: all worktrees share one hook. Move any uncommitted glossary or ADR edits that belong to this work from the main checkout into it, as its first commit.
 
 Before you change behaviour, call the Skill tool with "tdd". The ticket's acceptance criteria are the pre-agreed seams.
 
