@@ -89,9 +89,9 @@ These skills are still being vetted, and their behaviour may change.
 
 ## Install options
 
-- **Keep it current** by running the same `npx skills add` command again. `npx skills update` also works.
+- **Keep it current** by running the same `npx skills add` command again. `npx skills update` also works, but it doesn't add skills you don't have yet, such as a renamed one.
   After an update, run `/setup-home` again in each home, so its home rules match the new seed: a home without the current rules has no leak check.
-- **Installed before `setup-skills`?** Run the install command again to get it. Then run `npx skills remove` and pick the skill it replaces, the setup skill named after Matt.
+- **Installed before `setup-skills`?** Run the install command again to get it. Then run `npx skills remove` (add `-g` for a personal install) and pick the skill it replaces, the setup skill named after Matt.
 - **Already have Matt's skills?** Install only from this repo. All the copies here except `setup-skills` have the same names as his, so installing from both leaves you with whichever came last. If you have his Claude Code plugin, uninstall it, or his skills show up beside these as `mattpocock-skills:<name>`.
 - **Install per project.** A personal install (`-g`, or a skill in `~/.claude/skills`) overrides the same-named project skill in every project on the machine.
 - **Take every skill.** Many of them call each other, and installing only some with `-s` hasn't been tested.
