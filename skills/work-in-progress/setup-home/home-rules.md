@@ -1,14 +1,12 @@
 # Home rules
 
-The home rules are a `## Home` section, from [seeds/home-rules.md](seeds/home-rules.md), telling an agent in the home where it is, which project a request targets, where that project's facts live, and what its public text may name.
-The section is this skill's, kept equal to the seed, so the seed's opening line tells the user a home's own rules go in a section of their own.
-Its **Leak check** rule is the home's only leak check; a home keeps its allow list of outside paths and repos that public text may name in a section of its own.
+The home rules are the `## Home` section, kept equal to [seeds/home-rules.md](seeds/home-rules.md).
 
 ## `## Home` section
 
 **The section** runs from the first **`## Home` line** to the line before the next `## ` heading, or to the file's end. It is in step when, its trailing blank lines aside, it equals the seed.
 
-**The file.** Put the section in `AGENTS.md` when `CLAUDE.md` only imports it, else in the one file there.
+**The file.** Put the section in `AGENTS.md` when `CLAUDE.md` only imports it or is a symlink to it, else in the one file there.
 When both hold their own content, use the one holding an in-step section; with none, ask in this part's question, leading with the one holding a `## Home` line, else the `## Agent skills` line.
 This part never creates the other file.
 
@@ -19,8 +17,8 @@ This part never creates the other file.
 
 ## CLAUDE.md import
 
-Claude Code loads `CLAUDE.md` and never `AGENTS.md` on its own, so a Claude session gets `AGENTS.md` only when `CLAUDE.md` imports it: the **import** is a line `@AGENTS.md` or `@./AGENTS.md`, whitespace aside.
-The part is in step when `AGENTS.md` is absent or the import is there.
+Claude Code skips `AGENTS.md` when a `CLAUDE.md` or `CLAUDE.local.md` is there, and older versions never read it, so `CLAUDE.md` imports it: the **import** is a line `@AGENTS.md` or `@./AGENTS.md`, whitespace aside.
+The part is in step when `AGENTS.md` is absent, the import is there, or `CLAUDE.md` is a symlink to `AGENTS.md`.
 Otherwise propose:
 
 - with no `CLAUDE.md`: create it holding the one line `@AGENTS.md`;

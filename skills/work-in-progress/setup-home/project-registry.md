@@ -10,7 +10,7 @@ A page is **readable** when every frontmatter line is `key: value` (blank and `#
 Other tools add keys of their own; this skill reads only its four.
 The **page name** is the repo part of the project's origin `owner/repo`.
 A project's **facts** are the values its page would hold: `path` as a **Home path**, `github` as GitHub's own `nameWithOwner`, and `public` as whether its `visibility` is `PUBLIC`, read with the **Origin URL** pipeline and `gh repo view <owner/repo> --json nameWithOwner,visibility`.
-The **home's page** is the readable page whose `path` is the **Same folder** as the root.
+The home's `path` is its **main checkout**, so the **home's page** is the readable page whose `path` is the **Same folder** as that.
 A **taken page name** is a `projects/<page name>.md` that exists but is unreadable or names another folder: the user renames one of the two projects.
 
 ## Read
@@ -33,7 +33,7 @@ A **taken page name** is a `projects/<page name>.md` that exists but is unreadab
   With several candidates, offer each as an option, naming where it was found, and `none`.
   The part is in step when every readable page sets `check`, whatever its value.
 
-Each of these is a finding with no write, listed under **Left for you**; the summary names a `no page` link in **README link**'s row, a page whose checkout can't be read in **Check**'s, and the rest in **Page**'s:
+Each of these is a finding with no write, listed under **Left for you**; the summary names a link to a missing page in **README link**'s row, a page whose checkout can't be read in **Check**'s, and the rest in **Page**'s:
 
 - an unreadable page, naming what is wrong;
 - a readable page that differs from GitHub, naming the key and GitHub's answer, or whose repo `gh repo view` can't reach;

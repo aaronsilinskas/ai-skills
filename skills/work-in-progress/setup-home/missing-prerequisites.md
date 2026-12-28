@@ -13,4 +13,3 @@ List every missing prerequisite in one message, one row per distinct fix, in thi
 ## Close
 
 End with an ask that names each fix, such as "Install the `aaronsilinskas/ai-skills` skills, then run `/setup-skills`", and tell the user to run this skill again once the fixes are in.
-Run no section and write nothing.
