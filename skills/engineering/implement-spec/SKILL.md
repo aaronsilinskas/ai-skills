@@ -32,7 +32,9 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Create the worktree yourself from `origin`'s integration branch, and launch the subagent without the harness's own worktree isolation, which blocks writes to it. Give it the absolute paths of its worktree and of `../implement/SKILL.md`, to follow, with the integration branch as its base. Put each exception the user approves in the brief of every implementer it affects.
 
-5. Once an **implementer subagent** completes, first settle any finding it left because the spec drops a guarantee the code gives today: have it fixed, or ask the user to change the spec.
+5. If an **implementer subagent** sent its ticket back to `needs-triage`, don't integrate it: tell the user, and carry on with the tickets it doesn't block.
+
+   Once an **implementer subagent** completes, first settle any finding it left because the spec drops a guarantee the code gives today: have it fixed, or ask the user to change the spec.
 
    Then integrate its ticket yourself, one ticket at a time: merge its branch into `origin`'s integration branch in a scratch worktree, and push only a merge that passes the project's check command. Send a conflict or a failed check back to the ticket's implementer.
 
