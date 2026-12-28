@@ -9,3 +9,5 @@ metadata:
 ---
 
 Call the Skill tool twice, for "grilling" and "domain-modeling".
+
+Before the first round, scan the code, ADRs and open issues the change touches, and open with what you found: whether it is still needed, dependencies, conflicts with past decisions, and the real size of the change.

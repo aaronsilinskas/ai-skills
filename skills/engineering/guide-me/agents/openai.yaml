@@ -1,0 +1,5 @@
+interface:
+  display_name: "Guide Me"
+  short_description: "Find the right skill to use next"
+policy:
+  allow_implicit_invocation: false
