@@ -1,6 +1,6 @@
 ---
 name: guide-me
-description: Ask which skill to use next. It asks what you want to do, then names one skill and says why.
+description: Say what you want to do, and get the one skill to use next and why.
 argument-hint: "what you want to do (or leave blank to be asked)"
 disable-model-invocation: true
 license: MIT. LICENSE.txt has complete terms
@@ -13,36 +13,40 @@ metadata:
 
 Route the user to the **one** skill to run next.
 
-Start from what they already said, and look up any fact you can. While two paths still fit, ask the one question that tells them apart, then wait for the answer.
+Start from what they already said, and look up any fact you can. If they said nothing, ask what they want to do. While two paths still fit, ask the one question that tells them apart, then wait for the answer.
 
 Read the chosen skill's `SKILL.md` to check that it fits. Then name it, what to pass it, why it fits, and whether to run it in this session or a new one. Stop there: the user starts it.
 
 ## The flow
 
+For work on a project. Anything else is under [Outside the flow](#outside-the-flow).
+
 | Situation | Skill |
 | --- | --- |
 | No time now, but worth remembering | `/to-idea` |
-| A parked idea, to work on now | `/grill-with-docs`, which first checks it is still needed |
-| A raw bug report or request | `/triage` |
+| A parked idea, to work on now | `/grill-with-docs` |
+| A raw bug report or request in the tracker, usually someone else's | `/triage` |
 | A ticket from `/to-tickets` or `/triage` | `/implement` |
+| A spec with no tickets | `/to-tickets` |
+| A spec with tickets | `/implement` for one ticket at a time, or `/implement-spec` for all of them, in parallel on one branch |
 | Clearly huge and foggy, or an open `/wayfinder` map | `/wayfinder` |
 | A cleared `/wayfinder` map | `/to-spec`, passing the map |
-| Something broken and hard to find | `/diagnosing-bugs` |
+| Something broken or slow, with a cause that is hard to find | `/diagnosing-bugs` |
 | Code health | `/improve-codebase-architecture` |
 | A build that went badly | `/retro` |
-| Any other work, of any size | `/grill-with-docs`, or `/grill-me` with no repo |
+| Any other change or plan, of any size | `/grill-with-docs`, or `/grill-me` with no repo |
 
-A change the user calls tiny goes to `/grill-with-docs` too: its scan finds the real size, hidden dependencies and conflicts with ADRs.
+A change the user calls tiny goes to `/grill-with-docs` too: only its scan shows the real size.
 
 After `/grill-with-docs`:
 
-- **Too big or foggy:** `/wayfinder`, which turns the grilling into its map.
+- **Too big or foggy:** `/wayfinder`, in the same session, so its map starts from what the grilling settled.
 - **Nothing left to decide, and one session of work:** `/implement`.
-- **Larger:** `/to-spec`, then `/to-tickets`. Then `/implement` for one ticket at a time, or `/implement-spec` for the whole spec, in parallel on one branch.
+- **Larger:** `/to-spec`, then `/to-tickets`, then build it as a spec with tickets.
 
 ## Outside the flow
 
-Only the user can start these:
+You can't see the descriptions of these, since only the user can start them:
 
 - `/setup-skills`: once per project, before the skills that use its issue tracker.
 - `/wait-what`: the last message didn't land.
@@ -52,15 +56,15 @@ Only the user can start these:
 - `/loop-me`: specify recurring work to delegate.
 - `/setup-home`: make a repo the home for sessions across projects, or add a project to it.
 - `/ea`: an assistant that delegates work and remembers what it learns.
-- `/handoff` and `/claude-handoff`: see below.
+- `/handoff`, `/claude-handoff`: move the work elsewhere, as [Which session](#which-session) says.
 
-If nothing here fits, choose from the skills whose descriptions you can see, or say that none fits.
+For other needs, such as a review or research, choose from the skills whose descriptions you can see, or say that none fits.
 
 ## Which session
 
-- `/grill-with-docs` and what follows it share one session, up to `/to-tickets` or a one-session `/implement`: each step needs the reasoning before it.
+- `/grill-with-docs` and what follows it share one session, up to `/to-tickets` or a one-session `/implement`: each step needs the reasoning before it. If the session runs out of room, `/compact` between steps.
 - Each ticket's `/implement`, each `/implement-spec` and each `/wayfinder` ticket gets a new session.
-- `/retro` runs in the session it looks back on.
+- `/retro` runs in the session it looks back on, or in another if the user names that session.
 
 Otherwise, decide between phases (after the grilling, after the build), not during one. The first that fits wins:
 

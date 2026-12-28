@@ -23,4 +23,4 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 2. **Publish it** to the project issue tracker, using the issue tracker docs you were given, with exactly one label: the one resolved for the `idea` role. An idea is a raw parking-lot entry, not a triaged or specified task.
 
-3. **Report** the issue URL, tell the user to run `/grill-with-docs` when they revisit it, since the project may have changed enough by then to drop the idea or change its approach, and return to what you were doing.
+3. **Report** the issue URL, and tell the user to run `/grill-with-docs` when they revisit it: the project may have changed enough by then to drop the idea or change its approach. Then return to what you were doing.
