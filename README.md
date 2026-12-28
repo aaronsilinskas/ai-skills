@@ -1,17 +1,16 @@
 # Agent Skills
 
-A few extra, optional [Agent Skills](https://agentskills.io/) that build on [Matt Pocock's skills](https://github.com/mattpocock/skills), for people who want them. They add quality bars for production code and tests, a push-back pass on comments, rules for embedded Python on constrained hardware, and a quick way to park an idea as an issue.
+[Agent Skills](https://agentskills.io/) for building software with a coding agent. They take an idea from an interview to a spec, tickets, tested code and a reviewed pull request. Around that flow, they add quality bars for production code and tests, a push-back pass on comments, rules for embedded Python on constrained hardware, and a quick way to park an idea as an issue.
 
-The overlay sits on top of Matt's skills and depends on them, so install his first. Huge thanks to Matt for the foundation.
+Most of the skills started as copies of [Matt Pocock's skills](https://github.com/mattpocock/skills). Huge thanks to Matt for the foundation. Each copied skill names him as its author and carries his MIT license.
 
 The repo also hosts two Claude Code plugins, which don't need the skills.
 
 ## Quick start
 
-From your project's root, install Matt's skills, then the overlay, taking every skill when asked:
+From your project's root, install the skills, taking every one when asked:
 
 ```bash
-npx skills add mattpocock/skills
 npx skills add aaronsilinskas/ai-skills
 ```
 
@@ -21,17 +20,49 @@ To try it, ask the agent to review a file you just changed against `code-quality
 
 ## Skills
 
-*Invoked by:* "You" means the skill runs only when you type it (`/to-idea`). "You or model" means the agent can also pick it up on its own from its description. None of these shares a name with one of Matt's skills.
+*Invoked by:* "You" means the skill runs only when you type it (`/to-idea`). "You or model" means the agent can also pick it up on its own from its description.
 
 ### Engineering
 
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
+| [ask-matt](skills/engineering/ask-matt/SKILL.md) | You | Tells you which skill or flow fits your situation, among the skills that came from Matt. |
 | [code-quality](skills/engineering/code-quality/SKILL.md) | You or model | A language-neutral review bar for production code: readability, right-sized optimization, public-API discipline, type coverage. It judges against the project's `GLOSSARY.md`, ADRs and standards files, and hands embedded targets to `embedded-python`. |
+| [code-review](skills/engineering/code-review/SKILL.md) | You or model | Reviews the changes since a commit, branch or tag along two axes, in parallel sub-agents: does the code follow the project's standards, and does it do what the issue or spec asked for. |
+| [codebase-design](skills/engineering/codebase-design/SKILL.md) | You or model | A shared vocabulary for designing deep modules: a lot of behaviour behind a small interface, at a clean seam, testable through that interface. |
 | [comments-backpressure](skills/engineering/comments-backpressure/SKILL.md) | You or model | Makes the code carry its own intent. Each comment is sorted into remove, design change, test, ADR or keep, and only a non-obvious why survives. It carries section-banners and work-tracking commit hooks that refuse banner comments and work-tracking references in comments, and a prose-marks hook that refuses em dashes and curly quotes in Markdown. |
+| [diagnosing-bugs](skills/engineering/diagnosing-bugs/SKILL.md) | You or model | A diagnosis loop for hard bugs and performance regressions. It first builds a check that fails on this bug, then narrows it down, fixes it and adds a regression test. |
+| [domain-modeling](skills/engineering/domain-modeling/SKILL.md) | You or model | Builds and sharpens a project's domain model: challenges fuzzy terms, and updates `GLOSSARY.md` and ADRs as decisions are made. |
 | [embedded-python](skills/engineering/embedded-python/SKILL.md) | You or model | Rules for CircuitPython, MicroPython and other constrained hardware, where allocations and GC pauses matter: no allocation on hot paths, mutate in place, plain loops, runtime-safe typing. The agent applies them while writing the code, not only at review. |
-| [test-quality](skills/engineering/test-quality/SKILL.md) | You or model | A quality bar for the tests themselves (naming, one behavior per test, coverage traced to guarantees) plus per-language mocking guides. Matt's `tdd` owns the red-green loop; this is the review pass. |
+| [grill-with-docs](skills/engineering/grill-with-docs/SKILL.md) | You | Interviews you about a plan until it is sharp, and records the terms and decisions in `GLOSSARY.md` and ADRs as you go. |
+| [implement](skills/engineering/implement/SKILL.md) | You | Builds the work in a spec or a set of tickets, test-first with `tdd`, and closes with `code-review`. |
+| [implement-spec](skills/engineering/implement-spec/SKILL.md) | You | Builds a whole spec on one integration branch, running sub-agents in parallel on the tickets that are ready. |
+| [improve-codebase-architecture](skills/engineering/improve-codebase-architecture/SKILL.md) | You | Scans a codebase for modules worth deepening, shows them in an HTML report, then interviews you about the one you pick. |
+| [pr](skills/engineering/pr/SKILL.md) | You or model | Shapes a pull request's body: the smallest visual that makes the change clear, before and after evidence, and how dangerous the merge is. |
+| [prototype](skills/engineering/prototype/SKILL.md) | You or model | Builds a throwaway prototype to answer a design question, about state and logic or about what a UI should look like. |
+| [research](skills/engineering/research/SKILL.md) | You or model | Investigates a question against primary sources in a background agent, and leaves a cited Markdown file in the repo. |
+| [retro](skills/engineering/retro/SKILL.md) | You | Looks back over a session and suggests improvements to the agent's environment: checks, standards, docs and tooling. |
+| [setup-matt-pocock-skills](skills/engineering/setup-matt-pocock-skills/SKILL.md) | You | Sets a project up for the engineering skills: its issue tracker, triage labels and domain docs. Run it once per project, before the others. |
+| [tdd](skills/engineering/tdd/SKILL.md) | You or model | Test-driven development with a red-green-refactor loop, one vertical slice at a time. |
+| [test-quality](skills/engineering/test-quality/SKILL.md) | You or model | A quality bar for the tests themselves (naming, one behavior per test, coverage traced to guarantees) plus per-language mocking guides. `tdd` owns the red-green loop; this is the review pass. |
 | [to-idea](skills/engineering/to-idea/SKILL.md) | You | Captures a discovery as a lightweight `idea`-labeled issue: a stub to come back to, not a spec. It reads the label from the project's triage-labels doc. |
+| [to-spec](skills/engineering/to-spec/SKILL.md) | You | Turns the current conversation into a spec and publishes it to your issue tracker. |
+| [to-tickets](skills/engineering/to-tickets/SKILL.md) | You | Breaks a plan, a spec or the conversation into small end-to-end tickets, each naming the tickets that block it. |
+| [triage](skills/engineering/triage/SKILL.md) | You | Moves issues and outside PRs through a set of triage roles, and writes briefs an agent can work from. |
+| [wayfinder](skills/engineering/wayfinder/SKILL.md) | You | Plans work too big for one session as a map of decision tickets on your issue tracker, and resolves them one at a time. |
+| [wizard](skills/engineering/wizard/SKILL.md) | You or model | Generates an interactive bash wizard that walks you through steps only a person can do, such as setting up credentials or a one-off migration. |
+
+### Productivity
+
+| Skill | Invoked by | What it does |
+| --- | --- | --- |
+| [grill-me](skills/productivity/grill-me/SKILL.md) | You | Interviews you about a plan or design until every open question is settled. It saves nothing, so it suits work with no repo. |
+| [grilling](skills/productivity/grilling/SKILL.md) | You or model | The interview itself, which `grill-me`, `grill-with-docs` and other skills run. |
+| [handoff](skills/productivity/handoff/SKILL.md) | You | Compacts the conversation into a document another agent can pick up from. |
+| [teach](skills/productivity/teach/SKILL.md) | You | Teaches you a skill or concept over several sessions, with the current directory as the workspace. |
+| [to-questionnaire](skills/productivity/to-questionnaire/SKILL.md) | You | Turns a decision you can't fully answer into a questionnaire for someone who can. |
+| [wait-what](skills/productivity/wait-what/SKILL.md) | You | For a message that didn't land: the agent explains it again in plain English, with the context you were missing. |
+| [writing-for-agents](skills/productivity/writing-for-agents/SKILL.md) | You or model | How to write documents that agents read: skills, `AGENTS.md`, `CLAUDE.md` and the docs they point to. |
 
 ### Misc
 
@@ -46,29 +77,22 @@ These skills are still being vetted, and their behaviour may change.
 | Skill | Invoked by | What it does |
 | --- | --- | --- |
 | [auto-merge](skills/work-in-progress/auto-merge/SKILL.md) | You or model | In a home `setup-home` made, lets a PR merge itself when its risk level allows it. Your agent assesses each PR as low, medium or high risk from its door (how cheap it is to roll back) and its blast radius (the people and systems that could be harmed), rates anything an outsider wrote as high risk, checks any refactor claim, and comments on the PR when it turns auto-merge on. One line you write in the home's `AGENTS.md` names the highest level each project may auto-merge. |
+| [ea](skills/work-in-progress/ea/SKILL.md) | You | Your executive assistant: hand it anything, and it delegates the work to sub-agents and keeps what it learns in a wiki the next session can read. |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
 | [pocock-sidecar](skills/work-in-progress/pocock-sidecar/SKILL.md) | You or model | Notes that refine Matt's `ea`, `research`, `code-review`, `implement` and `implement-spec` skills without editing them, and say how to size a change. Its notes merge a spec's ticket into the integration branch only when the project's check passes (or the project has none), and clean up a merged or dropped ticket, or a merged spec. |
 | [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, with each one's check command, folder access to each, home rules that send agents to the right project's docs and keep the home's private names and paths out of its public repos, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-matt-pocock-skills`. |
 
 ## Install options
 
-- **Keep it current** by running the same two `npx skills add` commands again, in the same order. `npx skills update` also works, because each skill updates from the source it came from.
+- **Keep it current** by running the same `npx skills add` command again. `npx skills update` also works.
   After an update, run `/setup-home` again in each home, so its home rules match the new seed: a home without the current rules has no leak check.
+- **Already have Matt's skills?** Install only from this repo. The copies here have the same names as his, so installing from both leaves you with whichever came last. If you have his Claude Code plugin, uninstall it, or his skills show up beside these as `mattpocock-skills:<name>`.
 - **Install per project.** A personal install (`-g`, or a skill in `~/.claude/skills`) overrides the same-named project skill in every project on the machine.
-- **Take the whole overlay.** Installing only some of its skills with `-s` hasn't been tested.
-
-On Claude Code you can take Matt's skills from his plugin instead, and add the overlay with npx:
-
-```bash
-claude plugin install mattpocock-skills@claude-plugins-official
-npx skills add aaronsilinskas/ai-skills
-```
-
-Two catches. Only Claude Code gets Matt's skills this way, so any other agent npx installs the overlay for has it without the skills it depends on. And Matt's copies show up as `mattpocock-skills:<name>`, beside any same-named skill npx installed.
+- **Take every skill.** Many of them call each other, and installing only some with `-s` hasn't been tested.
 
 ## Plugins
 
-Two Claude Code plugins, listed in `.claude-plugin/marketplace.json`. `npx skills` doesn't install them, and they need nothing from Matt's skills.
+Two Claude Code plugins, listed in `.claude-plugin/marketplace.json`. `npx skills` doesn't install them, and they need none of the skills.
 
 | Plugin | What it does |
 | --- | --- |
