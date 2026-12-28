@@ -14,7 +14,7 @@ From your project's root, install the skills, taking every one when asked:
 npx skills add aaronsilinskas/ai-skills
 ```
 
-Then, in your agent, run `/setup-skills` once. It writes the project config the skills read (an `## Agent skills` block and `docs/agents/`).
+Then, in your agent, run `/setup-skills` once. It writes the project config the skills read (an `## Agent skills` block and `docs/agents/`), and creates the triage, `idea` and `wayfinder` labels on GitHub or GitLab.
 
 To try it, ask the agent to review a file you just changed against `code-quality`, and it reports findings against your project's own glossary, ADRs and standards files. Or type `/to-idea` followed by a sentence about something you noticed. It files that as an `idea`-labeled issue in your tracker.
 
@@ -42,7 +42,7 @@ To try it, ask the agent to review a file you just changed against `code-quality
 | [prototype](skills/engineering/prototype/SKILL.md) | You or model | Builds a throwaway prototype to answer a design question, about state and logic or about what a UI should look like. |
 | [research](skills/engineering/research/SKILL.md) | You or model | Investigates a question against primary sources in a background agent, and leaves a cited Markdown file in the repo. |
 | [retro](skills/engineering/retro/SKILL.md) | You | Looks back over a session and suggests improvements to the agent's environment: checks, standards, docs and tooling. |
-| [setup-skills](skills/engineering/setup-skills/SKILL.md) | You | Sets a project up for the engineering skills: its issue tracker, triage labels and domain docs. Run it once per project, before the others. |
+| [setup-skills](skills/engineering/setup-skills/SKILL.md) | You | Sets a project up for the engineering skills: its issue tracker, the labels the skills use and domain docs. Run it once per project, before the others. |
 | [tdd](skills/engineering/tdd/SKILL.md) | You or model | Test-driven development with a red-green loop, one vertical slice at a time. |
 | [test-quality](skills/engineering/test-quality/SKILL.md) | You or model | A quality bar for the tests themselves (naming, one behavior per test, coverage traced to guarantees) plus per-language mocking guides. `tdd` owns the red-green loop; this is the review pass. |
 | [to-idea](skills/engineering/to-idea/SKILL.md) | You | Captures a discovery as a lightweight `idea`-labeled issue: a stub to come back to, not a spec. It reads the label from the project's triage-labels doc. |
@@ -82,7 +82,7 @@ These skills are still being vetted, and their behaviour may change.
 | [ea](skills/work-in-progress/ea/SKILL.md) | You | Your executive assistant: hand it anything, and it delegates the work to subagents and keeps what it learns in a wiki the next session can read. |
 | [feature-backpressure](skills/work-in-progress/feature-backpressure/SKILL.md) | You or model | Holds back feature creep. It weighs a proposed feature's cost against evidence of use before it is built, audits existing features into cut, merge, shrink, measure or keep, and keeps decisions in a per-project ledger. |
 | [loop-me](skills/work-in-progress/loop-me/SKILL.md) | You | Interviews you about the recurring work in your life, and writes a spec for each workflow worth delegating. |
-| [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, with each one's check command, folder access to each, home rules that send agents to the right project's docs and keep the home's private names and paths out of its public repos, and the workflow labels on a GitHub Issues home. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-skills`. |
+| [setup-home](skills/work-in-progress/setup-home/SKILL.md) | You | Makes a repo the home your agent sessions start in: a registry of the projects they work on, with each one's check command, folder access to each, and home rules that send agents to the right project's docs and keep the home's private names and paths out of its public repos. It audits an existing home the same way, and registers one more project with `add <path>`. Run it after `/setup-skills`. |
 | [writing-beats](skills/work-in-progress/writing-beats/SKILL.md) | You | Builds an article from your raw notes one beat at a time. You pick each next beat from two or three options. |
 | [writing-fragments](skills/work-in-progress/writing-fragments/SKILL.md) | You | Interviews you about something you want to write, and collects the good lines and ideas in one file, with no structure yet. |
 | [writing-shape](skills/work-in-progress/writing-shape/SKILL.md) | You | Shapes your raw notes into an article, paragraph by paragraph, and questions the order and format as it goes. |
