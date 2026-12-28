@@ -32,14 +32,14 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Create the worktree yourself from `origin`'s integration branch, and launch the subagent without the harness's own worktree isolation, which blocks writes to it. Give it the absolute paths of its worktree and of `../implement/SKILL.md`, to follow, with the integration branch as its base. Put each exception the user approves in the brief of every implementer it affects.
 
-5. Once an **implementer subagent** completes, first settle any finding it left because the spec drops a guarantee the code gives today: have it fixed, or ask the user to change the spec.
+5. Once an **implementer subagent** completes, first settle any criterion it left "Failed", and any finding it left because the spec drops a guarantee the code gives today: have it fixed, or ask the user to change the spec.
 
    Then integrate its ticket yourself, one ticket at a time: merge its branch into `origin`'s integration branch in a scratch worktree, and push only a merge that passes the project's check command, if it has one. Send a conflict or a failed check back to the ticket's implementer.
 
 6. When an implementer stops on a bug issue it filed, add that issue to the **task graph** as a ticket that blocks its own. An integrated blocker counts as done, even while its issue is open. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with "code-review" on the integration branch, from a worktree at its tip on `origin`. Fix all issues raised by the code review in a single fresh **implementer subagent**, and integrate them as in step 5.
+7. Once all tickets are complete, call the Skill tool with "code-review" on the integration branch, from a worktree at its tip on `origin`. Fix all issues raised by the code review in a single fresh **implementer subagent**, which then checks each "Failed" criterion again, and integrate them as in step 5.
 
-8. If a draft PR exists, rewrite its body (keeping the closing references, and listing every finding still open under `## Open Findings`), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+8. If a draft PR exists, rewrite its body (keeping the closing references, listing every finding still open under `## Open Findings`, and every criterion still "Not verified", with its reason, from the ticket reviews too, under `## Evidence`), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch with those findings and criteria.
 
 9. Clean up all **implementer subagent** worktrees.

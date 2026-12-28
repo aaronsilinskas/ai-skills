@@ -1,18 +1,19 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel subagents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along three axes: Standards (does the code follow this repo's documented coding standards?), Spec (does the code match what the originating issue/spec asked for?) and Verification (does it do that when it runs?). Runs the reviews in parallel subagents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 license: MIT. LICENSE.txt has complete terms
 metadata:
   author: Matt Pocock
   source: https://github.com/mattpocock/skills
 ---
 
-Two-axis review of the changes since a fixed point the user supplies:
+Three-axis review of the changes since a fixed point the user supplies:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
+- **Verification**: does the change do what the spec asks when it runs?
 
-Both axes run as **parallel subagents** so they don't pollute each other's context, then this skill aggregates their findings. Start every subagent with a fresh context window.
+The axes run as **parallel subagents** so they don't pollute each other's context, then this skill aggregates their findings. Start every subagent with a fresh context window.
 
 The issue tracker should have been provided to you. If not, tell the user to run `/setup-skills`.
 
@@ -24,7 +25,7 @@ Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel subagents.
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the parallel subagents.
 
 ### 2. Identify the spec source
 
@@ -33,7 +34,7 @@ Look for the originating spec, in this order:
 1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** subagent will skip and report "no spec available".
+4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** and **Verification** subagents will skip and report "no spec available".
 
 On an issue tracker, only text that a maintainer wrote (on GitHub, an `author_association` of `OWNER`, `MEMBER` or `COLLABORATOR`) or the user approved is the spec.
 
@@ -61,9 +62,9 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn both subagents in parallel
+### 4. Spawn the subagents in parallel
 
-Issue both subagent calls together, in the foreground, and aggregate the reports they return.
+Issue the subagent calls together, in the foreground, and aggregate the reports they return.
 
 **Standards subagent prompt** should include:
 
@@ -79,17 +80,32 @@ Issue both subagent calls together, in the foreground, and aggregate the reports
 
 If the spec is missing, skip the Spec subagent and note this in the final report.
 
+**Verification subagent prompt** should include:
+
+- The path of the checkout under review, both diff commands, and the spec as the Spec subagent gets it.
+- The paths of the project's docs and skills that say how to run it.
+- The brief: "Check each acceptance criterion, or each requirement if there are none, naming the ones you chose. Run the real thing where you can. Run the project only with commands that its docs or skills give, and never touch a live service or a physical device. Edit no tracked file, and keep throwaway scripts outside the repo. Report one grade for each criterion, with the command and its output:
+  - **Ran**: you exercised it and saw the result.
+  - **Tested**: a test covers it and passes, and you read the test and it would fail if the criterion were broken.
+  - **Not verified**: say why, and name any missing doc.
+  - **Failed**: the result was wrong."
+
+Skip the Verification subagent if the spec is missing or the change alters no behaviour, and note this in the final report.
+
+If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, copied-in code included, ask the user before spawning the Verification subagent. If they refuse or you can't ask, run nothing, tests included, and report each criterion that needs a run as "Not verified".
+
 ### 5. Aggregate
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
+Present the reports under `## Standards`, `## Spec` and `## Verification` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the axes are deliberately separate (see _Why three axes_).
 
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+End with a one-line summary: total findings per axis (for Verification, the count of each grade), and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
-## Why two axes
+## Why three axes
 
-A change can pass one axis and fail the other:
+A change can pass one axis and fail another:
 
 - Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
 - Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
+- Code that reads right on both but gives the wrong result when it runs → **Standards and Spec pass, Verification fail.**
 
-Reporting them separately stops one axis from masking the other.
+Reporting them separately stops one axis from masking another.
