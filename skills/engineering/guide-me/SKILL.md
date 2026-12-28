@@ -54,15 +54,16 @@ Only the user can start these, so you can't see their descriptions:
 - `/teach`: learn something over several sessions.
 - `/writing-fragments`: collect material for an article. `/writing-beats` then builds it beat by beat, or `/writing-shape` by paragraph.
 - `/loop-me`: specify recurring work to delegate.
-- `/setup-home`: one repo to start every project's sessions in.
-- `/ea`: an assistant that delegates and remembers.
+- `/setup-home`: one repo to start every project's sessions in, a [home repo](https://www.aihero.dev/the-home-repo-pattern).
+- `/ea`: an assistant for long sessions. It keeps several tasks moving, even ones that depend on each other, by delegating to subagents, and it remembers.
 - `/handoff`, `/claude-handoff`: move the work elsewhere (see [Which session](#which-session)).
 
 For any other job, choose from the descriptions you can see, or say that none fits.
 
 ## Which session
 
-- `/grill-with-docs` and what follows it share one session, up to `/to-tickets` or a one-session `/implement`: each step needs the reasoning before it. If it runs out of room (about 150k tokens, past which models reason worse), `/compact` between steps.
+- In a home repo, which has a `projects/` folder and a `## Home` section in its `AGENTS.md` or `CLAUDE.md`, start every session with `/ea`, then run the chosen skill in it. There, a subagent can stand in for a new session when the work doesn't need the user.
+- `/grill-with-docs` and what follows it share one session, up to `/to-tickets` or a one-session `/implement`: each step needs the reasoning before it. If it runs out of room (about 400k tokens on recent Opus models, past which they reason worse), `/compact` between steps.
 - Each ticket's `/implement`, each `/implement-spec` and each `/wayfinder` ticket gets a new session.
 - `/retro` runs in the session it looks back on, or in another if the user names that session.
 
