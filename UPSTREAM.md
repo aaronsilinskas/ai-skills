@@ -6,7 +6,7 @@ Many of this repo's skills are copies of [Matt Pocock's skills](https://github.c
 - **Sha:** `a4351dd`
 - **Synced:** 2026-12-28
 
-The copied skills are the ones listed in `COPIED_SKILLS` in [`scripts/upstream-check.sh`](scripts/upstream-check.sh), by their upstream names. Each keeps its upstream bucket, except that `skills/in-progress/` there is `skills/work-in-progress/` here.
+The copied skills are the ones listed in `COPIED_SKILLS` in [`scripts/upstream-check.sh`](scripts/upstream-check.sh), by their upstream names. `setup-matt-pocock-skills` is called `setup-skills` here; the rest keep their names. Each keeps its upstream bucket, except that `skills/in-progress/` there is `skills/work-in-progress/` here.
 
 ## When to sync
 
@@ -29,5 +29,5 @@ A sync records Matt's `main` sha at that moment, not the release tag.
 ## Checklist
 
 - [ ] Does a new upstream skill overlap one this repo has? To copy one in, credit it as [`CONTRIBUTING.md`](CONTRIBUTING.md#conventions) says, and add it to `COPIED_SKILLS`.
-- [ ] Does the output of `setup-matt-pocock-skills` still fit `code-quality` (`GLOSSARY.md`, ADRs, standards files) and `to-idea` (the `idea` role row in `triage-labels.md`)?
+- [ ] Does the output of `setup-skills` still fit `code-quality` (`GLOSSARY.md`, ADRs, standards files) and `to-idea` (the `idea` role row in `triage-labels.md`)?
 - [ ] Did a convention change (`AGENTS.md`, `.agents/invocation.md`) that this repo's skills should follow?

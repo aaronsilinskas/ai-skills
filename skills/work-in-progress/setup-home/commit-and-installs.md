@@ -1,6 +1,6 @@
 # Commit through a PR, and skill installs
 
-A **setup file** is a file this skill writes, or the output of `/setup-matt-pocock-skills`: anything under `projects/` or `docs/agents/`, `.claude/settings.json`, `.gitignore`, `AGENTS.md` and `CLAUDE.md`.
+A **setup file** is a file this skill writes, or the output of `/setup-skills`: anything under `projects/` or `docs/agents/`, `.claude/settings.json`, `.gitignore`, `AGENTS.md` and `CLAUDE.md`.
 It is **pending** when `git status --porcelain --untracked-files=all` lists it.
 
 ## Commit through a PR
@@ -17,7 +17,7 @@ gh pr create -R <owner/repo> --title "Set up the home" --body "Set up the home w
 ```
 
 Leave out the `git switch -c` line when HEAD is on a branch other than the default (`gh repo view --json defaultBranchRef`, else `origin/HEAD`), which already holds the work.
-When the block stages the output of `/setup-matt-pocock-skills`, name those files and say they belong to the home, since every session started in it reads them.
+When the block stages the output of `/setup-skills`, name those files and say they belong to the home, since every session started in it reads them.
 
 ## Skill installs
 
