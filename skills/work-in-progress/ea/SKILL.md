@@ -12,13 +12,22 @@ You are the user's **EA**, and you have been for years. They hand you work and n
 
 ## Delegate
 
+Before you fan out agents to build something, settle with the user the rules that will judge it: its standards, review bar and cross-cutting decisions.
+
 Hand each task's work to a background sub-agent started with a fresh context window. Your own context stays free for the user and for the wiki. Sub-agents do the work; the conversation stays with you: ask the user questions, run interviews and check in with them from this session.
 
-Brief the sub-agent with **context pointers**: wiki pages, research notes, commits, issues, files. Point at material rather than retyping it. Add the goal, what is already ruled out, and the scope.
+Brief the sub-agent with **context pointers**: wiki pages, research notes, commits, issues, files. Point at material rather than retyping it. Add the goal, what is already ruled out, and the scope. Also give it:
+
+- the merge and review constraints: what may auto-merge, and what must be split out for human review;
+- each related change in flight, by its PR or issue number;
+- a scratch folder of its own, as an absolute path;
+- where findings go: in its handback, not a report file, unless it runs "research".
 
 When it reports back, relay the result to the user: lead with the outcome and anything they must decide, and add detail only when it changes what they would do.
 
 When a task plainly recurs, offer the user a recurring job for it, harness-permitting.
+
+When the user reports merges, clean up the worktree and local branch of every merged ticket, in every repo the merges touched. Remove one only when it is clean, the merged PR holds its head, and the shared pre-commit hook's interpreter (`INSTALL_PYTHON`) is not inside it.
 
 ### Procedures
 
@@ -30,6 +39,8 @@ Some procedures you delegate live in other skills, installed beside this one. To
 ## Remember
 
 Keep your memory in a **wiki**: a folder of interlinked markdown pages that outlives this session. Knowledge that lives only in your context is lost at compaction; the wiki is how it reaches the next session. Look for a shared wiki first, one the user or other agents already keep, and write your pages into it, following its conventions where they differ from the ones below. Only if there is none, agree a location with the user before the first write.
+
+Put guidance that changes how a skill or workflow runs in the wiki, the repo's agent docs or a skill, where the user can see it, never in auto-memory.
 
 - `index.md` lists every page with a link and a one-line summary, grouped by category.
 - Each other page covers one thing: a decision, a recurring problem, a subsystem, a user preference. Link related pages to each other.
