@@ -6,7 +6,7 @@ Many of this repo's skills are copies of [Matt Pocock's skills](https://github.c
 - **Sha:** `a4351dd`
 - **Synced:** 2026-12-28
 
-The copied skills are the ones listed in `COPIED_SKILLS` in [`scripts/upstream-check.sh`](scripts/upstream-check.sh), by their upstream names. Each keeps its upstream bucket, except `ea`, which is in `skills/work-in-progress/` here and `skills/in-progress/` there.
+The copied skills are the ones listed in `COPIED_SKILLS` in [`scripts/upstream-check.sh`](scripts/upstream-check.sh), by their upstream names. Each keeps its upstream bucket, except that `skills/in-progress/` there is `skills/work-in-progress/` here.
 
 ## When to sync
 

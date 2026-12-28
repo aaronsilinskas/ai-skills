@@ -28,6 +28,7 @@ UPSTREAM_URL="https://github.com/mattpocock/skills.git"
 # The skills copied from upstream, by their upstream names.
 COPIED_SKILLS=(
   ask-matt
+  claude-handoff
   code-review
   codebase-design
   diagnosing-bugs
@@ -40,10 +41,12 @@ COPIED_SKILLS=(
   implement
   implement-spec
   improve-codebase-architecture
+  loop-me
   pr
   prototype
   research
   retro
+  scaffold-exercises
   setup-matt-pocock-skills
   tdd
   teach
@@ -54,7 +57,10 @@ COPIED_SKILLS=(
   wait-what
   wayfinder
   wizard
+  writing-beats
   writing-for-agents
+  writing-fragments
+  writing-shape
 )
 
 # Upstream paths to compare (git pathspecs): the license and conventions the
