@@ -2,8 +2,8 @@
 
 A spec's tickets are merged into its integration branch on the user's machine, one at a time in a scratch worktree, and the integration branch is pushed only after the project's check command passes on the merged result.
 Ticket branches are never pushed, and no ticket gets its own PR or CI run.
-Review runs once over the whole integration branch, and a single PR merges the spec into the default branch, where CI runs.
-The `pocock-sidecar` skill carries this decision as the integration steps in its `implement-spec.md` note, which an agent follows with no script.
+Review runs over the whole integration branch, and a single PR merges the spec into the default branch, where CI runs.
+The `implement-spec` skill carries this decision in its steps, which an agent follows with no script.
 
 We chose this for two reasons.
 A push to an integration branch triggers no CI, so the local check is the gate that keeps every push green.
