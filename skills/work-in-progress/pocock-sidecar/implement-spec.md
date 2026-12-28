@@ -3,6 +3,8 @@
 Refinements to the `implement-spec` skill, for its orchestrator.
 Read [implement.md](implement.md) too: its notes on whose text counts, running checks, the review base and review findings hold here.
 
+When you read the spec and its tickets, and before anything is built or pushed from them, check each one as **Whose text counts** in [implement.md](implement.md) says.
+
 The integration branch is `spec-<S>` on `origin`, for spec `<S>`, and it moves only through the steps below.
 Implementers build, test and commit inside their ticket worktree, and nothing more: they never push, open a PR or merge.
 The orchestrator runs every step that changes `origin`.
@@ -32,8 +34,6 @@ The skill's draft PR waits for the first integration, as step 3 says; **The spec
 
 ## One ticket worktree per implementer (skill step 4)
 
-Before starting a ticket, check it and the spec as **Whose text counts** in [implement.md](implement.md) says.
-
 Each implementer gets a ticket worktree of its own: start it yourself, from the project's main checkout, and hand the implementer its path.
 The harness's `isolation: "worktree"` setting would give it a second worktree and block its writes and git commands in the first, so launch implementers without that setting.
 Permission rules still apply, and the brief below, not the harness, keeps each implementer inside its ticket worktree.
@@ -46,7 +46,7 @@ git worktree add -b spec-<S>-fix-<N>-<slug> .claude/worktrees/spec-<S>-fix-<N>-<
 It goes where the **Start** note in [implement.md](implement.md) says, and starts from the integration branch, so the implementer has nothing to reset.
 Start a ticket only once each of its blockers is integrated, as **Work the frontier** below says, unless starting early is intended.
 Brief each implementer: follow [implement.md](implement.md) in the worktree you made for it, read repo files and work only in `<path>`, and report done in the handback once the work is committed there.
-Put each exception the maintainer approves, such as a skipped check or a changed scope, in the brief of every implementer it touches, as well as on the ticket's issue: the brief is what the implementer works from.
+Put each exception the user approves, such as a skipped check or a changed scope, in the brief of every implementer it touches, as well as on the ticket's issue: the brief is what the implementer works from.
 The skill's "merges the integration branch tip into its own branch before reporting done" is dropped: a refused integration is the only thing that starts a conflict fix.
 
 A ticket that adds a rule to the check command or a hook must pass it across the whole integration branch (`origin/<default>...spec-<S>`), not just on the ticket's diff.
