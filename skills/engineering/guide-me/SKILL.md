@@ -26,10 +26,10 @@ For a change to a project, from idea to build. The first row that fits wins. A s
 | No time now, but worth remembering | `/to-idea` |
 | A parked idea, to work on now | `/grill-with-docs` |
 | A raw bug report or request that came in, or one whose reporter has replied | `/triage`, once it is in the tracker |
-| A ticket from `/to-tickets`, or one `/triage` marked ready for an agent | `/implement` |
+| One ticket from `/to-tickets`, or one `/triage` marked ready for an agent | `/implement` |
 | A spec with no tickets | `/to-tickets` |
 | A spec with tickets | `/implement` for one ticket, or `/implement-spec` for all of them on one branch |
-| Clearly huge and foggy, or an open `/wayfinder` map | `/wayfinder` |
+| Clearly huge and foggy, or a `/wayfinder` map with decisions left | `/wayfinder` |
 | A cleared `/wayfinder` map | `/to-spec`, passing the map |
 | Something broken or slow, and hard to find | `/diagnosing-bugs` |
 | Code health | `/improve-codebase-architecture` |
