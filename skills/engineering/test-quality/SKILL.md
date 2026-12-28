@@ -72,6 +72,18 @@ def test_renderer_exposes_effect_name():
     assert renderer.name == "demo"
 ```
 
+Related assertions can still be two guarantees. A refused action and what it leaves unchanged are two, because either can break alone:
+
+```python
+# Too broad: the refusal, and the arrival time it must not reset
+def test_entering_twice_is_refused_and_keeps_the_first_arrival():
+    ...
+
+# Better: a failure says which one broke
+def test_car_already_inside_is_refused():
+def test_refused_second_entry_keeps_the_first_arrival_time():
+```
+
 ### Arrange / Act / Assert
 
 Use a clear three-section layout with a blank line between each section. Don't add comments labelling the sections. The structure should be evident.
