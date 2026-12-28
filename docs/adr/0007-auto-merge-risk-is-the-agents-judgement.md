@@ -8,6 +8,10 @@ We chose judgement because a path says little about harm.
 A path rule fails both ways: a docs file that agents read, such as skill text, can change what users see, while a refactor under a code path can harm no one.
 Judging by the behaviour users see, and failing closed to the higher level, fits what the rule was for.
 
+One input is a check, not a judgement: a PR is **High risk** when an **Outsider** wrote any of what it brings in.
+Agents read and follow text, so an outsider's could argue its own way to a merge that no person has read.
+A re-vendor's byte-identity proves where its text came from, not that it is safe, so its source is checked too.
+
 ## Considered Options
 
 - **Keep the path rule.** Rejected: it ranked changes by where they live, not by what they could break, and each project needed a setup step to list its paths.
