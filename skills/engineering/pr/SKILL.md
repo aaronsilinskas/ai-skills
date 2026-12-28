@@ -37,7 +37,7 @@ Use this template for writing the PR body:
 
 ## Sections
 
-Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+When you rewrite a body, keep its `## Open Findings`, and remove a "Failed" criterion only once a fix has passed its check or the user has changed the spec. Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
 
 ### Summary
 
