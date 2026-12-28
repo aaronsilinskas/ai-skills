@@ -69,7 +69,7 @@ Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSS
 Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited (see step 4 for selection rules)
-- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when Section B ran)
+- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when Section B ran), as a diff where the file exists
 - On GitHub or GitLab, the labels the tracker lacks, which step 4 creates. Read its whole label list: `gh` and `glab` return 30 by default
 
 Let them edit before writing.
@@ -108,14 +108,14 @@ On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) d
 
 Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.md`, only when Section B ran.
 
-On GitHub or GitLab, create each label in [labels.json](./labels.json) that the tracker lacks, under this repo's name for it, with the colour and description given there (`glab` wants a `#` before the colour). Leave every label that already exists as it is, so never pass `--force`.
+On GitHub or GitLab, create each label in [labels.json](./labels.json) that the tracker lacks, under this repo's name for it, with the colour and description given there (`glab` wants a `#` before the colour). Leave every label that already exists as it is, so never pass `--force`. Tell the user about each label that couldn't be created.
 
 Then write the docs files using the seed templates in this skill folder as a starting point:
 
 - [issue-tracker-github.md](./issue-tracker-github.md): GitHub issue tracker
 - [issue-tracker-gitlab.md](./issue-tracker-gitlab.md): GitLab issue tracker
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker
-- [triage-labels.md](./triage-labels.md): label mapping. Redraw an existing one in this table's shape, keeping the names and notes the repo added
+- [triage-labels.md](./triage-labels.md): label mapping. Redraw an existing one in this table's shape, keeping the repo's triage and `idea` names and its own notes
 - [domain.md](./domain.md): domain doc consumer rules + layout
 
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.

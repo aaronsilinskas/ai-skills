@@ -45,7 +45,7 @@ Every other page and settings entry is the full run's to audit; this mode leaves
 
 Write the page, then the link, the `check` line and the settings entry.
 
-**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `docs/agents/` files and its check candidates' files: every file it writes is in the home.
+**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `AGENTS.md`, `CLAUDE.md`, `docs/agents/` files and its check candidates' files: every file it writes is in the home.
 Against its GitHub repo it runs only `gh repo view`.
 
 Done when the run is refused or stopped with its reason, or each part is in step, written, declined, or a recorded finding.
