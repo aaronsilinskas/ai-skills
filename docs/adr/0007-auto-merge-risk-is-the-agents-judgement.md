@@ -2,7 +2,6 @@
 
 The `auto-merge` skill places each PR at a **Risk level** by the agent's own assessment of its door and **Blast radius**, plus a check for text an **Outsider** wrote, and the home's `AGENTS.md` names the highest level each project may auto-merge.
 It replaced a path rule: a page key listed a project's code paths, and a PR that touched none of them sat at the lower of two levels, and any other at the higher.
-The `pocock-sidecar` skill's sizing rule follows the same idea: a **Low risk** change needs no issue.
 
 We chose judgement because a path says little about harm.
 A path rule fails both ways: a docs file that agents read, such as skill text, can change what users see, while a refactor under a code path can harm no one.
