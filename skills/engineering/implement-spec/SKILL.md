@@ -28,7 +28,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
 
-3. Create the integration branch on `origin`, from its default branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+3. Create the integration branch on `origin`, from its default branch. Move any uncommitted glossary or ADR edits that belong to this work from the main checkout into it, as its first commit. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Create the worktree yourself from `origin`'s integration branch, and launch the subagent without the harness's own worktree isolation, which blocks writes to it. Give it the absolute paths of its worktree and of `../implement/SKILL.md`, to follow, with the integration branch as its base. Put each exception the user approves in the brief of every implementer it affects.
 
