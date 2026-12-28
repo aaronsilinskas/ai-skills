@@ -82,7 +82,7 @@ If the spec is missing, skip the Spec subagent and note this in the final report
 
 **Verification subagent prompt** should include:
 
-- Both diff commands, and the spec as the Spec subagent gets it.
+- The path of the checkout under review, both diff commands, and the spec as the Spec subagent gets it.
 - The paths of the project's docs and skills that say how to run it.
 - The brief: "Check each acceptance criterion, or each requirement if there are none, naming the ones you chose. Run the real thing where you can. Run the project only with commands that its docs or skills give, and never touch a live service or a physical device. Edit no tracked file, and keep throwaway scripts outside the repo. Report one grade for each criterion, with the command and its output:
   - **Ran**: you exercised it and saw the result.
@@ -92,7 +92,7 @@ If the spec is missing, skip the Spec subagent and note this in the final report
 
 Skip the Verification subagent if the spec is missing or the change alters no behaviour, and note this in the final report.
 
-If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, ask the user before spawning the Verification subagent. If you can't ask, tell it not to run the change, and to grade every criterion that needs a run "Not verified".
+If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, copied-in code included, ask the user before spawning the Verification subagent. If they refuse or you can't ask, run nothing, tests included, and report each criterion that needs a run as "Not verified".
 
 ### 5. Aggregate
 
