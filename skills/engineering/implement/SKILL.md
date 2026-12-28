@@ -24,6 +24,6 @@ If a test outside your change fails, run it three times on your branch and on th
 
 Once the project's check command passes, apart from failures you report as pre-existing or flaky, commit your work to the current branch.
 
-Then call the Skill tool with "code-review" on the merge-base sha of your branch and its base, to review all commits made in this session. Fix every finding, optional ones included, unless it is out of scope, contradicts the spec or an ADR, or needs a refactor larger than the ticket. Report each one you leave. Commit any fixes on top, once the check passes again.
+Then call the Skill tool with "code-review" on the merge-base sha of your branch and its base, to review all commits made in this session. Fix every finding, optional ones included, unless it is out of scope, contradicts the spec or an ADR, or needs a refactor larger than the ticket. Report each one you leave. Commit any fixes on top, once the check passes again, then review again until there is nothing left to fix.
 
 If an orchestrator gave you the worktree, stop here. Otherwise push, call the Skill tool with "pr", and open the PR with a `Closes #<N>` line.
