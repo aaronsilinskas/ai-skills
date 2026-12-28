@@ -31,10 +31,10 @@ When the user reports merges, or you merge a PR for them, clean up the worktree 
 
 ### Procedures
 
-Some procedures live in other skills, installed beside this one, at the paths below, relative to this skill's directory. To delegate one, give the subagent the absolute path of its `SKILL.md` to follow.
+Delegate these procedures, which live in other skills installed beside this one: give the subagent the path of its `SKILL.md`, below, relative to this skill's directory, and have it follow that.
 
 - **Retro** (`../retro/SKILL.md`): run a retro on about one in five of your subagents' sessions, including those an `implement-spec` run dispatches. Pick first the ones where something went wrong. In place of retro's last step, decide yourself which candidates are worth pursuing, and offer those to the user.
-- **Large chunks of work**: follow `../to-spec/SKILL.md`, then `../to-tickets/SKILL.md`, in this session, since both need the conversation and the user. Then delegate `../implement-spec/SKILL.md`.
+- **Large chunks of work**: write the spec yourself with `../to-spec/SKILL.md`, since only this session has the conversation. Then delegate `../to-tickets/SKILL.md`, relaying its questions to the user, and `../implement-spec/SKILL.md`.
 
 ## What needs the user
 
