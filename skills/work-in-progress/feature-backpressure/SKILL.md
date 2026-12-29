@@ -8,7 +8,7 @@ argument-hint: "feature proposal to weigh, or a project, module or path to audit
 
 An agent writes a feature cheaply, and the project pays for it on every later change: code to keep working, tests, docs, help text, one more thing for a user to learn. Feature creep is that cost piling up, one small addition at a time. Backpressure weighs each feature before it lands, so the project grows by the features its users reach for.
 
-A **feature** is one unit of the surface users interact with: a command, option, config key, enum value, GUI screen or control, service endpoint or environment variable. How the code does the work is not a feature: it counts as cost of the feature that runs it. Each feature but the top-level ones sits under a **parent**, the feature whose behaviour it changes, so one option can be dropped while its command stays.
+A **feature** is one unit of the surface users interact with: a command, option, config key, enum value, GUI screen or control, physical control or gesture (a button, a shake, a long press), service endpoint or environment variable. How the code does the work is not a feature: it counts as cost of the feature that runs it. Each feature but the top-level ones sits under a **parent**, the feature whose behaviour it changes, so one option can be dropped while its command stays.
 
 To audit existing features, read [AUDIT.md](AUDIT.md) and follow it in place of **Proposal Mode**.
 
@@ -29,7 +29,7 @@ Three inputs settle a feature, and each has one owner:
 Name the source for every use claim:
 
 - **The request.** A user asking for a feature is evidence of their use of it. It covers what they named and no more: extras a spec adds, extras you would add, and options beyond the ones they named need evidence of their own.
-- **The user's knowledge**: asked once per undecided part, then read from the ledger.
+- **The user's knowledge**: asked once per undecided part, then read from the ledger. An audit of a product whose use leaves no record asks in one round instead, as [AUDIT.md](AUDIT.md) says.
 - **The project's own issue tracker**: requests and reports that name the feature or the need behind it. Another project's issues show that project's needs, not this one's.
 - **Agent transcripts**, for a tool agents run: the calls of a command or flag.
 - **Reachability**: whether a user can get to the feature at all (a menu, a route, a documented command).
