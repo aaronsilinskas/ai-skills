@@ -10,7 +10,7 @@ metadata:
 
 Synthesize a spec from the current conversation and the codebase. Take what is already settled as given: the only question to ask the user is the seam check in step 2.
 
-If the user passes a reference, fetch it and read its full body and comments. For a `/wayfinder` map, also read the resolution comment of every ticket under its "Decisions so far": the map holds only the gists.
+If the user passes a reference, fetch it and read its full body and comments. For a `/wayfinder` map, also read the resolution comment, and any later comment that amends it, of every ticket under its "Decisions so far": the map holds only the gists.
 
 The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-skills`.
 
