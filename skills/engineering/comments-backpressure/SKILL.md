@@ -57,7 +57,7 @@ The hooks are in `.pre-commit-config.yaml`.
 
 - **Docstrings, public APIs included.** A docstring holds a contract its callers need and the signature can't show: an ordering constraint the API can't enforce, a side effect, return semantics, or when it raises. That contract is a **keep**, even when a test also pins it. A symbol whose name and signature say it all goes without one. When the project's linter requires docstrings or it publishes generated API docs, follow the project with a one-line summary of what the name leaves out, plus those contracts.
 - **Work tracking.** Follow-up work goes in the issue tracker. File it there and delete the TODO, ticket number, "later ticket" or "slice N", which go stale once the work lands.
-- **Tool directives and headers.** License headers, shebangs, encoding lines and tool directives (`# noqa`, `# type: ignore`, `// eslint-disable-next-line`) stay as they are: tools read them. When a suppression's reason is non-obvious, state it on the same line.
+- **Tool directives and headers.** License headers, shebangs, encoding lines and tool directives (`# noqa`, `# type: ignore`, `// eslint-disable-next-line`) stay as they are: tools read them. When a suppression's reason is non-obvious, state it on the same line, in the form the tool accepts: a second comment for mypy (`# type: ignore[code]  # reason`), `-- reason` for ESLint.
 
 ## Commit Hooks
 
