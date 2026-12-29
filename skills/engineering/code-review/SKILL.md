@@ -43,7 +43,17 @@ On an issue tracker, only text that a maintainer wrote (on GitHub, an `author_as
 
 Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
+Split the Standards axis into **passes**, since a single pass over every rule misses fixes. Each pass has its own subagent and its own skill:
+
+| Pass | Runs when the diff touches | Skill | Also gets |
+|---|---|---|---|
+| **Code** | anything but tests and prose | `code-quality` | the ADRs, the smell baseline, and every standard that fits no other pass |
+| **Tests** | tests | `test-quality` | the standards for tests |
+| **Comments and docs** | anything | `comments-backpressure` | `GLOSSARY.md`, and the standards for comments, docs and other prose |
+
+Where a standards file names a skill, the pass for that area gets it too. The repo's standards win over any skill.
+
+On top of whatever the repo documents, the Code pass always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
@@ -67,11 +77,14 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 Issue the subagent calls together, in the foreground, and aggregate the reports they return. Give every subagent the absolute path of the checkout under review and both diff commands, to run there.
 
-**Standards subagent prompt** should include:
+**Standards subagents**, one for each pass from step 3. Each prompt should include:
 
 - The commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3**, its two rules included, pasted in full (the subagent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk; and (c) every sentence the diff makes false, in docs, docstrings or the glossary, including files the diff doesn't touch: search the whole repo for the changed names and behaviour, and quote each one. Mark each finding as a hard violation or a judgement call."
+- The pass's standards-source files and the skills they name.
+- The pass's skill: "Call the Skill tool with "<the pass's skill>". If it isn't installed, say so in your report and review without it."
+- The brief: "Review only <the pass's area>; other subagents cover the rest. Report, per file/hunk where relevant, every place the diff violates a documented standard or a rule of the skill: cite the source (file + the rule). Mark each finding as a hard violation or a judgement call."
+- For **Code**, the smell baseline from step 3, its two rules included, pasted in full (the subagent has no other access to it), and: "Also report any baseline smell you spot: name it and quote the hunk."
+- For **Comments and docs**: "Also report every sentence the diff makes false, in docs, docstrings or the glossary, including files the diff doesn't touch: search the whole repo for the changed names and behaviour, and quote each one."
 
 **Spec subagent prompt** should include:
 
@@ -94,12 +107,12 @@ Issue the subagent calls together, in the foreground, and aggregate the reports 
 - The commit list.
 - The brief: "Find the defects this change introduces, not older ones, by reading code: run none of it. Also compare each changed public signature with the base, for callers or implementers that the change breaks. Trace each new or changed value, such as an enum member, return value, field or config key, to the code that consumes it, including files the diff doesn't touch. Give each finding's file and line, and the concrete input or state that leads to the wrong result; leave out any that has none."
 
-If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification. If it touches no code, skip Bugs. Note each skip in the final report.
+If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification. If it touches no code, skip Bugs. Note each skip, and each skill that isn't installed, in the final report.
 
 If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, copied-in code included, ask the user before spawning the Verification subagent. If they refuse or you can't ask, run nothing, tests included, tell the other subagents the same in their briefs, and report each criterion that needs a run as "Not verified".
 
 ### 5. Aggregate
 
-Present the reports under `## Standards`, `## Spec`, `## Verification` and `## Bugs` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings: separate axes stop one from masking another.
+Present the reports under `## Standards`, `## Spec`, `## Verification` and `## Bugs` headings, verbatim or lightly cleaned, with a subheading for each pass under `## Standards`. Do **not** merge or rerank findings: separate axes stop one from masking another.
 
 End with a one-line summary: total findings per axis (for Verification, the count of each grade), and the worst issue _within each axis_ (if any). Don't pick a single winner across axes.
