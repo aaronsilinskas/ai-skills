@@ -67,9 +67,8 @@ Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and l
   <pre class="mermaid">
     flowchart LR
       A[OrderHandler] --> B[OrderValidator]
-      B --> C[OrderRepo]
-      C -.leak.-> D[PricingClient]
-      linkStyle 2 stroke:#dc2626,stroke-width:2px;
+      B -.leak.-> D[PricingClient]
+      linkStyle 1 stroke:#dc2626,stroke-width:2px;
   </pre>
 </div>
 ```
