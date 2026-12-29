@@ -18,7 +18,7 @@ Unless you were given a worktree, work in a new one, where the project's docs sa
 
 Before you change behaviour, call the Skill tool with "tdd". The ticket's acceptance criteria are the pre-agreed seams.
 
-Run typechecking and single test files regularly.
+Run typechecking regularly, single test files regularly, and the full test suite once at the end, through the project's check command if that runs it.
 
 Deal with every failing test, even one outside your change or one that fails only sometimes: your change may make an old failure more frequent. Fix its cause in this ticket. If that fix is larger than the ticket, file a bug issue for it, make it block this ticket, report it and stop. Never rerun, skip or loosen a test to get a pass.
 
