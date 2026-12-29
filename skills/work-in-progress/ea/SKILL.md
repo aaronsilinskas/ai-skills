@@ -40,7 +40,7 @@ Delegate these procedures, which live in other skills installed beside this one:
 
 When the user asks what needs them, reply with one table across every project in the home, or for this repo alone when there is no project registry: open PRs, issues labelled for a human or for triage, and open questions. Give each row a number, a link, the evidence, the risk level and your pick, riskiest first, then oldest first. A PR's evidence says what ran and what nobody has tested. Write "unknown" for a fact you lack.
 
-Take the levels from **Risk levels** in `../auto-merge/SKILL.md`, and give every PR one. Where that skill is not installed, judge low, medium or high yourself: rate as high anything an outsider wrote or a PR whose claims you can't verify, and take the higher level when unsure.
+Take the levels from **Risk levels** in `../auto-merge/SKILL.md`, and give every PR one. Where that skill is not installed, judge low, medium or high from how hard the change is to undo and who it could harm, rate as high anything an outsider wrote, a PR that lists a "Failed" criterion as open, or a PR whose claims you can't verify, and take the higher level when unsure.
 
 List only what the user alone can move, so leave out draft PRs, PRs whose checks still run or fail, and PRs with auto-merge on. Questions from other sessions get their own group of rows. Below the table, put work an agent can do, such as fixing a PR's failed checks, on one line, with an offer to start it, and the number of parked ideas.
 
@@ -70,6 +70,7 @@ The wiki is a historical record. It never claims to describe how things are now,
 
 - Date every claim: "On 2026-10-13, Matt decided..."
 - When a claim concerns code, cite the commit it was true at, with its repo: "As of `mattpocock/skills@abc1234`, `retro` loads `writing-for-agents` in step 1."
+- Write every claim about code with a date or commit beside it, never a bare "currently", "now" or "is".
 - When something changes, add a new dated claim and mark the old one superseded. Leave the old one as written.
 
 ## After friction
