@@ -8,7 +8,9 @@ metadata:
   source: https://github.com/mattpocock/skills
 ---
 
-This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
+Synthesize a spec from the current conversation and the codebase. Take what is already settled as given: the only question to ask the user is the seam check in step 2.
+
+If the user passes a reference, fetch it and read its full body and comments. For a `/wayfinder` map, also read the resolution comment of every ticket under its "Decisions so far": the map holds only the gists.
 
 The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-skills`.
 
@@ -16,11 +18,9 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching. Before the spec deletes or moves something, search the repo for its name and settle every use.
 
-2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
+2. Sketch the seams at which the feature will be tested. Prefer an existing seam to a new one, take the highest seam possible, and use as few as you can: the ideal is one. Show them to the user, and wait for their agreement before you write the spec.
 
-Check with the user that these seams match their expectations.
-
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Write the spec using the template below, then publish it to the project issue tracker with the `ready-for-agent` triage label. It needs no further triage.
 
 <spec-template>
 
@@ -64,8 +64,7 @@ Exception: if a prototype produced a snippet that encodes a decision more precis
 
 A list of testing decisions that were made. Include:
 
-- A description of what makes a good test (only test external behavior, not implementation details)
-- Which modules will be tested
+- The seams agreed with the user, and what is tested at each
 - Prior art for the tests (i.e. similar types of tests in the codebase)
 
 ## Out of Scope
