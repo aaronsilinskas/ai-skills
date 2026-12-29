@@ -26,7 +26,7 @@ When code extracts or shares a helper, search for near-copies of its body left i
 
 Type hints (or the language's equivalent) are required for all function and method parameters and return values. Use narrowly-scoped exceptions only when a concrete constraint makes precise typing impractical, and even then annotate with the best available fallback and note *why* precise typing isn't possible at that location.
 
-Make each type as broad as it can be without losing its intent: a parameter names what the function needs from the value, not the concrete class that today's callers pass.
+Make each parameter's type as broad as it can be without losing its intent: it names what the function needs from the value, not the concrete class that today's callers pass.
 
 ## Embedded Targets
 
@@ -39,5 +39,5 @@ The guidance above is general. Call the Skill tool with "embedded-python" when t
 - [ ] No reaching into another module's private state. Only the public interface is used, or a deliberate interface expansion.
 - [ ] Every near-copy of an extracted or shared helper calls the helper
 - [ ] All function/method parameters and return types annotated (except documented, justified edge cases)
-- [ ] Each type as broad as its intent allows, and no broader
+- [ ] Each parameter's type as broad as its intent allows, and no broader
 - [ ] `embedded-python` applied when the target is embedded
