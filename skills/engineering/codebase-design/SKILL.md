@@ -33,27 +33,8 @@ Use these terms exactly: don't substitute "component," "service," "API," or "bou
 
 ## Deep vs shallow
 
-**Deep module** = small interface + lots of implementation:
-
-```
-┌─────────────────────┐
-│   Small Interface   │  ← Few methods, simple params
-├─────────────────────┤
-│                     │
-│  Deep Implementation│  ← Complex logic hidden
-│                     │
-└─────────────────────┘
-```
-
-**Shallow module** = large interface + little implementation (avoid):
-
-```
-┌─────────────────────────────────┐
-│       Large Interface           │  ← Many methods, complex params
-├─────────────────────────────────┤
-│  Thin Implementation            │  ← Just passes through
-└─────────────────────────────────┘
-```
+- **Deep module:** a small interface (few methods, simple params) that hides complex logic.
+- **Shallow module:** a large interface (many methods, complex params) over a thin implementation that just passes through. Avoid it.
 
 When designing an interface, ask:
 
