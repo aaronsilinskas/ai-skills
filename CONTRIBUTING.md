@@ -25,8 +25,8 @@ Skills follow [Matt's authoring conventions](https://github.com/mattpocock/skill
 
 One exception to Matt's conventions: skill frontmatter keeps `argument-hint` wherever a skill has one, so the slash-command prompt still hints at what to pass.
 
-Use the `writing-for-agents` skill when creating or updating a skill.
-
+Use the `writing-for-agents` skill when creating or updating a skill. (spike conflict test)
+A line for the conflict test.
 
 ## Plugins
 
