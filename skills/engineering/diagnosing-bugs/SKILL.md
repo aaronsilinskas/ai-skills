@@ -130,8 +130,10 @@ If a correct seam exists:
 1. Turn the minimised repro into a failing test at that seam.
 2. Watch it fail. If you forced the red by mutating code or a fixture, `diff` against a pristine copy to prove the mutation landed before you trust it.
 3. Apply the fix.
-4. Watch it pass. If the fix fails, go back to your hypotheses. If a second fix fails the same check, stop: write down the assumption both fixes share, and test it before you write a third.
+4. Watch it pass.
 5. Re-run the Phase 1 feedback loop against the original (un-minimised) scenario.
+
+Seam or no seam, if the fix fails, go back to your hypotheses. If a second fix fails on the same failure, stop: write down the assumption both fixes share, and test it before you write a third.
 
 ## Phase 6: Cleanup
 

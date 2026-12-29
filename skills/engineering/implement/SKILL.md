@@ -22,7 +22,7 @@ Run typechecking and single test files regularly.
 
 Deal with every failing test, even one outside your change or one that fails only sometimes: your change may make an old failure more frequent. Fix its cause in this ticket. If that fix is larger than the ticket, file a bug issue for it, make it block this ticket, report it and stop. Never rerun, skip or loosen a test to get a pass.
 
-After two failed fixes for the same check, call the Skill tool with "diagnosing-bugs".
+After two failed fixes for the same failure, call the Skill tool with "diagnosing-bugs", and test the assumption both fixes share before you write a third.
 
 Before you trust a performance number, name what limits it, and rule out what else it could be measuring: errors, skipped or cached work, other load on the machine. Report it with the number of runs and their spread. A difference no larger than that spread is no measurable difference.
 
