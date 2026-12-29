@@ -47,9 +47,9 @@ Split the Standards axis into **passes**, since a single pass over every rule mi
 
 | Pass | Area | Skill | Also gets |
 |---|---|---|---|
-| **Code** | everything but tests, comments and prose | `code-quality` | `GLOSSARY.md`, the ADRs, the smell baseline, and every standard that fits no other pass |
-| **Tests** | the test files | `test-quality` | the standards for tests |
-| **Comments and docs** | every comment, docstring and prose file, those in code and tests included | `comments-backpressure` | `GLOSSARY.md`, the ADRs, and the standards for comments, docs and other prose; without a Code pass, also every standard that fits no other pass |
+| **Code** | everything but tests, comments and prose | `code-quality` | `GLOSSARY.md`, the ADRs, the smell baseline, every standard that applies to code, and every standard that fits no other pass |
+| **Tests** | the test files | `test-quality` | every standard that applies to test files, general ones included |
+| **Comments and docs** | every comment, docstring and prose file, those in code and tests included | `comments-backpressure` | `GLOSSARY.md`, the ADRs, and every standard that applies to comments, docs or other prose; without a Code pass, also every standard that fits no other pass |
 
 Run **Code** and **Tests** only when the diff touches their area, and **Comments and docs** always. Where a standards file tells agents to use another skill for writing or reviewing, the pass for that area gets it too: Code, unless the skill is about tests or prose.
 
