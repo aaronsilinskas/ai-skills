@@ -71,7 +71,7 @@ One compact line per high-confidence cut: its number, its name with its parent, 
 
 ## Answer round
 
-The report ends on one round listing every card, lettered child and approve-only cut: a table of number, name and verdict with a few words of why, then the whole reply prefilled with those verdicts in a `<pre>` block (`1 keep  2 measure  3 cut  3a cut ... 12 yes`), for the user to copy, edit and send. Under it, one line on the format: a number, then keep, cut, shrink, merge or measure (yes or no for an approve-only cut), then an optional `: reason`.
+The report ends on one round listing every card, lettered child and approve-only cut: a table of number, name and verdict with a few words of why, then the whole reply prefilled with those verdicts in a `<pre>` block (`1 measure  2 shrink  2a cut  3 merge ... 12 yes`), for the user to copy, edit and send. Under it, one line on the format: a number, then keep, cut, shrink, merge or measure (yes or no for an approve-only cut), then an optional `: reason`.
 
 ## Full list
 
