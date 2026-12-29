@@ -28,7 +28,12 @@ A child gets its own verdict, and follows its parent when the parent is cut or m
    5. **shrink**: it is used, but some of its own parts (a positional argument, an output format) are not; those parts go. An unused child is a cut of its own.
    6. **keep**: it is used, at a cost its use carries.
 
-   Use is unknown, not zero, when the evidence couldn't have seen it. A feature whose only calls came from building it serves its builders, and only their value rating shows what it is worth; a guard that has never failed may be idle or may be working. Both are measure.
+   Use is unknown, not zero, when the evidence couldn't have seen it. A feature whose only calls came from building it serves its builders, and only their value rating shows what it is worth: measure.
+
+   Judge a guard that has never failed by the mistake it catches:
+   - **keep** when that mistake can still happen and the guard is cheap;
+   - **cut** when it can no longer happen;
+   - **measure** when nobody can tell, or when the guard ranks near the top by cost.
 
    When the feature is an error path or escape hatch (a `--force`, a skip flag) that works around something the app could resolve itself, give the design change alongside the verdict: fix the cause, and drop the escape hatch.
 5. **Grade confidence** in each candidate's verdict by its criteria below, and list which held: **high** when every one holds, **medium** when some do, **low** when the evidence is too thin to test most of them. Confidence rests on evidence rather than a stated percentage, which a model doesn't calibrate. A high-confidence cut is a clear cut: the report lists it for approval only, with no value rating. Every other candidate gets a card.
