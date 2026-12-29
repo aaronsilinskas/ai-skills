@@ -167,8 +167,8 @@ def daily_stats(daily_vals):
 
     values = list(daily_vals.values())
     mean = sum(values) / len(values)
-    good = sum(1 for v in values if v <= 12)
-    mod = sum(1 for v in values if 12 < v <= 35.4)
+    good = sum(1 for v in values if v <= 9)
+    mod = sum(1 for v in values if 9 < v <= 35.4)
     usg = sum(1 for v in values if v > 35.4)
     total = len(values)
     worst5 = sorted(values, reverse=True)[:5]

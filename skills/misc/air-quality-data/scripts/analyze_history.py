@@ -25,13 +25,16 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-# EPA PM2.5 breakpoints (µg/m³, 24-hr average)
-GOOD_MAX = 12.0
+# EPA PM2.5 breakpoints (µg/m³, 24-hr average), in effect since May 2024
+GOOD_MAX = 9.0
 MODERATE_MAX = 35.4
 
 
 def load_daily_values(data) -> dict:
-    """Return {YYYY-MM-DD: pm25_float} from either PurpleAir or OpenAQ format."""
+    """Return {YYYY-MM-DD: pm25_float} from either PurpleAir or OpenAQ format.
+
+    A PurpleAir day (UTC) is the average of its readings, skipping missing and negative ones.
+    """
     # OpenAQ format: {"sensor_id": N, "daily_values": {"YYYY-MM-DD": float}}
     if isinstance(data, dict) and "daily_values" in data:
         return {
@@ -41,15 +44,15 @@ def load_daily_values(data) -> dict:
         }
     # PurpleAir format: {"sensor_index": N, "history": [...]} or bare list
     rows = data.get("history", data) if isinstance(data, dict) else data
-    daily = {}
+    by_day = defaultdict(list)
     for r in rows:
         pm25 = r.get("pm2.5_cf_1_corrected")
         ts = r.get("time_stamp")
         if pm25 is None or pm25 < 0 or ts is None:
             continue
         date = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
-        daily[date] = pm25
-    return daily
+        by_day[date].append(pm25)
+    return {date: sum(values) / len(values) for date, values in by_day.items()}
 
 
 def analyze(path: Path) -> None:
@@ -94,8 +97,8 @@ def analyze(path: Path) -> None:
     print()
     print(f"  Annual mean: {avg:.1f} µg/m³  |  Days: {n}")
     print(
-        f"  Good (≤12): {good}d ({100*good//n}%)"
-        f"  Moderate (12–35): {moderate}d ({100*moderate//n}%)"
+        f"  Good (≤9): {good}d ({100*good//n}%)"
+        f"  Moderate (9–35): {moderate}d ({100*moderate//n}%)"
         f"  USG+ (>35): {usg}d ({100*usg//n}%)"
     )
     print(f"  5 worst days (µg/m³): {[round(x, 1) for x in top5]}")

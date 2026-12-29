@@ -69,7 +69,7 @@ Walk `page=1,2,…` until `len(collected) >= found` or a page comes back empty.
 ## Notes
 
 - Values are **raw regulatory-grade µg/m³**, so no correction factor is needed
-  (unlike PurpleAir). Directly comparable to AirNow reference monitors.
+  (unlike PurpleAir). Convert to AQI before you compare them with AirNow or IQAir.
 - Ingestion lag: some national networks (e.g. Japan's MOE stations) lag 6–8
   months, so the most recent months may be missing.
 - Use `sensor_id` (from a location's `sensors[]`), **not** `location_id`, when

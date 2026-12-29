@@ -104,9 +104,9 @@ python <skill-path>/scripts/fetch_purpleair.py --sensor-index 12345 --history --
 
 **History limit:** `--hours` cannot exceed 8760 (1 year). `--start-date`/`--end-date` range cannot exceed 365 days.
 
-**Output:** For nearby sensors: array with `name`, `latitude`, `longitude`, `pm25_corrected` (EPA correction applied), `pm25_raw`, `aqi_category`. For single sensor: full reading with humidity and temperature included.
+**Output:** For nearby sensors (outdoor only): `{count, sensors}`, where each sensor has `name`, `latitude`, `longitude`, `pm2.5_cf_1_corrected` (EPA correction applied) and `pm2.5_cf_1` (raw), both in µg/m³, not AQI. For single sensor: full reading with humidity and temperature included.
 
-**Note on correction:** `pm25_corrected` uses the EPA 2021 US-wide formula. Raw PurpleAir values tend to read 20–50% high compared to regulatory monitors. Always use `pm25_corrected` for health guidance.
+**Note on correction:** `pm2.5_cf_1_corrected` uses the EPA 2021 US-wide formula. Raw PurpleAir values tend to read 20–50% high compared to regulatory monitors. Always use `pm2.5_cf_1_corrected` for health guidance.
 
 ---
 
@@ -122,8 +122,8 @@ python <skill-path>/scripts/fetch_iqair.py --city "Los Angeles" --state Californ
 python <skill-path>/scripts/fetch_iqair.py --nearest
 
 # Discover available locations
-python <skill-path>/scripts/fetch_iqair.py --list-states --country USA
-python <skill-path>/scripts/fetch_iqair.py --list-cities --state California --country USA
+python <skill-path>/scripts/fetch_iqair.py --list-states USA
+python <skill-path>/scripts/fetch_iqair.py --list-cities California USA
 ```
 
 **Output:** Current AQI (US scale), main pollutant, temperature (°C), humidity, wind speed and direction.
@@ -161,7 +161,7 @@ python <skill-path>/scripts/fetch_openaq.py history --sensor-id 6515867 --page-l
 
 **sensors output:** Array of `{sensor_id, location_id, name, provider, lat, lon, distance_km, last_updated}`, sorted by distance. Use `sensor_id` (not `location_id`) with the `history` subcommand.
 
-**history output:** `{sensor_id, date_from, date_to, raw_measurements, daily_values}` where `daily_values` is a dict of `{"YYYY-MM-DD": avg_pm25_float}`. Add `--stats` for a full summary including monthly averages, day-count breakdowns, and worst-5 days.
+**history output:** `{sensor_id, date_from, date_to, raw_measurements, daily_values}` where `daily_values` is a dict of `{"YYYY-MM-DD": avg_pm25_float}`. Add `--stats` for a full summary including monthly averages, day-count breakdowns, and worst-5 days. The day counts use the EPA breakpoints in effect since May 2024 (Good up to 9.0 µg/m³), for earlier dates too.
 
 **Note on data:** OpenAQ returns raw, uncorrected PM2.5 from regulatory instruments (these are already accurate, so no correction factor is needed). `isMonitor: true` locations are government stations; the `--all` flag also includes lower-quality community sensors.
 
@@ -180,7 +180,7 @@ python <skill-path>/scripts/fetch_openaq.py history --sensor-id 6516560 --stats
 
 ## analyze_history.py
 
-Summarize PM2.5 history JSON files into monthly and annual statistics. Accepts output from both `fetch_purpleair.py --history` and `fetch_openaq.py history`.
+Summarize PM2.5 history JSON files into monthly and annual statistics. Accepts output from both `fetch_purpleair.py --history` and `fetch_openaq.py history`. PurpleAir history can have any `--average`: the script averages the readings of each UTC day into one daily value. It skips missing and negative readings, and leaves out a day with no others.
 
 ```bash
 # Analyze a single file
@@ -197,7 +197,7 @@ python <skill-path>/scripts/analyze_history.py /tmp/sensors_*.json
 
 Note: use `fetch_openaq.py history --stats` if you just need a quick summary for a single OpenAQ sensor. It computes stats inline without a separate file.
 
-**Output per file:** worst month (shown first), monthly avg/max table, annual mean, Good/Moderate/USG+ day counts, 5 worst days.
+**Output per file:** worst month (shown first), monthly avg/max table, annual mean, Good/Moderate/USG+ day counts, 5 worst days. The day counts use the EPA breakpoints in effect since May 2024 (Good up to 9.0 µg/m³), for earlier dates too.
 
 **PurpleAir workflow:**
 
@@ -236,7 +236,7 @@ Feb 2025    9.7 µg/m³   31.4 µg/m³
 ## Comparing results across sources
 
 - **AirNow and IQAir** both use the official US EPA AQI scale, so their values are directly comparable.
-- **PurpleAir** `pm25_corrected` is converted to AQI-equivalent and comparable after correction.
-- **OpenAQ** returns raw PM2.5 µg/m³ from government regulatory instruments, so no correction is needed. Values are directly comparable to AirNow reference monitors.
+- **PurpleAir** `pm2.5_cf_1_corrected` is PM2.5 in µg/m³. Convert it to AQI before you compare it with AirNow or IQAir or name a category. Breakpoints, µg/m³ → AQI, linear within each band: 0–9.0 → 0–50, 9.1–35.4 → 51–100, 35.5–55.4 → 101–150, 55.5–125.4 → 151–200, 125.5–225.4 → 201–300, 225.5+ → 301+.
+- **OpenAQ** returns raw PM2.5 µg/m³ from government regulatory instruments, so no correction is needed. Convert to AQI with the same breakpoints before you compare it with AirNow or IQAir.
 - If sources disagree by more than ~30 AQI points, trust AirNow, IQAir, or OpenAQ, because they use validated instruments. PurpleAir is best used for spatial density (finding the worst microzone) rather than absolute values.
 - Timestamps: IQAir uses UTC ISO 8601; AirNow uses local time with a timezone label.
