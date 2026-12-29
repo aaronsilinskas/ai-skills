@@ -81,7 +81,7 @@ Done when every part not in step has been asked with its full draft.
 
 Let the user edit any draft; the edited draft is the one written.
 Nothing is written until every presented part is confirmed or declined.
-A declined part stays as it is and goes under **Left for you**; a part whose draft depends on it, such as a declined page's link or `check` line, is written without it.
+A declined part stays as it is and goes under **Left for you**; a part whose draft depends on it, such as the link to a declined page, is written without it.
 
 Done when every presented part is confirmed or declined.
 
@@ -124,7 +124,7 @@ Done when the run is refused, or stopped with every missing prerequisite and its
 Each section reads, proposes and writes only its own files, and each part has its own summary row and question.
 Every step takes them in this order; read a section's file when a step reaches it.
 
-1. **Project registry**: parts **Page**, **README link** and **Check**, in [project-registry.md](project-registry.md).
+1. **Project registry**: parts **Page** and **README link**, in [project-registry.md](project-registry.md).
 2. **Settings**: parts **Folder access** and **git stash deny rule**, in [settings.md](settings.md).
 3. **`.gitignore`**: one part, in [gitignore.md](gitignore.md).
 4. **Home rules**: parts **`## Home` section** and **CLAUDE.md import**, in [home-rules.md](home-rules.md).

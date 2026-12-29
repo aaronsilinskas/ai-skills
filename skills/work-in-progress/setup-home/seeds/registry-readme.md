@@ -6,8 +6,7 @@ A page starts with a frontmatter block of `key: value` lines between two `---` l
 
 - `path`: the project's folder, written from `~` when it is under the user directory;
 - `github`: its GitHub repo, as `owner/repo`;
-- `public`: `true` when that repo is public, `false` otherwise;
-- `check`: the command that checks the project, run from its folder, or `none` when it has nothing to run; left unset, it means the check is not known yet.
+- `public`: `true` when that repo is public, `false` otherwise.
 
 Other tools may add keys of their own to the same block.
 The rest of the page is free notes: the project's own repo holds its facts and docs, and its page only points at them.
