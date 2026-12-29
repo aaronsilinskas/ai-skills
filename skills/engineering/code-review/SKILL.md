@@ -92,7 +92,7 @@ Issue the subagent calls together, in the foreground, and aggregate the reports 
 **Bugs subagent prompt** should include:
 
 - The commit list.
-- The brief: "Find the defects that this change introduces, not older ones, by reading code: run none of it. Also compare each changed public signature with the base: report every parameter type narrowed, even if no caller in the repo breaks, and look for types widened and callers or implementers broken. Trace each new or changed value, such as an enum member, return value, field or config key, to the code that consumes it, including files the diff doesn't touch. Give each finding's file and line, and the concrete input or state that leads to the wrong result; except for a narrowed type, leave out any that has none."
+- The brief: "Find the defects this change introduces, not older ones, by reading code: run none of it. Also compare each changed public signature with the base, for parameter types widened or narrowed and callers or implementers broken. Trace each new or changed value, such as an enum member, return value, field or config key, to the code that consumes it, including files the diff doesn't touch. Give each finding's file and line, and the concrete input or state that leads to the wrong result. Leave out any that has none, except a narrowed parameter type: report it even if no caller in the repo breaks."
 
 If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification. If it touches no code, skip Bugs. Note each skip in the final report.
 
