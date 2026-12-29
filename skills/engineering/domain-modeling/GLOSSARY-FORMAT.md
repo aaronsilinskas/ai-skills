@@ -58,5 +58,3 @@ The skill infers which structure applies:
 - If neither exists, create a root `GLOSSARY.md` lazily when the first term is resolved
 
 When multiple contexts exist, infer which one the current topic relates to. If unclear, ask.
-
-Leave the context's name out of a term: the context already qualifies it.
