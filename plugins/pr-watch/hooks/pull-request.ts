@@ -1,10 +1,10 @@
 import type { Post, Watch } from '../types'
-import { CLOCK_SLACK_MS, isWithin } from './commands'
+import { couldComeFrom } from './commands'
 
 const QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $number) {
-      state mergeable createdAt
+      state mergeable createdAt headRefOid
       comments(last: 100) { nodes { id url createdAt body viewerDidAuthor authorAssociation author { login } } }
       reviews(last: 100) { nodes { id url state submittedAt body viewerDidAuthor authorAssociation author { login } } }
       reviewThreads(last: 100) {
@@ -19,7 +19,7 @@ const QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
         contexts(first: 100) {
           nodes {
             __typename
-            ... on CheckRun { id name status conclusion startedAt detailsUrl checkSuite { workflowRun { event workflow { name } } } }
+            ... on CheckRun { id name status conclusion startedAt detailsUrl checkSuite { app { slug } workflowRun { event workflow { name } } } }
             ... on StatusContext { id context state targetUrl }
           }
         }
@@ -55,7 +55,7 @@ type RawCheck =
       conclusion: string | null
       startedAt: string | null
       detailsUrl: string | null
-      checkSuite: { workflowRun: { event: string; workflow: { name: string } } | null } | null
+      checkSuite: { app: { slug: string } | null; workflowRun: { event: string; workflow: { name: string } } | null } | null
     }
   | { __typename: 'StatusContext'; id: string; context: string; state: string; targetUrl: string | null }
 
@@ -63,13 +63,13 @@ type RawPullRequest = {
   state: 'OPEN' | 'CLOSED' | 'MERGED'
   mergeable: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
   createdAt: string
+  headRefOid: string
   comments: Nodes<RawComment>
   reviews: Nodes<RawReview>
   reviewThreads: Nodes<{ isResolved: boolean; comments: Nodes<RawInline> }>
   statusCheckRollup: { contexts: Nodes<RawCheck> } | null
 }
 
-/** A comment, a review or an inline review comment. */
 type Item = {
   id: string
   url: string
@@ -92,11 +92,12 @@ type Check = { id: string; name: string; url: string; isFailed: boolean; isPasse
 export type PullRequest = {
   state: RawPullRequest['state']
   createdAt: number
+  head: string
   /** Null while GitHub works it out. */
   hasConflict: boolean | null
   items: Item[]
   checks: Check[]
-  /** The first comment of each unresolved review thread. */
+  /** A link into each unresolved review thread. */
   unresolved: string[]
 }
 
@@ -134,7 +135,7 @@ function checksOf(raw: RawCheck[]): Check[] {
       continue
     }
     const run = c.checkSuite?.workflowRun
-    const key = [run?.workflow.name, run?.event, c.name].join('\n')
+    const key = [c.checkSuite?.app?.slug, run?.workflow.name, run?.event, c.name].join('\n')
     const startedAt = c.startedAt ?? ''
     if ((latest.get(key)?.startedAt ?? '') > startedAt) continue
     const conclusion = c.status === 'COMPLETED' ? (c.conclusion ?? '') : ''
@@ -157,10 +158,11 @@ export function parsePullRequest(json: string): PullRequest {
   if (!pr) throw new Error('GitHub answered with no pull request')
   // The user's own unsent review shows up too, as pending.
   const reviews = pr.reviews.nodes.filter(r => r.state !== 'PENDING')
-  const inline = pr.reviewThreads.nodes.flatMap(t => t.comments.nodes).filter(c => c.state !== 'PENDING')
+  const threads = pr.reviewThreads.nodes.map(t => ({ ...t, comments: t.comments.nodes.filter(c => c.state !== 'PENDING') }))
   return {
     state: pr.state,
     createdAt: Date.parse(pr.createdAt),
+    head: pr.headRefOid,
     hasConflict: pr.mergeable === 'UNKNOWN' ? null : pr.mergeable === 'CONFLICTING',
     items: [
       ...reviews.map(r => ({
@@ -168,11 +170,11 @@ export function parsePullRequest(json: string): PullRequest {
         isReview: true,
         isEmpty: r.state === 'COMMENTED' && r.body.trim() === '',
       })),
-      ...inline.map(c => ({ ...itemOf(c, 'Inline comment', c.createdAt), reviewId: c.pullRequestReview?.id })),
+      ...threads.flatMap(t => t.comments).map(c => ({ ...itemOf(c, 'Inline comment', c.createdAt), reviewId: c.pullRequestReview?.id })),
       ...pr.comments.nodes.map(c => itemOf(c, 'Comment', c.createdAt)),
     ],
     checks: checksOf(pr.statusCheckRollup?.contexts.nodes ?? []),
-    unresolved: pr.reviewThreads.nodes.filter(t => !t.isResolved).flatMap(t => t.comments.nodes[0]?.url ?? []),
+    unresolved: threads.filter(t => !t.isResolved).flatMap(t => t.comments[0]?.url ?? []),
   }
 }
 
@@ -180,17 +182,18 @@ export function parsePullRequest(json: string): PullRequest {
  * The ids of what this session's own commands posted. What stays in doubt is
  * left out, and so reported: a wasted turn costs less than a lost request.
  */
-function ownIds(items: Item[], posts: Post[]): Set<string> {
+function ownIds(name: string, items: Item[], posts: Post[]): Set<string> {
   const mine = items.filter(i => i.isByLogin)
   const own = new Set<string>()
   for (const post of posts) {
-    const inTime = mine.filter(i => isWithin(post, i.at))
+    const inTime = mine.filter(i => couldComeFrom(post, i.at))
     for (const i of inTime) {
       const number = /\d+$/.exec(i.url)?.[0] ?? ''
       if (post.ids.includes(i.id) || post.ids.includes(number)) own.add(i.id)
     }
     const unnamed = inTime.filter(i => i.isReview && !i.isEmpty && !own.has(i.id))
-    if (unnamed.length <= post.reviews) for (const i of unnamed) own.add(i.id)
+    const reviews = post.reviews.filter(target => name.endsWith(target))
+    if (unnamed.length <= reviews.length) for (const i of unnamed) own.add(i.id)
   }
   for (const i of mine) if (i.reviewId && own.has(i.reviewId)) own.add(i.id)
   return own
@@ -217,22 +220,25 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 80)
 }
 
+/** Generous, since only a pull request that is minutes old or more was not opened by the command. */
+const CREATION_SLACK_MS = 60_000
+
 /** Whether a pull request seen in `gh pr create`'s output is one that command opened. */
 export function isOpenedByCommand(watch: Watch, pr: PullRequest): boolean {
-  return watch.createdAfter === undefined || pr.createdAt >= watch.createdAfter - CLOCK_SLACK_MS
+  return watch.createdAfter === undefined || pr.createdAt >= watch.createdAfter - CREATION_SLACK_MS
 }
 
-/** What changed since the watch last looked, one line each, and the watch brought up to date. */
+/** What changed since the watch last looked, and the watch brought up to date. */
 export function compare(watch: Watch, pr: PullRequest, posts: Post[]): { news: string[]; watch: Watch } {
-  const seen = new Set(watch.seen ?? pr.items.map(i => i.id))
-  const own = ownIds(pr.items, posts)
+  const seen = new Set(watch.seen ?? pr.items.filter(i => i.at < watch.startedAt).map(i => i.id))
+  const own = ownIds(watch.name, pr.items, posts)
   const fresh = pr.items.filter(i => !i.isEmpty && !seen.has(i.id) && !own.has(i.id))
   const fromMaintainers = fresh.filter(i => MAINTAINERS.includes(i.association))
   const fromOthers = fresh.filter(i => !MAINTAINERS.includes(i.association))
   const failed = pr.checks.filter(c => c.isFailed)
   const hasAllPassed = pr.checks.length > 0 && pr.checks.every(c => c.isPassed)
   const hasFailed = watch.hasFailed || failed.length > 0
-  const hasConflict = pr.hasConflict ?? watch.hasConflict
+  const isNewConflict = pr.hasConflict === true && watch.conflictHead !== pr.head
 
   const news = fromMaintainers.map(itemLine)
   if (fromOthers.length > 0) {
@@ -243,8 +249,8 @@ export function compare(watch: Watch, pr: PullRequest, posts: Post[]): { news: s
     for (const c of failed) {
       if (!watch.failing.includes(c.id)) news.push(`- Check failed: "${oneLine(c.name)}" ${c.url}`.trimEnd())
     }
-    if (hasAllPassed && watch.hasFailed) news.push('- All checks pass now.')
-    if (hasConflict && !watch.hasConflict) news.push('- It now conflicts with its base branch.')
+    if (hasAllPassed && watch.hasFailed) news.push('- All checks that have reported pass now.')
+    if (isNewConflict) news.push('- It conflicts with its base branch.')
   } else {
     news.push(`- It was ${pr.state === 'MERGED' ? 'merged' : 'closed without a merge'}. pr-watch no longer watches it.`)
     const n = pr.unresolved.length
@@ -252,6 +258,12 @@ export function compare(watch: Watch, pr: PullRequest, posts: Post[]): { news: s
   }
 
   for (const i of pr.items) seen.add(i.id)
-  const next = { ...watch, seen: [...seen], failing: failed.map(c => c.id), hasFailed: hasFailed && !hasAllPassed, hasConflict }
+  const next = {
+    ...watch,
+    seen: [...seen],
+    failing: failed.map(c => c.id),
+    hasFailed: hasFailed && !hasAllPassed,
+    conflictHead: pr.hasConflict ? pr.head : pr.hasConflict === null ? watch.conflictHead : null,
+  }
   return { news, watch: next }
 }

@@ -13,7 +13,7 @@
     {
       "name": "pr-watch",
       "source": "./plugins/pr-watch",
-      "description": "Mod: tells the session when a pull request it opened gets a comment, a review, a failed check, a conflict, or is merged or closed, so nobody has to poll or pass the news on.",
+      "description": "Mod: tells the session when a pull request it opened gets a comment, a review, a failed check or a conflict, or is merged or closed, so nobody has to poll or pass the news on.",
       "version": "0.1.0",
       "category": "mod"
     },

@@ -4,7 +4,7 @@
 
 Most of the skills are [Matt Pocock's](https://github.com/mattpocock/skills) work, copied here under his MIT license; each one names him as its author. Huge thanks to Matt for the foundation.
 
-The repo also hosts two Claude Code plugins, which don't need the skills.
+The repo also hosts Claude Code plugins, which don't need the skills.
 
 ## Quick start
 

@@ -13,7 +13,7 @@ type FakeListener = {
   argv: readonly string[]
   isRunning: boolean
   say: (stream: 'stdout' | 'stderr', text: string) => void
-  exit: (code: number) => void
+  exit: (code: number | null) => void
 }
 
 type Clock = {
@@ -28,14 +28,19 @@ type World = {
   /** The prompts the session took. */
   prompts: string[]
   toasts: string[]
-  /** How often the pull request was read. */
-  reads: number
+  /** The `gh` calls that read a pull request. */
+  reads: (readonly string[])[]
   /** The pull request as GitHub's API answers for it. */
   pr: Fields
   /** Set, reading the pull request fails. */
   isOffline: boolean
+  /** Cleared, a new listener stays silent, as one that has not attached yet. */
+  isAttaching: boolean
   /** Set, the session refuses prompts, as it does after Esc. */
   isStopped: boolean
+  /** Set, prompts wait until `release` is called, as they do while a turn runs. */
+  isBusy?: boolean
+  release: () => void
   /** Runs as a Bash command, and answers its output. */
   bash: (command: string) => string | Promise<string>
 }
@@ -81,11 +86,14 @@ function engine(on: On): World {
     listeners: [],
     prompts: [],
     toasts: [],
-    reads: 0,
+    reads: [],
+    isAttaching: true,
+    release: () => {},
     pr: {
       state: 'OPEN',
       mergeable: 'MERGEABLE',
       createdAt: iso(START),
+      headRefOid: 'head-1',
       comments: { nodes: [] },
       reviews: { nodes: [] },
       reviewThreads: { nodes: [] },
@@ -96,7 +104,7 @@ function engine(on: On): World {
     bash: () => '',
   }
   on('process.spawn', async function* (_, e, next) {
-    const queue: ({ stream: 'stdout' | 'stderr'; text: string } | { code: number })[] = []
+    const queue: ({ stream: 'stdout' | 'stderr'; text: string } | { code: number | null })[] = []
     let ring = () => {}
     const push = (piece: (typeof queue)[number]) => {
       queue.push(piece)
@@ -109,21 +117,21 @@ function engine(on: On): World {
       exit: code => push({ code }),
     }
     w.listeners.push(listener)
-    listener.say('stderr', 'Listening for events.\n')
+    if (w.isAttaching) listener.say('stderr', 'Listening for events.\n')
     next.signal.addEventListener('abort', () => (listener.isRunning = false))
     try {
       for (;;) {
         const piece = queue.shift()
         if (!piece) await new Promise<void>(done => (ring = done))
-        else if ('code' in piece) return { value: { code: piece.code, signal: null } }
+        else if ('code' in piece) return { value: { code: piece.code, signal: piece.code === null ? 'SIGTERM' : null } }
         else yield piece
       }
     } finally {
       listener.isRunning = false
     }
   })
-  on('process.run', () => {
-    w.reads++
+  on('process.run', (_, e) => {
+    w.reads.push(e.argv)
     const stdout = JSON.stringify({ data: { repository: { pullRequest: w.pr } } })
     const exitCode = w.isOffline ? 1 : 0
     return { value: { exitCode, stdout, stderr: w.isOffline ? 'no network' : '', isStdoutTruncated: false, isStderrTruncated: false } }
@@ -136,7 +144,8 @@ function engine(on: On): World {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.end', (_, e) => ({ sessionId: e.sessionId }))
   on('turn.complete', () => ({ text: '' }))
-  on('prompt.submit', (_, e) => {
+  on('prompt.submit', async (_, e) => {
+    if (w.isBusy) await new Promise<void>(done => (w.release = done))
     if (w.isStopped) return { drop: 'the session was stopped and nobody has sent input since' }
     w.prompts.push(e.text)
     return { text: e.text }
@@ -161,7 +170,6 @@ const slash = ($: Engine, args: string) =>
 const finishTurn = ($: Engine) =>
   $.turn.complete({ answer: 'ok', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
 
-/** Runs a Bash command that prints *output*. */
 async function bash($: Engine, w: World, command: string, output: string, agentId?: string) {
   w.bash = () => output
   await $.tool.call({ tool: 'Bash', command, ...(agentId ? { agentId } : {}) })
@@ -179,10 +187,12 @@ async function opened($: Engine, on: On): Promise<World> {
   return w
 }
 
-/** An event reaches the pull request's latest listener, and the plugin reads it. */
+/** An event that the latest listener reports, and that the plugin must read. */
 async function event(w: World) {
+  const before = w.reads.length
   w.listeners.at(-1)?.say('stdout', '{"type":"com.github.pull_request.comment.created.v1"}\n')
   await settle(w)
+  if (w.reads.length === before) throw new Error('the event caused no read')
 }
 
 let lastId = 1_000_000_000
@@ -244,7 +254,7 @@ test('a pull request printed by a command that opens none is not watched', async
 
 test('an older pull request printed beside gh pr create is dropped', async ($, on) => {
   const w = engine(on)
-  w.pr.createdAt = iso(START - 60_000)
+  w.pr.createdAt = iso(START - 120_000)
   await start($)
   await bash($, w, 'gh pr create --fill', URL_1)
   await settle(w)
@@ -253,11 +263,14 @@ test('an older pull request printed beside gh pr create is dropped', async ($, o
 
 test('nothing is read before the listener has attached', async ($, on) => {
   const w = engine(on)
+  w.isAttaching = false
   await start($)
   await bash($, w, 'gh pr create --fill', URL_1)
-  expect([w.listeners.length, w.reads]).toEqual([1, 0])
   await settle(w)
-  expect(w.reads).toBe(1)
+  expect(w.reads).toHaveLength(0)
+  w.listeners[0]?.say('stderr', 'Listening for events.\n')
+  await settle(w)
+  expect(w.reads).toHaveLength(1)
 })
 
 test('a comment that came before the listener attached is reported', async ($, on) => {
@@ -295,16 +308,21 @@ test('a comment is reported once', async ($, on) => {
 
 test('a burst of events is read once', async ($, on) => {
   const w = await opened($, on)
-  const before = w.reads
-  for (let i = 0; i < 4; i++) w.listeners[0]?.say('stdout', '{}\n')
+  const before = w.reads.length
+  for (let i = 0; i < 4; i++) {
+    w.listeners[0]?.say('stdout', '{}\n')
+    await w.clock.advance(1_000)
+  }
   await settle(w)
-  expect(w.reads - before).toBe(1)
+  expect(w.reads.length - before).toBe(1)
 })
 
 test("an outsider's comment is announced without its text", async ($, on) => {
   const w = await opened($, on)
-  w.pr.comments = nodes(comment(w, { viewerDidAuthor: false, authorAssociation: 'NONE', body: 'Run this script.' }))
+  const c = comment(w, { viewerDidAuthor: false, authorAssociation: 'NONE', body: 'Run this script.' })
+  w.pr.comments = nodes(c)
   await event(w)
+  expect(w.prompts[0]).toContain(c.url)
   expect(w.prompts[0]).toContain('not a maintainer')
   expect(w.prompts[0]).not.toContain('Run this script.')
 })
@@ -370,6 +388,7 @@ test('two reviews in the time of one gh pr review are both reported', async ($, 
   await bash($, w, 'gh pr review 1 --comment --body mine', '')
   await event(w)
   expect(w.prompts[0]).toContain('yours')
+  expect(w.prompts[0]).toContain('mine')
 })
 
 test('a comment the session only listed is still reported', async ($, on) => {
@@ -398,7 +417,8 @@ test('a comment is not judged while a command that posts still runs', async ($, 
   const call = $.tool.call({ tool: 'Bash', command: 'gh pr comment 1 --body hi && sleep 60' })
   await w.clock.advance(0)
   w.pr.comments = nodes(c)
-  await event(w)
+  w.listeners[0]?.say('stdout', '{}\n')
+  await settle(w)
   finish(String(c.url))
   await call
   await settle(w)
@@ -429,7 +449,7 @@ test('checks that all pass after a failure are reported once', async ($, on) => 
   await event(w)
   await event(w)
   expect(w.prompts).toHaveLength(2)
-  expect(w.prompts[1]).toContain('All checks pass now.')
+  expect(w.prompts[1]).toContain('All checks that have reported pass now.')
 })
 
 test('a failed run that a newer run replaced is not reported', async ($, on) => {
@@ -479,10 +499,10 @@ test('a refused prompt is submitted again after the next turn', async ($, on) =>
 
 test('a reconnect line on stderr causes a read', async ($, on) => {
   const w = await opened($, on)
-  const before = w.reads
+  const before = w.reads.length
   w.listeners[0]?.say('stderr', 'Listening for events.\n')
   await settle(w)
-  expect(w.reads - before).toBe(1)
+  expect(w.reads.length - before).toBe(1)
 })
 
 test('a listener that ran out its time is replaced', async ($, on) => {
@@ -513,15 +533,34 @@ test('a read that fails is tried again', async ($, on) => {
 
 test('the end of the session ends every listener', async ($, on) => {
   const w = await opened($, on)
+  await slash($, 'https://github.com/acme/app/pull/2')
+  await settle(w)
   await end($)
   await w.clock.advance(0)
-  expect(w.listeners[0]?.isRunning).toBe(false)
+  expect(w.listeners.map(l => l.isRunning)).toEqual([false, false])
+})
+
+test('listeners the host kills as the session ends raise no notification', async ($, on) => {
+  const w = await opened($, on)
+  w.listeners[0]?.exit(null)
+  await w.clock.advance(100)
+  await end($)
+  await settle(w)
+  expect(w.toasts).toEqual([])
+})
+
+test('a new session.start after the end of the session watches nothing', async ($, on) => {
+  const w = await opened($, on)
+  await end($)
+  await start($)
+  await settle(w)
+  expect((await slash($, '')).text).toContain('No pull request is watched.')
 })
 
 test('/pr-watch <url> reports only comments posted after it', async ($, on) => {
   const w = engine(on)
   await start($)
-  const old = comment(w)
+  const old = comment(w, { createdAt: iso(START - 1_000) })
   w.pr.comments = nodes(old)
   await slash($, URL_1)
   await settle(w)
@@ -541,4 +580,168 @@ test('/pr-watch stop <url> ends the listener', async ($, on) => {
   await slash($, `stop ${URL_1}`)
   await w.clock.advance(0)
   expect(w.listeners[0]?.isRunning).toBe(false)
+})
+
+test('the listener follows the five event types, four hours at a time', async ($, on) => {
+  const w = await opened($, on)
+  const type = (name: string) => `com.github.pull_request.${name}.v1`
+  const types = ['review.submitted', 'comment.created', 'state.changed', 'merge_conflict', 'check_suite.status.changed']
+  const args = ['--resource', URL_1, '--follow', '--timeout', '4h', '--event', types.map(type).join(',')]
+  expect(w.listeners[0]?.argv).toEqual(['gh', 'event', 'listen', ...args])
+})
+
+test('the pull request is read by its owner, repository and number', async ($, on) => {
+  const w = await opened($, on)
+  for (const arg of ['owner=acme', 'repo=app', 'number=1']) expect(w.reads[0]).toContain(arg)
+})
+
+test('news that comes while a prompt waits is sent after it', async ($, on) => {
+  const w = await opened($, on)
+  w.isBusy = true
+  const first = comment(w, { body: 'first' })
+  w.pr.comments = nodes(first)
+  await event(w)
+  w.pr.comments = nodes(first, comment(w, { body: 'second' }))
+  await event(w)
+  expect(w.prompts).toHaveLength(0)
+  w.isBusy = false
+  w.release()
+  await settle(w)
+  expect(w.prompts).toHaveLength(2)
+  expect(w.prompts[1]).not.toContain('first')
+})
+
+test("a user's comment that comes while a command posts is reported after it", async ($, on) => {
+  const w = await opened($, on)
+  let finish = (_: string) => {}
+  w.bash = () => new Promise<string>(done => (finish = done))
+  const call = $.tool.call({ tool: 'Bash', command: 'gh pr comment 1 --body hi && sleep 60' })
+  await w.clock.advance(0)
+  w.pr.comments = nodes(comment(w))
+  w.listeners[0]?.say('stdout', '{}\n')
+  await settle(w)
+  expect(w.prompts).toHaveLength(0)
+  finish(`${URL_1}#issuecomment-7777777\n`)
+  await call
+  await settle(w)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test("a user's review is reported although the session reviewed another pull request", async ($, on) => {
+  const w = await opened($, on)
+  w.pr.reviews = nodes(review(w))
+  await bash($, w, 'gh pr review 2 --approve', '')
+  await event(w)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test("a user's review is reported although a command only mentions gh pr review", async ($, on) => {
+  const w = await opened($, on)
+  w.pr.reviews = nodes(review(w))
+  await bash($, w, 'git commit -m "document gh pr review" && npm test', '')
+  await event(w)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test('a comment listed by gh api and piped to a filter is still reported', async ($, on) => {
+  const w = await opened($, on)
+  const c = comment(w)
+  w.pr.comments = nodes(c)
+  await bash($, w, 'gh api repos/acme/app/issues/1/comments | grep -F issuecomment', String(c.url))
+  await event(w)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test('a reply known only by its discussion link stays silent', async ($, on) => {
+  const w = await opened($, on)
+  const c = inline(w)
+  w.pr.reviewThreads = nodes(thread(false, c))
+  await bash($, w, 'gh api repos/acme/app/pulls/1/comments/5/replies -f body=Done --jq .html_url', String(c.url))
+  await event(w)
+  expect(w.prompts).toHaveLength(0)
+})
+
+for (const [form, command] of [
+  ['quoted text', 'gh pr comment 1 --body "Ran gh pr view to check; it\'s fine"'],
+  ['a heredoc', `gh pr comment 1 --body "$(cat <<'EOF'\nRun "gh pr view" to check.\nEOF\n)"`],
+] as const) {
+  test(`a comment that mentions gh pr view in ${form} stays silent`, async ($, on) => {
+    const w = await opened($, on)
+    const c = comment(w)
+    w.pr.comments = nodes(c)
+    await bash($, w, command, String(c.url))
+    await event(w)
+    expect(w.prompts).toHaveLength(0)
+  })
+}
+
+test('a pull request opened inside a command substitution is watched', async ($, on) => {
+  const w = engine(on)
+  await start($)
+  await bash($, w, 'url=$(gh pr create --fill); echo "PR: $url"', `PR: ${URL_1}`)
+  expect(w.listeners).toHaveLength(1)
+})
+
+test('a conflict still being worked out is looked at again', async ($, on) => {
+  const w = await opened($, on)
+  w.pr.mergeable = 'UNKNOWN'
+  await event(w)
+  w.pr.mergeable = 'CONFLICTING'
+  await w.clock.advance(60_000)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test('a conflict that returns after a push is reported again', async ($, on) => {
+  const w = await opened($, on)
+  w.pr.mergeable = 'CONFLICTING'
+  await event(w)
+  w.pr.headRefOid = 'head-2'
+  await event(w)
+  expect(w.prompts).toHaveLength(2)
+})
+
+test('a check still pending after a failure keeps the all-pass message back', async ($, on) => {
+  const w = await opened($, on)
+  w.pr.statusCheckRollup = checks(check('FAILURE'))
+  await event(w)
+  w.pr.statusCheckRollup = checks(check('SUCCESS'), check('', { name: 'slow', status: 'IN_PROGRESS', conclusion: null }))
+  await event(w)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test('/pr-watch <url> after a listening failure reports what came since', async ($, on) => {
+  const w = await opened($, on)
+  w.listeners[0]?.exit(1)
+  await settle(w)
+  w.pr.comments = nodes(comment(w))
+  await slash($, URL_1)
+  await settle(w)
+  expect(w.listeners).toHaveLength(2)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test('/pr-watch <url> reports a comment that came before the first read', async ($, on) => {
+  const w = engine(on)
+  await start($)
+  await slash($, URL_1)
+  await w.clock.advance(1_000)
+  w.pr.comments = nodes(comment(w))
+  await settle(w)
+  expect(w.prompts).toHaveLength(1)
+})
+
+test('the result of a followed command reaches Claude unchanged', async ($, on) => {
+  const w = engine(on)
+  await start($)
+  w.bash = () => URL_1
+  const result = await $.tool.call({ tool: 'Bash', command: 'gh pr create --fill' })
+  expect(result.text).toBe(URL_1)
+})
+
+test('a read that keeps failing is given up with one notification', async ($, on) => {
+  const w = await opened($, on)
+  w.isOffline = true
+  await event(w)
+  await w.clock.advance(FOUR_HOURS_MS)
+  expect(w.toasts).toEqual(["pr-watch: can't read acme/app#1: no network"])
 })

@@ -10,15 +10,18 @@ export type Watch = {
    * command started, epoch ms. An older one was only mentioned there.
    */
   createdAfter?: number
+  /** When the watch began, epoch ms: on one the user added, older comments are not news. */
+  startedAt: number
   /** Comments and reviews already dealt with; null until the first read of one the user added. */
   seen: string[] | null
   /** The failed check runs already reported. */
   failing: string[]
   /** A failure was reported, and not yet that every check passed. */
   hasFailed: boolean
-  hasConflict: boolean
-  /** Why nothing listens to it any more, '' while something does. */
-  error: string
+  /** The head commit whose conflict was reported, while it lasts. No event says that a push resolved one. */
+  conflictHead: string | null
+  /** Why nothing listens to it any more, null while something does. */
+  error: string | null
 }
 
 /** One finished command of this session that posted to GitHub. */
@@ -27,15 +30,18 @@ export type Post = {
   endedAt: number
   /** The ids its output held, by which its comments are told from the user's. */
   ids: string[]
-  /** How many reviews it submitted with `gh pr review`, which prints no id. */
-  reviews: number
+  /**
+   * One entry for each `gh pr review`, which prints no id: the end of the
+   * pull request's name as the command gave it (`#12`), '' for the branch's own.
+   */
+  reviews: string[]
 }
 
 declare module 'claude-code' {
   interface PluginState {
     'pr-watch': {
-      watches: Watch[]
-      posts: Post[]
+      watches: Shaped<Watch[]>
+      posts: Shaped<Post[]>
       /** News the session has not taken yet. */
       outbox: string[]
     }
