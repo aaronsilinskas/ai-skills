@@ -1,0 +1,4 @@
+flicker_hz = 7
+flicker_depth = 0.35
+drift_s = 12
+warmth_k = 1900

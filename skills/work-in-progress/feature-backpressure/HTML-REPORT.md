@@ -60,6 +60,7 @@ One `<article>` per candidate:
 - **Added**: the date of the commit that added it.
 - **Action**: one sentence. For a cut, what goes; for a merge, what it folds into, naming the outside tool to switch to when it is one; for a shrink, which parts go; for a measure, the signal it waits for and where it would come from. For an error path or escape hatch the app could resolve itself, a second sentence gives the design change: fix the cause, drop the escape hatch.
 - **Confidence**: each of its verdict's criteria, marked held or not held.
+- **ADR**, only when the verdict contradicts one: say so, and name the ADR.
 - **Value**: the user's rating from the ledger, or "ask".
 - **Options**, on a parent's card: each child (option, mode or enum value) whose verdict differs from the parent's as a lettered line, with its use case, verdict, confidence, use and action; the rest as a count. Only a shrink or measure parent has such lines, since the children of a cut or merged parent take its verdict. A high-confidence cut among them is answered yes or no, like the approve-only list.
 

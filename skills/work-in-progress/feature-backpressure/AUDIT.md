@@ -9,6 +9,7 @@ Every feature gets its own row, listed under its parent:
 - A command's or screen's **options**: its flags and settings. A second spelling of one (`-v` for `--verbose`) is an option of its own.
 - A **mode** a command enters when an argument is passed or omitted (`git commit` without `-m` opens an editor) sits under its command, like an option.
 - A **config key** read by one feature sits under that feature; one read by many sits under the config file that holds it.
+- A **tunable** is a config key that one feature declares and reads, and whose value the project itself ships and edits, such as a scene's settings. A key that installs or users set is not one. A feature's tunables are one group, with one row and one verdict.
 - An **enum value**, one of a fixed set an option or key takes (an export format of csv, xls or txt), sits under that option.
 - Other positional arguments and output format are part of their command: their cost and use count toward it, with no row of their own.
 
@@ -37,7 +38,7 @@ A child gets its own verdict, and follows its parent when the parent is cut or m
 
    When the feature is an error path or escape hatch (a `--force`, a skip flag) that works around something the app could resolve itself, give the design change alongside the verdict: fix the cause, and drop the escape hatch.
 5. **Grade confidence** in each candidate's verdict by its criteria below, and list which held: **high** when every one holds, **medium** when some do, **low** when the evidence is too thin to test most of them. Confidence rests on evidence rather than a stated percentage, which a model doesn't calibrate. A high-confidence cut is a clear cut: the report lists it for approval only, with no value rating. Every other candidate gets a card.
-   - **cut**: zero use across its chances; no caller in code, docs, scripts or CI; no ledger row naming it groundwork.
+   - **cut**: zero use across its chances; no caller in code, docs, scripts or CI; no ledger row naming it groundwork; no ADR it contradicts.
    - **merge**: the other feature does the whole job; it is the project's own or a standard, maintained tool; no caller depends on a difference between the two.
    - **shrink**: the parts that go have zero use across their chances and no caller; the parts that stay have evidenced use.
    - **measure**: every evidence source was checked; the named signal can be gathered.
@@ -61,5 +62,6 @@ Count what shows a feature serving someone, not what touches it:
 - **Sessions that ran this skill are not use.** An audit's greps and dry runs touch every feature in passing, and picking its real calls apart from its probes is where runs disagreed, so leave out each such session whole, with its subagents.
 - **A pointer is not use.** Docs, or an error or refusal message that tells users to reach for a feature, make it reachable and count as its callers, but show no one using it. Count how often the message fires as the feature's chances, and the feature's own calls as its use.
 - **Config keys count the installs or projects that set them** to a value other than the default. A key none of them sets is unused; a key every one sets to the same value is a constant, cut with that value as the default.
+- **Tunables count edits**: a tunable's default is its tuned value, so how many installs or projects set one says nothing. One edit to any value after it was added, in git history or according to the user, makes the whole group used: keep it. Adding a tunable is not an edit. When no value was ever edited, the group is one **measure**, waiting for an edit or for the user to say that they tuned one.
 - **Guards count outcomes**: each pass and each fail, not each call.
-- **A cross-cutting rule is one feature.** Judge a rule that spans many commands, such as `--dry-run` on every mutating command, as a whole, so it isn't cut piece by piece.
+- **A cross-cutting rule is one feature.** Judge a rule that spans many commands, such as `--dry-run` on every mutating command, as a whole, so it isn't cut piece by piece. A mechanism that an ADR backs, such as "tunables are declared as data", is such a rule: judge it once, not key by key, and still give each feature's own tunables their one verdict.

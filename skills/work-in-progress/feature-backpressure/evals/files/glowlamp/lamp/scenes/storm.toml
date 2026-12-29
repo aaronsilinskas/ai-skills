@@ -1,0 +1,6 @@
+flash_ms = 80
+flash_gap_s = 9
+flash_k = 6500
+cloud_level = 0.15
+cloud_k = 4000
+afterglow_ms = 400
