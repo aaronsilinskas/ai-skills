@@ -98,11 +98,12 @@ These skills are still being vetted, and their behaviour may change.
 
 ## Plugins
 
-Two Claude Code plugins, listed in `.claude-plugin/marketplace.json`. `npx skills` doesn't install them, and they need none of the skills.
+Three Claude Code plugins, listed in `.claude-plugin/marketplace.json`. `npx skills` doesn't install them, and they need none of the skills.
 
 | Plugin | What it does |
 | --- | --- |
 | [agent-progress](plugins/agent-progress/README.md) | Shows what your subagents are doing: a progress bar above the prompt and a live agents panel (`/agent-progress`) with each one's steps, model, context, estimated cost and time. |
+| [pr-watch](plugins/pr-watch/README.md) | Tells the session when a pull request it opened gets a comment, a review, a failed check or a conflict, or is merged or closed, so you don't have to pass the news on. `/pr-watch <url>` adds any other. |
 | [session-board](plugins/session-board/README.md) | Shows every Claude Code session on the machine from any of them: which are working, which need you, which finished. A band above the prompt, a `/sessions` pane, notifications, and `/sessions go` to jump to a session's Terminal tab. |
 
 Install one from the prompt of a Claude Code terminal session. Answer `y` to add the marketplace, then pick a scope:

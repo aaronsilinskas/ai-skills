@@ -11,6 +11,13 @@
       "category": "mod"
     },
     {
+      "name": "pr-watch",
+      "source": "./plugins/pr-watch",
+      "description": "Mod: tells the session when a pull request it opened gets a comment, a review, a failed check, a conflict, or is merged or closed, so nobody has to poll or pass the news on.",
+      "version": "0.1.0",
+      "category": "mod"
+    },
+    {
       "name": "session-board",
       "source": "./plugins/session-board",
       "description": "Mod: every Claude Code session at a glance from any of them: which are working, need you or finished, with a band, a /sessions pane, notifications and /sessions go to switch.",
