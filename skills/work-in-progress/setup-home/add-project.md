@@ -1,6 +1,6 @@
 # Add-project mode
 
-`/setup-home add <path>` registers one more project: its **Page**, its **README link**, its page's **Check** key, and its **Folder access** entry.
+`/setup-home add <path>` registers one more project: its **Page**, its **README link** and its **Folder access** entry.
 This file replaces steps 1 and 5 of `SKILL.md`; its **Rules** and steps 2, 3, 4 and 6 apply as written.
 
 ## Before exploring
@@ -27,7 +27,6 @@ Read only these parts, and what the end report's **Run `/setup-skills`** needs:
 
 - **Page**: in step when a readable page's `path` is the **Same folder**; a finding on a **taken page name**, and the run writes nothing for this project; missing otherwise.
 - **README link**: in step when `projects/README.md`'s `## Pages` list links the page: the in-step page's name, or the page name.
-- **Check**: as **Check** in [project-registry.md](project-registry.md), for this page.
 - **Folder access**: as in [settings.md](settings.md), for this folder alone; an entry for another project is the full run's to audit.
 
 ## Summary
@@ -38,9 +37,9 @@ The **Page** row names `projects/<name>.md`, and, when `<name>` differs from the
 
 ## Write
 
-Write the page, then the link, the `check` line and the settings entry.
+Write the page, then the link and the settings entry.
 
-**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `AGENTS.md`, `CLAUDE.md`, `docs/agents/` files and its check candidates' files: every file it writes is in the home.
+**The project's files are read only.** Against its folder, this mode runs only `git -C <folder>` reads and reads of its `AGENTS.md`, `CLAUDE.md` and `docs/agents/` files: every file it writes is in the home.
 Against its GitHub repo it runs only `gh repo view`.
 
 Done when the run is refused or stopped with its reason, or each part is in step, written, declined, or a recorded finding.

@@ -7,7 +7,7 @@
 - **Target project.** Before any work, settle which project the request targets: this home or another project in `projects/`.
   Ask if the request doesn't make it clear.
 - **Project facts.** For a project other than this home, read its `AGENTS.md` (or `CLAUDE.md`) and every doc it points to, each in full, before acting.
-  Its issue tracker, labels, domain docs, coding standards and test command come from there, never from this home's docs.
+  Its issue tracker, labels, domain docs, coding standards and check command come from there, never from this home's docs.
   When a skill says "the issue tracker docs" or "the domain docs", it means the project's.
 - **File access only.** Each project's folder is open to sessions here through `permissions.additionalDirectories` in `.claude/settings.json`, which grants file access only.
   No project instruction file or skill loads with it, which is why the rule above says to read them.
