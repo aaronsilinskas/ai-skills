@@ -92,9 +92,9 @@ Issue the subagent calls together, in the foreground, and aggregate the reports 
 **Bugs subagent prompt** should include:
 
 - The commit list.
-- The brief: "Find the defects that this change introduces, not older ones, by reading code: run none of it. Also compare each changed public signature with the base, for parameter types widened or narrowed and callers or implementers that the change breaks. Trace each new or changed value, such as an enum member, return value, field or config key, to the code that consumes it, including files the diff doesn't touch. For each finding, give the file and line, and the concrete input or state that leads to the wrong result; leave out any that has none."
+- The brief: "Find the defects that this change introduces, not older ones, by reading code: run none of it. Also compare each changed public signature with the base: report every parameter type narrowed, even if no caller in the repo breaks, and look for types widened and callers or implementers broken. Trace each new or changed value, such as an enum member, return value, field or config key, to the code that consumes it, including files the diff doesn't touch. Give each finding's file and line, and the concrete input or state that leads to the wrong result; except for a narrowed type, leave out any that has none."
 
-If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification and Bugs. Note each skip in the final report.
+If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification. If it touches no code, skip Bugs. Note each skip in the final report.
 
 If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, copied-in code included, ask the user before spawning the Verification subagent. If they refuse or you can't ask, run nothing, tests included, tell the other subagents the same in their briefs, and report each criterion that needs a run as "Not verified".
 
