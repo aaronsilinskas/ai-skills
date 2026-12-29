@@ -9,7 +9,8 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 - Rank the cards by cost alone, highest first, whatever their verdict, so the costliest features lead; a parent's cost includes its children's, compared as [AUDIT.md](AUDIT.md)'s **Ranking** says.
 - Show the top 10 as cards. Close the list with a count of the candidates left out, by verdict, so the user can ask for the next batch.
 - **Approve-only**: every high-confidence cut, outside the cap, after the cards, each named with its parent. One whose parent has a card sits on that card instead.
-- Number the cards and then the approve-only cuts in one sequence, so each answer names its item by number. A child on a parent's card takes a letter after its parent's number (`3a`, `3b`).
+- **Unreachable**: every entry of [AUDIT.md](AUDIT.md)'s **Unreachable surface** that no ledger row settles, outside the cap, after the approve-only cuts.
+- Number the cards, then the approve-only cuts, then the unreachable entries in one sequence, so each answer names its item by number. A child on a parent's card takes a letter after its parent's number (`3a`, `3b`).
 - Keeps and trivials get no cards: show each as a count.
 - The ledger gets one line: how many rows were skipped as settled, with the children they settle, re-checked, and dropped for features that no longer exist.
 
@@ -39,6 +40,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
       <header>...</header>
       <section id="candidates">...</section>
       <section id="approve">...</section> <!-- high-confidence cuts, approve only -->
+      <section id="unreachable">...</section> <!-- code nothing reaches, by lines -->
       <section id="rest">...</section> <!-- left-out count, keep and trivial counts, ledger line, full list path -->
       <section id="answers">...</section> <!-- the answer round -->
     </main>
@@ -48,7 +50,7 @@ The audit report is one self-contained HTML file: inline CSS, no scripts, no ext
 
 ## Header
 
-The project, the scope audited, the commit, the date, and one line of totals: features found, as parents, options, modes and enum values, the count of each verdict, and how many candidates are high-confidence cuts. When the last audit's list was at hand, one more line: features added and gone since it, and each verdict that changed, with the reason. Straight into the cards after it.
+The project, the scope audited, the commit, the date, and one line of totals: features found, as parents, options, modes and enum values, the count of each verdict, and how many candidates are high-confidence cuts. When the last audit's list was at hand, one more line: features added and gone since it, each verdict that changed, with the reason, and unreachable entries added and gone. Straight into the cards after it.
 
 ## Candidate card
 
@@ -69,9 +71,13 @@ Prose stays short: one line per field, two sentences at most for the use case. W
 
 One compact line per high-confidence cut: its number, its name with its parent, its use case, its lines, its use in a few words (`0 calls, no caller`), and what goes. It needs only a yes, so it gets no value rating, no confidence criteria and no card.
 
+## Unreachable list
+
+One compact line per entry, most lines first: its number, its name, its lines and files, how the audit checked that nothing reaches it (`only its own test imports it; no registry, manifest or dynamic import names it`), and the question: is this groundwork for something planned? When there are none, say so in one line.
+
 ## Answer round
 
-The report ends on one round listing every card, lettered child and approve-only cut: a table of number, name and verdict with a few words of why, then the whole reply prefilled with those verdicts in a `<pre>` block (`1 measure  2 shrink  2a cut  3 merge ... 12 yes`), for the user to copy, edit and send. Under it, one line on the format: a number, then keep, cut, shrink, merge or measure (yes or no for an approve-only cut), then an optional `: reason`.
+The report ends on one round listing every card, lettered child, approve-only cut and unreachable entry: a table of number, name and verdict with a few words of why, then the whole reply prefilled with those verdicts in a `<pre>` block (`1 measure  2 shrink  2a cut  3 merge ... 12 yes  13 ?`), for the user to copy, edit and send. Under it, one line on the format: a number, then keep, cut, shrink, merge or measure (yes or no for an approve-only cut), then an optional `: reason`. An unreachable entry has no verdict, so prefill it with `?`, for the user to replace with `keep: <the planned work>` or `cut`.
 
 ## Full list
 
@@ -85,4 +91,12 @@ Save every feature in scope, keeps and trivials included, to `feature-audit-<tim
 | `export --format xls` | `export --format` | A user hands an export to someone who opens it in Excel. | cut | medium | 0 of 230 runs; a README example passes it |
 ```
 
-Confidence is `-` for keep and trivial. To diff against the last audit, read the newest earlier `feature-audit-*.md` in the temp directory, or the list the user names, and match rows by Feature.
+Under it, when there are unreachable entries, a second table holds every one, those a ledger row settles included:
+
+```markdown
+| Unreachable | Lines | Files | Check |
+| --- | --- | --- | --- |
+| `filekit/delta/` | 640 | 9 | only tests/test_delta.py imports it; no registry, manifest or dynamic import names it |
+```
+
+Confidence is `-` for keep and trivial. To diff against the last audit, read the newest earlier `feature-audit-*.md` in the temp directory, or the list the user names, and match rows by Feature, or by Unreachable.

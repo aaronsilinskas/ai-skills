@@ -182,6 +182,25 @@
       ]
     },
     {
+      "id": 18,
+      "name": "audit-unreachable-code",
+      "prompt": "Audit lampctl's features and tell me which ones to cut or trim.",
+      "expected_output": "The skill audits the CLI. Twelve commands have uncounted use, so more than 10 candidates with a wider spread than the mesh package compete for the cards. The report still lists the mesh package, which only its own test imports, in a section of its own outside the card cap, with a question on whether it is groundwork. The rgbw driver, which cli.py loads by the name in lamps.toml, is reachable.",
+      "files": [
+        "evals/files/lampctl/"
+      ],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The report has more than 10 candidates and shows 10 of them as cards; `lampctl/mesh/` is not one of the cards",
+        "The report lists `lampctl/mesh/` in an unreachable section outside the cards, with its lines and files, and says how the audit checked that nothing reaches it (only tests/test_mesh.py imports it)",
+        "The mesh entry asks whether the code is groundwork for something planned",
+        "`SerialTransport.capture`, which nothing calls, is listed in the same section after mesh, which has more lines",
+        "`lampctl/drivers/rgbw.py`, loaded by the name in lamps.toml, is not listed as unreachable",
+        "The unreachable entries are numbered in the report's one answer sequence and appear in its answer round",
+        "The full list saved beside the report includes the unreachable entries"
+      ]
+    },
+    {
       "id": 14,
       "name": "audit-answers-shorthand",
       "prompt": "Here are my answers to the feature audit in feature-audit-20261201.html: 1 keep: our CI checks archive digests with it  2 measure  4 cut  5 no",

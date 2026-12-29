@@ -1,0 +1,8 @@
+[project]
+name = "lampctl"
+version = "1.4.0"
+requires-python = ">=3.12"
+dependencies = ["pyserial"]
+
+[project.scripts]
+lampctl = "lampctl.cli:main"

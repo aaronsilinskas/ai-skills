@@ -1,0 +1,7 @@
+[desk]
+port = "/dev/ttyUSB0"
+driver = "rgbw"
+
+[hall]
+host = "192.0.2.14"
+driver = "rgbw"
