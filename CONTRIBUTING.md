@@ -27,6 +27,15 @@ One exception to Matt's conventions: skill frontmatter keeps `argument-hint` whe
 
 Use the `writing-for-agents` skill when creating or updating a skill.
 
+### Changing existing skill text
+
+Change what a skill already says only to add behavior the maintainer asked for, or to fix a **named defect**: a wrong result the text causes, with the situation in which an agent gets it wrong.
+
+- **Look for the defect in past runs, issues and PRs** before you change the text. When it rests on reading alone, say so in the PR.
+- **Repetition, length and style are not defects**, and neither are different words for the same idea. For existing text, this comes before the pruning advice in `writing-for-agents`.
+- **Keep the original wording** where a new one would only say the same thing.
+- **Treat a cut to a template, or to a list of what to include, as a risk:** less detail there gives less detail in the output.
+
 
 ## Plugins
 
