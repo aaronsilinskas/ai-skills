@@ -193,6 +193,7 @@ def main():
         nwlng, selat, selng, nwlat = bounding_box(args.lat, args.lng, args.radius)
         params = {
             "fields": SENSOR_FIELDS,
+            "location_type": 0,  # outdoor sensors only
             "nwlng": nwlng,
             "nwlat": nwlat,
             "selng": selng,
