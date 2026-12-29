@@ -40,27 +40,33 @@ class ReadTimeout(Timeout):
     pass
 
 class Response:
-    def __init__(self, url):
+    def __init__(self, url, error=None):
         self.url = url
-        self.status_code = 401 if failure == "HTTPError" else 200
-        self.stream = None if failure else answer(url)
+        self.error = error
+        self.status_code = 401 if error else 200
     def raise_for_status(self):
-        if failure == "HTTPError":
-            raise HTTPError(f"401 Client Error: Unauthorized for url: {self.url}")
+        if self.error:
+            raise self.error
     def json(self):
         import json
-        return json.load(self.stream)
+        return json.load(answer(self.url))
 
 def get(url, params=None, **_):
     url += "?" + urllib.parse.urlencode(params or {})
-    unreachable = "HTTPSConnectionPool: Max retries exceeded with url: " + url
-    if failure == "ConnectionError":
-        raise ConnectionError(unreachable)
-    if failure == "ConnectTimeout":
-        raise ConnectTimeout(unreachable)
-    if failure == "ReadTimeout":
-        raise ReadTimeout("HTTPSConnectionPool: Read timed out. (read timeout=15)")
-    return Response(url)
+    if not failure:
+        return Response(url)
+    host = urllib.parse.urlsplit(url).netloc
+    pool = f"HTTPSConnectionPool(host='{host}', port=443): "
+    unreachable = pool + "Max retries exceeded with url: " + url.split(host)[1]
+    error = {
+        "HTTPError": HTTPError(f"401 Client Error: Unauthorized for url: {url}"),
+        "ConnectionError": ConnectionError(unreachable),
+        "ConnectTimeout": ConnectTimeout(unreachable),
+        "ReadTimeout": ReadTimeout(pool + "Read timed out. (read timeout=15)"),
+    }[failure]
+    if failure == "HTTPError":
+        return Response(url, error)
+    raise error
 
 requests = types.ModuleType("requests")
 requests.get = get
@@ -77,7 +83,8 @@ runpy.run_path(script, run_name="__main__")
 """
 """Runs a script with every request answered by one JSON body and its URL sent to stderr.
 
-A named failure is raised instead, with the message the real `requests` gives it.
+A named failure makes the stubbed `requests` raise instead, with the URL in the message
+wherever the real library puts it.
 """
 
 KEY = "fake/key+1="
@@ -125,7 +132,7 @@ class ScriptTestCase(unittest.TestCase):
         return json.loads(result.stdout), parse_qs(urlsplit(url).query)
 
     def failed_fetch(self, script: str, *args: str, failure: str) -> str:
-        """What the script prints when its request fails."""
+        """The script's stderr; its stdout must be empty."""
         result = self.run_python(
             "-c",
             STUBBED_NETWORK,
@@ -235,36 +242,30 @@ class FetchPurpleairTest(ScriptTestCase):
 
 
 class KeyInUrlTest(ScriptTestCase):
-    def assert_failure_reported_without_key(
-        self, failure: str, expected: dict[str, Any]
-    ) -> None:
+    def assert_error(self, failure: str, expected: dict[str, Any]) -> None:
         for script, args in KEY_IN_URL_SCRIPTS.items():
-            with self.subTest(script=script):
+            with self.subTest(script=script, failure=failure):
                 output = self.failed_fetch(script, *args, failure=failure)
 
-                self.assertNotIn(KEY, output)
-                self.assertNotIn(ENCODED_KEY, output)
                 self.assertEqual(json.loads(output), expected)
 
-    def test_an_http_error_reports_its_status_without_the_key(self) -> None:
-        self.assert_failure_reported_without_key(
-            "HTTPError", {"error": "Request failed: HTTP 401", "status_code": 401}
+    def test_an_error_whose_message_holds_the_url_never_prints_the_key(self) -> None:
+        for script, args in KEY_IN_URL_SCRIPTS.items():
+            for failure in ("HTTPError", "ConnectionError", "ConnectTimeout"):
+                with self.subTest(script=script, failure=failure):
+                    output = self.failed_fetch(script, *args, failure=failure)
+
+                    self.assertNotIn(KEY, output)
+                    self.assertNotIn(ENCODED_KEY, output)
+
+    def test_an_http_error_reports_its_status_code(self) -> None:
+        self.assert_error(
+            "HTTPError", {"error": "Fetch failed: HTTP 401", "status_code": 401}
         )
 
-    def test_a_failed_connection_reports_its_kind_without_the_key(self) -> None:
-        self.assert_failure_reported_without_key(
-            "ConnectionError", {"error": "Request failed: ConnectionError"}
-        )
-
-    def test_a_connect_timeout_reports_its_kind_without_the_key(self) -> None:
-        self.assert_failure_reported_without_key(
-            "ConnectTimeout", {"error": "Request failed: ConnectTimeout"}
-        )
-
-    def test_a_read_timeout_reports_its_kind_without_the_key(self) -> None:
-        self.assert_failure_reported_without_key(
-            "ReadTimeout", {"error": "Request failed: ReadTimeout"}
-        )
+    def test_a_failure_with_no_response_reports_its_kind(self) -> None:
+        for failure in ("ConnectionError", "ConnectTimeout", "ReadTimeout"):
+            self.assert_error(failure, {"error": f"Fetch failed: {failure}"})
 
 
 class FetchAirnowTest(ScriptTestCase):

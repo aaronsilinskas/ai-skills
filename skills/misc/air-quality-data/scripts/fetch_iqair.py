@@ -43,7 +43,7 @@ def fetch(endpoint, extra_params, api_key):
         print(
             json.dumps(
                 {
-                    "error": f"Request failed: HTTP {resp.status_code}",
+                    "error": f"Fetch failed: HTTP {resp.status_code}",
                     "status_code": resp.status_code,
                 }
             ),
@@ -52,7 +52,7 @@ def fetch(endpoint, extra_params, api_key):
         sys.exit(1)
     except requests.exceptions.RequestException as e:
         print(
-            json.dumps({"error": f"Request failed: {type(e).__name__}"}),
+            json.dumps({"error": f"Fetch failed: {type(e).__name__}"}),
             file=sys.stderr,
         )
         sys.exit(1)
