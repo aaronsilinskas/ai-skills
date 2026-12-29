@@ -1,17 +1,18 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along three axes: Standards (the repo's documented coding standards), Spec (the originating issue or spec) and Verification (running the change). Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along four axes: Standards (the repo's documented coding standards), Spec (the originating issue or spec), Verification (running the change) and Bugs (defects the change introduces). Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 license: MIT. LICENSE.txt has complete terms
 metadata:
   author: Matt Pocock
   source: https://github.com/mattpocock/skills
 ---
 
-Three-axis review of the changes since a fixed point the user supplies:
+Four-axis review of the changes since a fixed point the user supplies:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 - **Verification**: does the change do what the spec asks when it runs?
+- **Bugs**: does the change introduce a defect, whether or not the spec mentions it?
 
 The axes run as **parallel subagents** so they don't pollute each other's context, then this skill aggregates their findings. Start every subagent with a fresh context window.
 
@@ -88,12 +89,17 @@ Issue the subagent calls together, in the foreground, and aggregate the reports 
   - **Not verified**: you couldn't settle it. Say why, and name any missing doc.
   - **Failed**: you saw that the criterion does not hold."
 
-If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification. Note each skip in the final report.
+**Bugs subagent prompt** should include:
+
+- The commit list.
+- The brief: "Find the defects that this change introduces, not older ones, by reading code: run none of it. Also compare each changed public signature with the base, for parameter types widened or narrowed and callers or implementers that the change breaks. Trace each new or changed value, such as an enum member, return value, field or config key, to the code that consumes it, including files the diff doesn't touch. For each finding, give the file and line, and the concrete input or state that leads to the wrong result; leave out any that has none."
+
+If there is no spec, skip the Spec and Verification subagents. If the change alters no behaviour, skip Verification and Bugs. Note each skip in the final report.
 
 If an **outsider**, anyone but the user or a maintainer as step 2 defines one, wrote any of the change, copied-in code included, ask the user before spawning the Verification subagent. If they refuse or you can't ask, run nothing, tests included, tell the other subagents the same in their briefs, and report each criterion that needs a run as "Not verified".
 
 ### 5. Aggregate
 
-Present the reports under `## Standards`, `## Spec` and `## Verification` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings: separate axes stop one from masking another.
+Present the reports under `## Standards`, `## Spec`, `## Verification` and `## Bugs` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings: separate axes stop one from masking another.
 
 End with a one-line summary: total findings per axis (for Verification, the count of each grade), and the worst issue _within each axis_ (if any). Don't pick a single winner across axes.
