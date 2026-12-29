@@ -2,8 +2,6 @@ from lampctl import protocol
 
 
 class Driver:
-    """Turns RGB colours into the four channels of an RGBW lamp."""
-
     def __init__(self, link):
         self._link = link
 

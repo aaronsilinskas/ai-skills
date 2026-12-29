@@ -42,7 +42,7 @@ Flash the lamp at a set time, once.
 
     lampctl LAMP fade LEVEL SECONDS
 
-Fade to a brightness over a number of seconds.
+Fade to a brightness over up to 255 seconds.
 
 ## strobe
 
@@ -54,7 +54,7 @@ Flash the lamp at a fixed rate until the next command.
 
     lampctl LAMP timer MINUTES
 
-Turn the lamp off after a number of minutes.
+Turn the lamp off after up to 255 minutes.
 
 ## group
 

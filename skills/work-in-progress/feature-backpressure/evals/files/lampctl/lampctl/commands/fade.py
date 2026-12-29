@@ -1,6 +1,6 @@
 from lampctl import protocol
 
-HELP = "Fade to a brightness over a number of seconds."
+HELP = "Fade to a brightness over up to 255 seconds."
 
 
 def arguments(parser):

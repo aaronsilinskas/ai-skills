@@ -10,7 +10,7 @@ class SerialTransport:
 
     def request(self, frame):
         self._port.write(frame)
-        return self._port.read(256)
+        return self._port.read(255)
 
     def capture(self, path, seconds):
         deadline = time.monotonic() + seconds
@@ -30,4 +30,4 @@ class WifiTransport:
     def request(self, frame):
         with socket.create_connection(self._address, timeout=2) as connection:
             connection.sendall(frame)
-            return connection.recv(256)
+            return connection.recv(255)

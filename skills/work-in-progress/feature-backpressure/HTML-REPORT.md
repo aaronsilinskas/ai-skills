@@ -73,7 +73,7 @@ One compact line per high-confidence cut: its number, its name with its parent, 
 
 ## Unreachable list
 
-One compact line per entry, most lines first: its number, its name, its lines and files, how the audit checked that nothing reaches it (`only its own test imports it; no registry, manifest or dynamic import names it`), and the question: is this groundwork for something planned? When there are none, say so in one line.
+One compact line per entry: its number, its name, its lines and files, how the audit checked that nothing reaches it (`only its own test imports it; no registry, manifest or dynamic import names it`), and the question: is this groundwork for something planned? When none is left to ask about, say so in one line.
 
 ## Answer round
 
@@ -91,7 +91,7 @@ Save every feature in scope, keeps and trivials included, to `feature-audit-<tim
 | `export --format xls` | `export --format` | A user hands an export to someone who opens it in Excel. | cut | medium | 0 of 230 runs; a README example passes it |
 ```
 
-Under it, when there are unreachable entries, a second table holds every one, those a ledger row settles included:
+Under it, a second table holds every unreachable entry, those a ledger row settles included:
 
 ```markdown
 | Unreachable | Lines | Files | Check |
@@ -99,4 +99,4 @@ Under it, when there are unreachable entries, a second table holds every one, th
 | `filekit/delta/` | 640 | 9 | only tests/test_delta.py imports it; no registry, manifest or dynamic import names it |
 ```
 
-Confidence is `-` for keep and trivial. To diff against the last audit, read the newest earlier `feature-audit-*.md` in the temp directory, or the list the user names, and match rows by Feature, or by Unreachable.
+Confidence is `-` for keep and trivial. To diff against the last audit, read the newest earlier `feature-audit-*.md` in the temp directory, or the list the user names, and match rows by Feature, or by Unreachable when that list has the table.

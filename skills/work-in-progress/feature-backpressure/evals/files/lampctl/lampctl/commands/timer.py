@@ -1,6 +1,6 @@
 from lampctl import protocol
 
-HELP = "Turn the lamp off after a number of minutes."
+HELP = "Turn the lamp off after up to 255 minutes."
 
 
 def arguments(parser):
