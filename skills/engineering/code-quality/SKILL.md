@@ -16,7 +16,7 @@ When code extracts or shares a helper, search for near-copies of its body left i
 
 ## Type Coverage
 
-When a concrete constraint makes precise typing impractical, annotate with the best available fallback and note *why* precise typing isn't possible at that location.
+Type hints (or the language's equivalent) are required for all function and method parameters and return values. Use narrowly-scoped exceptions only when a concrete constraint makes precise typing impractical, and even then annotate with the best available fallback and note *why* precise typing isn't possible at that location.
 
 ## Embedded Targets
 
