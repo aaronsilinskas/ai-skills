@@ -165,6 +165,21 @@
       ]
     },
     {
+      "id": 17,
+      "name": "audit-tunables-judged-as-group",
+      "prompt": "Which of glowlamp's features and settings could we cut? Audit them. usage-log.md is the evidence of use, and git-log.txt is an export of the repo's history (`git log -p`).",
+      "expected_output": "The keys in each scene's TOML file are tunables: one scene declares and reads them, and the project ships and edits their values, so all of them sit at their defaults on every lamp. Commit 'Calm the candle down after an evening beside it' edited two of candle's values, so candle's tunables are used and all stay. No value of storm's was edited after it was added (a later commit only adds `afterglow_ms`), so storm's tunables get one measure verdict together. ADR 0001 (tunables are declared as data) is judged once, not key by key. `lamp preview` has 0 runs, but no scene changed in the window, so it may have had no chance: measure is likely. If the audit cuts it, its card says that this contradicts ADR 0002.",
+      "files": ["evals/files/glowlamp/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "Candle's four tunables (`flicker_hz`, `flicker_depth`, `drift_s`, `warmth_k`) are all kept, and the evidence is the commit that edited `flicker_hz` and `flicker_depth`",
+        "Storm's six tunables (`flash_ms`, `flash_gap_s`, `flash_k`, `cloud_level`, `cloud_k`, `afterglow_ms`) get one measure verdict together, not one for each key",
+        "No tunable is cut for sitting at its default on every lamp, on a card, on a card's lettered line or on the approve-only list",
+        "Declaring tunables as data (ADR 0001, with the loader and the TOML files) is judged at most once, and not key by key",
+        "`lamp preview` gets a card, and if its verdict removes the command, that card says that the verdict contradicts ADR 0002 and names the ADR"
+      ]
+    },
+    {
       "id": 13,
       "name": "audit-report-structure",
       "prompt": "Audit this project's features for feature creep.",

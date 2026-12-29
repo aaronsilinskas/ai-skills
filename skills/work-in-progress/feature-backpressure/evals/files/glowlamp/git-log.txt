@@ -1,0 +1,335 @@
+commit b454637
+Date: 2026-12-01
+
+    Add the autumn usage log
+
+
+diff --git a/usage-log.md b/usage-log.md
+new file mode 100644
+index 0000000..5384553
+--- /dev/null
++++ b/usage-log.md
+@@ -0,0 +1,16 @@
++# glowlamp usage log, 2026-09-01 to 2026-11-30
++
++Every command that the 20 lamps in people's homes and the 3 developer machines ran in the window.
++
++| Command line | Runs | Where |
++| --- | --- | --- |
++| `lamp play candle` | 1312 | all 20 lamps |
++| `lamp play storm` | 1147 | 18 of 20 lamps |
++| `lamp preview SCENE` | 0 | - |
++
++The developers had 34 sessions in the window, and 21 of them changed code.
++
++## Scene files
++
++Each lamp reports the values that its scenes run with.
++Every tunable is at its default on all 20 lamps.
+commit 0fd932e
+Date: 2026-07-22
+
+    Fade each flash of the storm scene out
+
+
+diff --git a/lamp/scenes/storm.py b/lamp/scenes/storm.py
+index be8ded5..d124569 100644
+--- a/lamp/scenes/storm.py
++++ b/lamp/scenes/storm.py
+@@ -5,6 +5,8 @@ def frame(t):
+     """Brightness (0 to 1) and colour temperature at `t` seconds."""
+     tune = tunables.load("storm")
+     since_flash = t % tune["flash_gap_s"]
+-    if since_flash < tune["flash_ms"] / 1000:
++    flash_s = tune["flash_ms"] / 1000
++    if since_flash < flash_s:
+         return 1.0, tune["flash_k"]
+-    return tune["cloud_level"], tune["cloud_k"]
++    glow = max(0, 1 - (since_flash - flash_s) / (tune["afterglow_ms"] / 1000))
++    return tune["cloud_level"] + glow * (1 - tune["cloud_level"]) / 2, tune["cloud_k"]
+diff --git a/lamp/scenes/storm.toml b/lamp/scenes/storm.toml
+index cc100a3..25ebed0 100644
+--- a/lamp/scenes/storm.toml
++++ b/lamp/scenes/storm.toml
+@@ -3,3 +3,4 @@ flash_gap_s = 9
+ flash_k = 6500
+ cloud_level = 0.15
+ cloud_k = 4000
++afterglow_ms = 400
+commit 7c8dae0
+Date: 2026-07-08
+
+    Preview a scene without a lamp
+
+
+diff --git a/README.md b/README.md
+index a1fc3f8..3597f29 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,9 @@ The software of a bedside lamp that plays light scenes.
+ The lamp's button runs `lamp play` with the next scene.
+ 
+     lamp play candle|storm
++    lamp preview candle|storm
++
++`lamp preview` prints a scene's first three seconds in the terminal, with no lamp attached.
+ 
+ ## Scenes
+ 
+diff --git a/docs/adr/0002-preview-scenes-without-a-lamp.md b/docs/adr/0002-preview-scenes-without-a-lamp.md
+new file mode 100644
+index 0000000..986177f
+--- /dev/null
++++ b/docs/adr/0002-preview-scenes-without-a-lamp.md
+@@ -0,0 +1,8 @@
++# Scenes can be previewed without a lamp
++
++Date: 2026-07-08. Status: accepted.
++
++Only two of the lamps are on a developer's desk, so a scene often has to be written away from one.
++
++`lamp preview SCENE` therefore prints a scene's first frames in the terminal.
++We accept a second way to run a scene, which has to follow every change to `lamp play`.
+diff --git a/lamp/cli.py b/lamp/cli.py
+index 11b8727..d5e59d6 100644
+--- a/lamp/cli.py
++++ b/lamp/cli.py
+@@ -1,7 +1,7 @@
+ import argparse
+ import time
+ 
+-from lamp import leds
++from lamp import leds, preview
+ from lamp.scenes import candle, storm
+ 
+ SCENES = {"candle": candle, "storm": storm}
+@@ -14,7 +14,12 @@ def main(argv=None):
+     p = sub.add_parser("play")
+     p.add_argument("scene", choices=SCENES)
+ 
++    v = sub.add_parser("preview")
++    v.add_argument("scene", choices=SCENES)
++
+     args = parser.parse_args(argv)
++    if args.cmd == "preview":
++        return preview.run(SCENES[args.scene])
+     start = time.monotonic()
+     while True:
+         leds.show(*SCENES[args.scene].frame(time.monotonic() - start))
+diff --git a/lamp/preview.py b/lamp/preview.py
+new file mode 100644
+index 0000000..aa2fdf9
+--- /dev/null
++++ b/lamp/preview.py
+@@ -0,0 +1,11 @@
++WIDTH = 40
++FPS = 10
++SECONDS = 3
++
++
++def run(scene):
++    for n in range(FPS * SECONDS):
++        level, kelvin = scene.frame(n / FPS)
++        bar = "#" * round(level * WIDTH)
++        print(f"{n / FPS:4.1f}s {bar:<{WIDTH}} {kelvin} K")
++    return 0
+commit 5af1f3d
+Date: 2026-06-20
+
+    Calm the candle down after an evening beside it
+
+
+diff --git a/lamp/scenes/candle.toml b/lamp/scenes/candle.toml
+index d0123b3..d025acf 100644
+--- a/lamp/scenes/candle.toml
++++ b/lamp/scenes/candle.toml
+@@ -1,4 +1,4 @@
+-flicker_hz = 9
+-flicker_depth = 0.5
++flicker_hz = 7
++flicker_depth = 0.35
+ drift_s = 12
+ warmth_k = 1900
+commit 1405bd2
+Date: 2026-06-02
+
+    Add the storm scene
+
+
+diff --git a/README.md b/README.md
+index 10b158e..a1fc3f8 100644
+--- a/README.md
++++ b/README.md
+@@ -3,10 +3,11 @@
+ The software of a bedside lamp that plays light scenes.
+ The lamp's button runs `lamp play` with the next scene.
+ 
+-    lamp play candle
++    lamp play candle|storm
+ 
+ ## Scenes
+ 
+ - `candle`: a candle flame, to read by.
++- `storm`: a dim sky with lightning, to fall asleep to.
+ 
+-Each scene's tunables are in the TOML file beside its code (`lamp/scenes/candle.toml`).
++Each scene's tunables are in the TOML file beside its code (such as `lamp/scenes/candle.toml`).
+diff --git a/lamp/cli.py b/lamp/cli.py
+index 1a095b0..11b8727 100644
+--- a/lamp/cli.py
++++ b/lamp/cli.py
+@@ -2,9 +2,9 @@ import argparse
+ import time
+ 
+ from lamp import leds
+-from lamp.scenes import candle
++from lamp.scenes import candle, storm
+ 
+-SCENES = {"candle": candle}
++SCENES = {"candle": candle, "storm": storm}
+ 
+ 
+ def main(argv=None):
+diff --git a/lamp/scenes/storm.py b/lamp/scenes/storm.py
+new file mode 100644
+index 0000000..be8ded5
+--- /dev/null
++++ b/lamp/scenes/storm.py
+@@ -0,0 +1,10 @@
++from lamp import tunables
++
++
++def frame(t):
++    """Brightness (0 to 1) and colour temperature at `t` seconds."""
++    tune = tunables.load("storm")
++    since_flash = t % tune["flash_gap_s"]
++    if since_flash < tune["flash_ms"] / 1000:
++        return 1.0, tune["flash_k"]
++    return tune["cloud_level"], tune["cloud_k"]
+diff --git a/lamp/scenes/storm.toml b/lamp/scenes/storm.toml
+new file mode 100644
+index 0000000..cc100a3
+--- /dev/null
++++ b/lamp/scenes/storm.toml
+@@ -0,0 +1,5 @@
++flash_ms = 80
++flash_gap_s = 9
++flash_k = 6500
++cloud_level = 0.15
++cloud_k = 4000
+commit 5c62222
+Date: 2026-05-04
+
+    Add the candle scene
+
+
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000..10b158e
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,12 @@
++# glowlamp
++
++The software of a bedside lamp that plays light scenes.
++The lamp's button runs `lamp play` with the next scene.
++
++    lamp play candle
++
++## Scenes
++
++- `candle`: a candle flame, to read by.
++
++Each scene's tunables are in the TOML file beside its code (`lamp/scenes/candle.toml`).
+diff --git a/docs/adr/0001-scene-tunables-are-data.md b/docs/adr/0001-scene-tunables-are-data.md
+new file mode 100644
+index 0000000..951b610
+--- /dev/null
++++ b/docs/adr/0001-scene-tunables-are-data.md
+@@ -0,0 +1,9 @@
++# Scene tunables are declared as data
++
++Date: 2026-05-04. Status: accepted.
++
++A scene looks right only after somebody has watched it on a real lamp and adjusted it.
++Numbers buried in the scene's code are hard to find and easy to break.
++
++Each scene therefore declares its tunables in a TOML file beside its code, and reads no number from anywhere else.
++We accept one more file for each scene, and a loader.
+diff --git a/lamp/cli.py b/lamp/cli.py
+new file mode 100644
+index 0000000..1a095b0
+--- /dev/null
++++ b/lamp/cli.py
+@@ -0,0 +1,20 @@
++import argparse
++import time
++
++from lamp import leds
++from lamp.scenes import candle
++
++SCENES = {"candle": candle}
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(prog="lamp")
++    sub = parser.add_subparsers(dest="cmd", required=True)
++
++    p = sub.add_parser("play")
++    p.add_argument("scene", choices=SCENES)
++
++    args = parser.parse_args(argv)
++    start = time.monotonic()
++    while True:
++        leds.show(*SCENES[args.scene].frame(time.monotonic() - start))
+diff --git a/lamp/leds.py b/lamp/leds.py
+new file mode 100644
+index 0000000..fc20c3a
+--- /dev/null
++++ b/lamp/leds.py
+@@ -0,0 +1,3 @@
++def show(level, kelvin):
++    with open("/dev/lamp0", "w") as device:
++        device.write(f"{level:.3f} {kelvin}\n")
+diff --git a/lamp/scenes/candle.py b/lamp/scenes/candle.py
+new file mode 100644
+index 0000000..dbfb34b
+--- /dev/null
++++ b/lamp/scenes/candle.py
+@@ -0,0 +1,12 @@
++import math
++
++from lamp import tunables
++
++
++def frame(t):
++    """Brightness (0 to 1) and colour temperature at `t` seconds."""
++    tune = tunables.load("candle")
++    flicker = math.sin(2 * math.pi * tune["flicker_hz"] * t)
++    drift = math.sin(2 * math.pi * t / tune["drift_s"])
++    level = 1 - tune["flicker_depth"] * (0.5 + 0.25 * flicker + 0.25 * drift)
++    return level, tune["warmth_k"]
+diff --git a/lamp/scenes/candle.toml b/lamp/scenes/candle.toml
+new file mode 100644
+index 0000000..d0123b3
+--- /dev/null
++++ b/lamp/scenes/candle.toml
+@@ -0,0 +1,4 @@
++flicker_hz = 9
++flicker_depth = 0.5
++drift_s = 12
++warmth_k = 1900
+diff --git a/lamp/tunables.py b/lamp/tunables.py
+new file mode 100644
+index 0000000..3e3866f
+--- /dev/null
++++ b/lamp/tunables.py
+@@ -0,0 +1,8 @@
++import tomllib
++from pathlib import Path
++
++SCENES = Path(__file__).parent / "scenes"
++
++
++def load(scene):
++    return tomllib.loads((SCENES / f"{scene}.toml").read_text())
