@@ -39,14 +39,22 @@ def fetch(endpoint, extra_params, api_key):
         resp = requests.get(url, params=params, timeout=15)
         resp.raise_for_status()
         body = resp.json()
-    except requests.exceptions.HTTPError as e:
+    except requests.exceptions.HTTPError:
         print(
-            json.dumps({"error": str(e), "status_code": resp.status_code}),
+            json.dumps(
+                {
+                    "error": f"Request failed: HTTP {resp.status_code}",
+                    "status_code": resp.status_code,
+                }
+            ),
             file=sys.stderr,
         )
         sys.exit(1)
     except requests.exceptions.RequestException as e:
-        print(json.dumps({"error": str(e)}), file=sys.stderr)
+        print(
+            json.dumps({"error": f"Request failed: {type(e).__name__}"}),
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     status = body.get("status")

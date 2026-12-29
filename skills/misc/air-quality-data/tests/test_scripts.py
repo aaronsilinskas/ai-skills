@@ -15,32 +15,78 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 STUBBED_NETWORK = """
 import io, runpy, sys, types, urllib.parse, urllib.request
 
-script, body = sys.argv[1:3]
+script, body, failure = sys.argv[1:4]
 
 def answer(url):
     print("REQUEST", url, file=sys.stderr)
     return io.BytesIO(body.encode())
 
+class RequestException(OSError):
+    pass
+
+class HTTPError(RequestException):
+    pass
+
+class ConnectionError(RequestException):
+    pass
+
+class Timeout(RequestException):
+    pass
+
+class ConnectTimeout(ConnectionError, Timeout):
+    pass
+
+class ReadTimeout(Timeout):
+    pass
+
 class Response:
-    def __init__(self, stream):
-        self.stream = stream
+    def __init__(self, url):
+        self.url = url
+        self.status_code = 401 if failure == "HTTPError" else 200
+        self.stream = None if failure else answer(url)
     def raise_for_status(self):
-        pass
+        if failure == "HTTPError":
+            raise HTTPError(f"401 Client Error: Unauthorized for url: {self.url}")
     def json(self):
         import json
         return json.load(self.stream)
 
+def get(url, params=None, **_):
+    url += "?" + urllib.parse.urlencode(params or {})
+    unreachable = "HTTPSConnectionPool: Max retries exceeded with url: " + url
+    if failure == "ConnectionError":
+        raise ConnectionError(unreachable)
+    if failure == "ConnectTimeout":
+        raise ConnectTimeout(unreachable)
+    if failure == "ReadTimeout":
+        raise ReadTimeout("HTTPSConnectionPool: Read timed out. (read timeout=15)")
+    return Response(url)
+
 requests = types.ModuleType("requests")
-requests.get = lambda url, params=None, **_: Response(
-    answer(url + "?" + urllib.parse.urlencode(params or {})))
+requests.get = get
+requests.exceptions = types.SimpleNamespace(
+    RequestException=RequestException, HTTPError=HTTPError,
+    ConnectionError=ConnectionError, Timeout=Timeout,
+    ConnectTimeout=ConnectTimeout, ReadTimeout=ReadTimeout)
 sys.modules["requests"] = requests
 urllib.request.urlopen = lambda request, **_: answer(request.full_url)
 
-sys.argv = [script, *sys.argv[3:]]
+sys.argv = [script, *sys.argv[4:]]
 sys.path[0] = script.rsplit("/", 1)[0]
 runpy.run_path(script, run_name="__main__")
 """
-"""Runs a script with every request answered by one JSON body and its URL sent to stderr."""
+"""Runs a script with every request answered by one JSON body and its URL sent to stderr.
+
+A named failure is raised instead, with the message the real `requests` gives it.
+"""
+
+KEY = "fake/key+1="
+ENCODED_KEY = "fake%2Fkey%2B1%3D"
+
+KEY_IN_URL_SCRIPTS = {
+    "fetch_airnow.py": ["--zip", "94103"],
+    "fetch_iqair.py": ["--nearest"],
+}
 
 
 def hourly(*values: float | None) -> list[dict[str, Any]]:
@@ -68,12 +114,33 @@ class ScriptTestCase(unittest.TestCase):
     ) -> tuple[Any, dict[str, list[str]]]:
         """The script's JSON output, and the query of the request it made."""
         result = self.run_python(
-            "-c", STUBBED_NETWORK, str(SCRIPTS / script), json.dumps(response), *args
+            "-c",
+            STUBBED_NETWORK,
+            str(SCRIPTS / script),
+            json.dumps(response),
+            "",
+            *args,
         )
         url = result.stderr.split("REQUEST ", 1)[1].splitlines()[0]
         return json.loads(result.stdout), parse_qs(urlsplit(url).query)
 
-    def run_python(self, *args: str) -> subprocess.CompletedProcess[str]:
+    def failed_fetch(self, script: str, *args: str, failure: str) -> str:
+        """What the script prints when its request fails."""
+        result = self.run_python(
+            "-c",
+            STUBBED_NETWORK,
+            str(SCRIPTS / script),
+            "",
+            failure,
+            *args,
+            exit_code=1,
+        )
+        self.assertEqual(result.stdout, "")
+        return result.stderr
+
+    def run_python(
+        self, *args: str, exit_code: int = 0
+    ) -> subprocess.CompletedProcess[str]:
         result = subprocess.run(
             [sys.executable, "-B", *args],
             capture_output=True,
@@ -83,9 +150,11 @@ class ScriptTestCase(unittest.TestCase):
                 "PYTHONIOENCODING": "utf-8",
                 "PURPLEAIR_API_KEY": "fake",
                 "OPENAQ_API_KEY": "fake",
+                "AIRNOW_API_KEY": KEY,
+                "IQAIR_API_KEY": KEY,
             },
         )
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, exit_code, result.stderr)
         return result
 
 
@@ -163,6 +232,61 @@ class FetchPurpleairTest(ScriptTestCase):
         )
 
         self.assertEqual(query.get("location_type"), ["0"])
+
+
+class KeyInUrlTest(ScriptTestCase):
+    def assert_failure_reported_without_key(
+        self, failure: str, expected: dict[str, Any]
+    ) -> None:
+        for script, args in KEY_IN_URL_SCRIPTS.items():
+            with self.subTest(script=script):
+                output = self.failed_fetch(script, *args, failure=failure)
+
+                self.assertNotIn(KEY, output)
+                self.assertNotIn(ENCODED_KEY, output)
+                self.assertEqual(json.loads(output), expected)
+
+    def test_an_http_error_reports_its_status_without_the_key(self) -> None:
+        self.assert_failure_reported_without_key(
+            "HTTPError", {"error": "Request failed: HTTP 401", "status_code": 401}
+        )
+
+    def test_a_failed_connection_reports_its_kind_without_the_key(self) -> None:
+        self.assert_failure_reported_without_key(
+            "ConnectionError", {"error": "Request failed: ConnectionError"}
+        )
+
+    def test_a_connect_timeout_reports_its_kind_without_the_key(self) -> None:
+        self.assert_failure_reported_without_key(
+            "ConnectTimeout", {"error": "Request failed: ConnectTimeout"}
+        )
+
+    def test_a_read_timeout_reports_its_kind_without_the_key(self) -> None:
+        self.assert_failure_reported_without_key(
+            "ReadTimeout", {"error": "Request failed: ReadTimeout"}
+        )
+
+
+class FetchAirnowTest(ScriptTestCase):
+    def test_a_successful_request_prints_the_observations(self) -> None:
+        observations = [{"ParameterName": "PM2.5", "AQI": 42}]
+
+        output, _ = self.fetch(
+            "fetch_airnow.py", "--zip", "94103", response=observations
+        )
+
+        self.assertEqual(output, observations)
+
+
+class FetchIqairTest(ScriptTestCase):
+    def test_a_successful_request_prints_the_responses_data(self) -> None:
+        output, _ = self.fetch(
+            "fetch_iqair.py",
+            "--nearest",
+            response={"status": "success", "data": {"city": "Tokyo"}},
+        )
+
+        self.assertEqual(output, {"city": "Tokyo"})
 
 
 if __name__ == "__main__":
