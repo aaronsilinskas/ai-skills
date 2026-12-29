@@ -53,4 +53,4 @@ From opening the PR until it is merged or closed, even after you report or hand 
 
 Each time the listener exits, repeat from step 1, so that the next one is listening before you read. When the PR is merged or closed, stop your listener by its task ID, report every review thread still unresolved and whether you dealt with it, and leave the worktree to the session that dispatched you, if one did.
 
-If a listener exits without printing "Listening for events." (an old `gh`, an account without the preview), or your harness can't wake you when a background command ends, don't retry: say so once, and finish without listening.
+If a listener exits without printing "Listening for events." (an old `gh`, an account without the preview), or your harness can't wake you when a background command ends, say so once, and finish without listening. Don't retry, except once when an earlier listener on this PR worked, since the cause may be a short network fault.
