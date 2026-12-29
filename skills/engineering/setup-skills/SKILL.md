@@ -12,7 +12,7 @@ metadata:
 
 Scaffold the per-repo configuration that the engineering skills assume:
 
-- **Issue tracker**: where issues live
+- **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)
 - **Labels**: this repo's names for the triage, `idea` and `wayfinder` labels
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
 
@@ -40,7 +40,7 @@ Lead each section with the recommended answer so the user can accept it in a wor
 
 > Explainer: The issue tracker is where the skills read and write this repo's issues. Pick the place you already track work.
 
-If a `git remote` points at GitHub, propose that. If a `git remote` points at GitLab (`gitlab.com` or a self-hosted host), propose GitLab. Otherwise (or if the user prefers), offer:
+Default posture: these skills were designed for GitHub. If a `git remote` points at GitHub, propose that. If a `git remote` points at GitLab (`gitlab.com` or a self-hosted host), propose GitLab. Otherwise (or if the user prefers), offer:
 
 - **GitHub**: issues live in the repo's GitHub Issues (uses the `gh` CLI)
 - **GitLab**: issues live in the repo's GitLab Issues (uses the [`glab`](https://gitlab.com/gitlab-org/cli) CLI)
