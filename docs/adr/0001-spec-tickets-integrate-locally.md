@@ -20,4 +20,4 @@ And per-ticket PRs cost a push, a PR and remote-branch cleanup for each ticket, 
 ## Consequences
 
 - Lone tickets and spec tickets take different paths: a lone ticket ships through its own PR, while a spec's ticket stops at its commit and the orchestrator integrates it.
-- Every project needs a check command that runs in a fresh worktree, or must declare in its own agent docs that it has none.
+- Every project needs a check command that runs in a fresh worktree, or must declare explicitly, in its own agent docs, that it has none.
