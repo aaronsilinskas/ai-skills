@@ -85,7 +85,7 @@ Each project keeps its decisions in `docs/feature-backpressure.md`, one Markdown
 | `init` command | keep | user | core setup path | 2026-12-01 | - |
 ```
 
-One row per decided feature. **Verdict** holds a proposal or audit verdict, or **deferred** for an extra a build-smaller verdict left out. **Value** holds the user's rating, `user` when the user gave the verdict itself in an audit, or `-` when they weren't asked. **Revisit when** names what reopens the row: the signal a measure row waits for, the request a deferred or declined one waits for, or the work that groundwork was built for.
+One row per decided feature, or piece of unreachable code an audit asked about. **Verdict** holds a proposal or audit verdict, or **deferred** for an extra a build-smaller verdict left out. **Value** holds the user's rating, `user` when the user gave the verdict itself in an audit, or `-` when they weren't asked. **Revisit when** names what reopens the row: the signal a measure row waits for, the request a deferred or declined one waits for, or the work that groundwork was built for.
 
 - The change that acts on a verdict (a cut, a shrink, a merge, a deferred extra built) updates its row in the same commit, so the ledger describes the code as it is.
 - Only a hard-to-reverse decision with a real trade-off also gets an architecture decision record (ADR), in the project's ADR folder (`docs/adr/` when it has none): the context, the decision and its consequences, in a few lines. Point the row's reason at it.

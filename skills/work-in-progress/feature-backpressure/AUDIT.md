@@ -16,10 +16,11 @@ A child gets its own verdict, and follows its parent when the parent is cut or m
 
 ## Steps
 
-1. **Read the ledger.** Skip each row whose revisit condition hasn't come up, with the children its feature had on the row's date. Re-check a row dated before its feature's last commit, which covers a parent that gained a child since, and drop rows for features that no longer exist.
+1. **Read the ledger.** Skip each row whose revisit condition hasn't come up, with the children its feature had on the row's date. Re-check a row dated before its feature's last commit, which covers a parent that gained a child since, and drop rows for features that no longer exist. A row for unreachable code (**Unreachable surface** below) stays settled until its revisit condition comes up, whatever was committed to that code since; drop it when the code is gone.
 2. **Scan the scope.** List every feature in it that a user reaches, each child under its parent. Date each by when it first appeared, following renames and moves.
    Give each a **use case**: one or two sentences on who uses it and for what, read from its help text, docs, tests and code, so the user knows what it is without opening its docs or the app. When those sources don't state its purpose, the use case is your reading: start it with `Inferred:`.
-3. **Measure cost and use** for each, by the skill's evidence sources and **Counting use** below, and rank the features by cost (**Ranking** below).
+   Then list the scope's **unreachable surface**, as **Unreachable surface** below says.
+3. **Measure cost and use** for each feature, by the skill's evidence sources and **Counting use** below, and rank the features by cost (**Ranking** below).
 4. **Decide each feature's verdict once**: the first that fits, in this order. The card, the approve-only list, the answer round and the saved list all carry this one verdict, because verdicts decided in separate steps came out disagreeing.
    1. **trivial**: another name for an existing feature (an alias, a second spelling, a `--no-` form that only turns off an on-by-default flag), with no branches, docs or tests of its own. Count it and move on. Anything with logic of its own is weighed, however small: a `--no-` flag that skips a check has logic.
    2. **merge**: another feature does the same job, in the project or in a standard, maintained tool outside it. Fold it into that one, and name the tool to switch to. It comes before cut, since naming the replacement tells users where to go.
@@ -43,10 +44,20 @@ A child gets its own verdict, and follows its parent when the parent is cut or m
    - **measure**: every evidence source was checked; the named signal can be gathered.
 6. **Write the report and save the list**, as [HTML-REPORT.md](HTML-REPORT.md) specifies. Open the report, and ask the user to reply to its answer round.
 7. **Take the answers.** The user replies in shorthand, naming each item by its number, then a verdict word with an optional reason: `1 keep: core setup path  2 keep  3b cut`. For an approve-only cut, `yes` means cut and `no` opens it for grilling (step 8). Write each answer to the ledger as it comes: the verdict, Value `user`, today's date, and the user's reason, or the answer round's when they gave none. A measure answer takes the card's signal as its revisit condition. An item the reply leaves out stays open, with no row.
+   For an unreachable entry, `keep` (or `yes`, it is groundwork) takes the planned work as its reason and the start of that work as its revisit condition, or another reason with `-`; `cut` gets a cut row, and the code stays until its own change removes it. Before writing the row, ask for the reason when a `keep` gives none, and whether to cut on a `no`. One left at `?` stays open.
 8. **Grill** through any item the user questions, and each approve-only cut answered `no`: question the user about it, one question at a time with your recommended answer, until the decision settles. Ask them to rate its value, and write the decision to the ledger as it is made.
    A `no` overrides a high-confidence verdict, so grill for what the evidence missed (a caller the audit couldn't see, planned work, a reason for the feature), and start the row's reason with `overrides high-confidence cut:` and that finding. In your closing summary, name the cut criterion that failed and suggest how it could change, since an override shows where the criteria miss.
 
-The audit is done when every feature in scope has its use case and one verdict with its cost and use, every candidate has its confidence and the criteria that held, the report and the full list are saved, each answer and grilling decision is in the ledger, and each override's failed criterion is named in the closing summary.
+The audit is done when every feature in scope has its use case and one verdict with its cost and use, every candidate has its confidence and the criteria that held, every unreachable entry has its lines, its files and the check that found it, the report and the full list are saved, each answer and grilling decision is in the ledger, and each override's failed criterion is named in the closing summary.
+
+## Unreachable surface
+
+Code that no reachable feature runs, and capabilities that no shipped consumer calls. It serves no feature, so no feature's cost shows it: it gets no verdict, and the report lists it apart from the candidates, ranked by lines, most first.
+
+- **Trace from what ships**: follow calls and imports out from the commands, screens, routes, entry points and any interface published for outside callers, across the whole project even when the scope is one module. Code that only its own tests or other unreachable code imports is unreachable.
+- **Check for loading that an import search misses** before calling code unreachable: a plugin registry, a dynamic import, an entry point, a manifest. Code loaded that way is reachable.
+- **List the largest whole**: a package nothing reaches is one entry with its tests, not one per file.
+- **A user-facing feature that no user can get to**, such as a screen nothing links to, stays a feature with a verdict, and its code is that feature's cost, not an entry here.
 
 ## Ranking
 
