@@ -55,7 +55,7 @@ Only the user can start these, so you can't see their descriptions:
 - `/writing-fragments`: collect material for an article. `/writing-beats` then builds it beat by beat, or `/writing-shape` by paragraph.
 - `/loop-me`: specify recurring work to delegate.
 - `/setup-home`: one repo to start every project's sessions in, a [home repo](https://www.aihero.dev/the-home-repo-pattern).
-- `/ea`: an assistant for long sessions. It keeps several tasks moving, even ones that depend on each other, by delegating to subagents, and it remembers. It also answers "what needs me?" across your projects.
+- `/ea`: an assistant for long sessions. It keeps several tasks moving, even ones that depend on each other, by delegating to subagents, and it remembers. Ask it what needs you for one list of the PRs, issues and questions that wait on you across your projects.
 - `/handoff`, `/claude-handoff`: move the work elsewhere (see [Which session](#which-session)).
 
 For any other job, choose from the descriptions you can see, or say that none fits.
@@ -74,5 +74,7 @@ Between any other two phases, such as the build and the QA, the first that fits 
 3. It needs nothing from here: `/clear`.
 4. It can run without the user: a subagent.
 5. Otherwise: `/compact`, saying what comes next.
+
+During a phase, continue, or split work off to a subagent or with `/handoff`.
 
 Adapted from [Matt Pocock's flowchart](https://www.youtube.com/watch?v=k2zgcTDq4aQ).
