@@ -48,6 +48,8 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - under `## Open Findings`, every finding still open. First comes each "Failed" criterion, as its implementer marked it and with its evidence, unless a fix or the user's change to the spec cleared it. A later pass alone doesn't clear it.
    - under `## Evidence`, every criterion still "Not verified", with its reason.
 
+   Then follow **Listen until the PR closes** in `../implement/SKILL.md`, but send each fix to a fresh **implementer subagent**, as in step 7.
+
    Otherwise, resolve each ticket that has no open "Failed" criterion the way the issue tracker closes work, and report the integration branch with those findings and criteria.
 
 9. Clean up all **implementer subagent** worktrees.
