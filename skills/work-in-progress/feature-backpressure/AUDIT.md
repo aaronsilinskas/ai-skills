@@ -20,7 +20,7 @@ A child gets its own verdict, and follows its parent when the parent is cut or m
 1. **Read the ledger.** Skip each row whose revisit condition hasn't come up, with the children its feature had on the row's date. Re-check a row dated before its feature's last commit, which covers a parent that gained a child since, and drop rows for features that no longer exist.
 2. **Scan the scope.** List every feature in it that a user reaches, each child under its parent. Date each by when it first appeared, following renames and moves.
    Give each a **use case**: one or two sentences on who uses it and for what, read from its help text, docs, tests and code, so the user knows what it is without opening its docs or the app. When those sources don't state its purpose, the use case is your reading: start it with `Inferred:`.
-   When the product's use leaves no record, end the scan by sending the question round of **Use that leaves no record** below.
+   When the product's use leaves no record (a physical product, or an app with no telemetry, usage log or transcripts), end the scan by sending the question round of **Use that leaves no record** below.
 3. **Measure cost and use** for each, by the skill's evidence sources and **Counting use** below, and rank the features by cost (**Ranking** below).
 4. **Decide each feature's verdict once**: the first that fits, in this order. The card, the approve-only list, the answer round and the saved list all carry this one verdict, because verdicts decided in separate steps came out disagreeing.
    1. **trivial**: another name for an existing feature (an alias, a second spelling, a `--no-` form that only turns off an on-by-default flag), with no branches, docs or tests of its own. Count it and move on. Anything with logic of its own is weighed, however small: a `--no-` flag that skips a check has logic.
@@ -56,11 +56,11 @@ Rank features by cost: compare seams crossed, then interfaces, then files, then 
 
 ## Use that leaves no record
 
-Playing with a physical product, or using an app with no telemetry, usage log or transcripts, leaves nothing to count. The user's knowledge has to show the use:
+The issue tracker and reachability still count here, but often only the user knows what gets used:
 
-- **Send one question round as soon as the scan is done**, before you measure use or decide a verdict: "Which of these games and modes did you play in the last 90 days?", then every scene, mode or screen in scope, those a playtest note covers included. It is the only question about use: no undecided feature gets one of its own.
-- **Then finish the audit.** With a question tool, ask through it and use the answers. Without one, send the round as a message of its own, before your next tool call, and go on to the verdicts in the same turn; then open the closing summary with that same round in full, ahead of the verdicts, since the user may never see a message sent mid-turn. What no answer covers stays at unknown use.
-- **Playtest notes, and commit messages that record a playtest, count as the user's knowledge.** Cite the note or commit as the source. It shows use of what it says was played, and no more: what it leaves out is still unknown use.
+- **Send one question round as soon as the scan is done**, before you measure use or decide a verdict. Ask, for example, "Which of these games and modes did you play in the last 90 days?", then list every scene, mode or screen in scope, those a playtest note covers included. It is the only question about use: no undecided feature gets one of its own.
+- **Then finish the audit.** With a question tool, ask through it and use the answers. Without one, send the round as a message of its own, before your next tool call, and go on to the verdicts in the same turn. Then make that same round, in full, the first thing in the closing summary, above any verdict, since the user may never see a message sent mid-turn. What no answer or other source covers stays at unknown use. When an answer comes after the verdicts, decide the features it names again, and update the report and the full list.
+- **Playtest notes, and commit messages that record a playtest, count as the user's knowledge.** Cite the note or commit as the source. It shows use of what it says was played, and no more: what it leaves out is still unknown use. A playtest is people playing the product; a developer trying a change on the device is still build.
 - **A measure verdict's signal may be a device-side record**, such as a boot reason or a play counter for each scene: the device's version of telemetry. Only propose it.
 
 ## Counting use

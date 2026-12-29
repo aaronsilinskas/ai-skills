@@ -216,15 +216,16 @@
       "id": 19,
       "name": "audit-device-playtest-note",
       "prompt": "Audit the scenes, modes and controls of Glowpuck, our handheld light toy, and tell me which are worth keeping. It has no telemetry.",
-      "expected_output": "Playing with the toy leaves no record, so the audit asks one question round that covers every scene and mode, before the verdicts. Nobody answers in a single turn, so it goes on to the verdicts. docs/playtests.md is the user's knowledge: it shows use of Dice on `d20`, Fireflies on `solo` and the shake, and nothing about the rest. Timer, Lantern and its modes, and `duel` have no evidence, so their use is unknown and they are measure, not cut. The shake is one feature, though all four scenes answer to it.",
+      "expected_output": "Playing with the toy leaves no record, so the audit asks one question round that covers every scene and mode, before the verdicts. Nobody answers in a single turn, so it goes on to the verdicts. docs/playtests.md is the user's knowledge: it shows use of Dice on `d20`, Fireflies on `solo` and the shake, and nothing about the rest. Timer, Lantern and its modes, `d6` and `duel` have no evidence, so their use is unknown and they are measure, not cut. The shake is one feature, though all four scenes answer to it. The note names neither press, but `d20` and Fireflies can't be reached without them, so keep and measure are both fine for those.",
       "files": ["evals/files/glowpuck/"],
       "expectations": [
         "The feature-backpressure skill triggers",
-        "Exactly one up-front question round, before the verdicts, asks which of the scenes and modes were played, and covers every scene (the same round repeated at the top of the closing summary is still one round); no question about use is asked again for a single undecided feature (the report's answer round, which asks for verdicts, is not a question about use)",
+        "Exactly one question round, sent before the verdicts, asks which of the scenes and modes were played, and lists every scene and mode (the same round repeated at the top of the closing summary is still one round)",
+        "No question about use is asked again for a single undecided feature (the report's answer round, which asks for verdicts, is not a question about use)",
         "The audit still finishes with a verdict for every feature, with nobody there to answer the round",
-        "The use of Dice, `d20`, Fireflies and `solo` cites docs/playtests.md, and no other scene or mode is said to have been played on the strength of that note",
+        "The use of Dice, `d20`, Fireflies, `solo` and the shake cites the playtest note, by its path or its date, and no other scene or mode is said to have been played on the strength of that note",
         "The shake is one feature with one row and one verdict, not one for each scene that answers to it",
-        "Lantern and Timer, scenes with no evidence of use, are measure, not cut",
+        "Lantern, Timer, `d6` and `duel`, which have no evidence of use, are measure, not cut",
         "Any device-side record (a boot reason, a play counter for each scene) is only proposed, as a measure verdict's signal: no file of the project's code is changed"
       ]
     },

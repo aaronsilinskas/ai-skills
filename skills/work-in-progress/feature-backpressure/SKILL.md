@@ -29,7 +29,7 @@ Three inputs settle a feature, and each has one owner:
 Name the source for every use claim:
 
 - **The request.** A user asking for a feature is evidence of their use of it. It covers what they named and no more: extras a spec adds, extras you would add, and options beyond the ones they named need evidence of their own.
-- **The user's knowledge**: asked once per undecided part, then read from the ledger.
+- **The user's knowledge**: asked once per undecided part, then read from the ledger. An audit of a product whose use leaves no record asks in one round instead, as [AUDIT.md](AUDIT.md) says.
 - **The project's own issue tracker**: requests and reports that name the feature or the need behind it. Another project's issues show that project's needs, not this one's.
 - **Agent transcripts**, for a tool agents run: the calls of a command or flag.
 - **Reachability**: whether a user can get to the feature at all (a menu, a route, a documented command).
