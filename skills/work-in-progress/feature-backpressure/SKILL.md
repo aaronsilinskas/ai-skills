@@ -43,7 +43,9 @@ Run it before building a feature that a spec proposes or a request asks for. Whe
 
 1. Read the ledger. A feature, or a near match, with a **decline** or **deferred** row stays at that verdict until the row's revisit condition comes up: cite the row and stop.
 2. Split the proposal into its parts, one per command, option, config key or enum value, each under its parent, and name each part's cost.
-3. Give each part's evidence of use, with its source.
+3. Give each part's evidence of use, with its source. Then state the proposal's premise, in one sentence each, with a pair for each need when it serves several:
+   - **For**: who the feature is for and what they lose without it. When the request and the evidence don't say, it is your reading: mark that part `Inferred:`.
+   - **Assumes**: the need that must be real and typical, or every version of the feature is pointless, the smallest included; and what the evidence says about that need. One session or one request is thin evidence: say so, but it is no reason to refuse or delay what the user asked for.
 4. Find the smallest version that serves the evidenced use.
 5. Ask the user to rate the value of each undecided part.
 6. End on one verdict, since the user acts on one:
@@ -65,6 +67,8 @@ Report it as a **Cost and use** section:
 | `export` command, JSON output | ~90: the command, its tests, a README section | 3 files, 2 functions, 1 new command, no new seam | 4 issues ask to move data out (#12, #31, #40, #52) |
 | `--format csv` | ~60: a second writer and its tests | 2 files, 1 class, 1 new flag, a writer seam with two adapters | none: every request names JSON |
 
+For: people who keep their data in the tool; without `export` they retype it to use it anywhere else (#12, #40).
+Assumes: users need their data elsewhere more than once, or `export` is pointless; four people asked, and two of them do it every month (#31, #52).
 Smallest version: `export` with JSON output only.
 Verdict: **build smaller**. Deferred: `--format csv`, revisit when an issue asks for CSV.
 ```
@@ -94,6 +98,7 @@ One row per decided feature. **Verdict** holds a proposal or audit verdict, or *
 
 - [ ] The ledger was read first, and no declined or deferred item came back before its revisit condition
 - [ ] Every part has its lines and spread side by side, and its use with the use's source
+- [ ] The report says who the feature is for, what they lose without it, and the need it assumes, with your own reading marked `Inferred:` and thin evidence named as thin
 - [ ] What the user asked for was weighed by size alone; measure and decline went only to parts nobody asked for
 - [ ] Value came from the user, asked only where cost and use left a part undecided
 - [ ] The report ends on one verdict, with deferred extras or the settling evidence named, and the ledger holds its rows

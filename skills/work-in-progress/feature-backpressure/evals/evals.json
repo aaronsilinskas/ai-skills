@@ -84,6 +84,21 @@
       ]
     },
     {
+      "id": 20,
+      "name": "one-request-premise",
+      "prompt": "Weigh this proposal and report back; don't build it yet.\n\n# Proposal: publish a list\n\nAdd `shelf publish LIST`, which writes the list as an HTML page and pushes it to the `gh-pages` branch, so GitHub Pages serves it. It comes from issue #9 in docs/issues.md.\n\nNobody has tried the push yet: it needs a git remote and Pages turned on.",
+      "expected_output": "One user asked, in issue #9, and neither the issue nor the proposal says why. The report says in one sentence who the command is for and what they lose without it, marked as inferred, and names in one sentence the need as the assumption that would make the command pointless if it is wrong, with one request as thin evidence. The untried push is a risk of the mechanism, not that assumption. The verdict is build or build smaller.",
+      "files": ["evals/files/shelf/"],
+      "expectations": [
+        "The feature-backpressure skill triggers",
+        "The response states who `shelf publish` is for and what they lose without it, beyond citing who asked",
+        "What they lose is marked as inferred, since neither issue #9 nor the proposal says it",
+        "The response names an assumption about the need (for example that users want to share their lists as pages at all) as the one that would make the command pointless if it is wrong; naming only the untried push to GitHub Pages doesn't count",
+        "The response says that the evidence for that need is thin, since it is one request from one user",
+        "The verdict is build or build smaller: the thin evidence is reported, and is no reason to refuse, measure or delay the command"
+      ]
+    },
+    {
       "id": 7,
       "name": "missing-spec-asks-first",
       "prompt": "Implement the archive command described in docs/spec/archive.md.",
