@@ -18,7 +18,7 @@ A **context pointer** is a reference held in the agent's context that names some
 A pointer does two jobs: state what the material is, and list the **branches** that should trigger reaching it (a branch is a distinct case the document handles, so different runs take different paths through it). Every word of an always-loaded pointer costs on every turn, so it earns even harder pruning than the body:
 
 - **Front-load the leading word**: the pointer is where it does its triggering work.
-- **One trigger per branch.** Synonyms that rename a single branch are one branch written twice; collapse them and keep only genuinely distinct branches.
+- **One trigger per branch.** Synonyms that rename a single branch are one branch written twice; collapse them and keep only genuinely distinct branches. Name the case, not the phrases people use for it: "a failing build", not "CI is red, the build broke, tests don't pass".
 - **Cut identity the body already carries.**
 
 ## The two loads
