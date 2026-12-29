@@ -115,6 +115,8 @@ Tool preference:
 
 **Perf branch.** For performance regressions, logs are usually wrong. Instead: establish a baseline measurement (timing harness, `performance.now()`, profiler, query plan), then bisect. Measure first, fix second.
 
+Before you trust a performance number, name what limits it, and rule out what else it could be measuring: errors, skipped or cached work, other load on the machine. Report it with the number of runs and their spread. A difference no larger than that spread is no measurable difference.
+
 ## Phase 5: Fix + regression test
 
 Write the regression test **before the fix**, but only if there is a **correct seam** for it.
@@ -128,7 +130,7 @@ If a correct seam exists:
 1. Turn the minimised repro into a failing test at that seam.
 2. Watch it fail. If you forced the red by mutating code or a fixture, `diff` against a pristine copy to prove the mutation landed before you trust it.
 3. Apply the fix.
-4. Watch it pass.
+4. Watch it pass. If the fix fails, go back to your hypotheses. If a second fix fails the same check, stop: write down the assumption both fixes share, and test it before you write a third.
 5. Re-run the Phase 1 feedback loop against the original (un-minimised) scenario.
 
 ## Phase 6: Cleanup
