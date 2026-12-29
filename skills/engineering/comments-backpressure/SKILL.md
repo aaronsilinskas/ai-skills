@@ -18,7 +18,7 @@ Put each comment and docstring in scope into the first bucket that fits, then ta
 4. **ADR**: it records a hard-to-reverse decision with a real trade-off, such as why this protocol or data layout over the obvious one. Call the Skill tool with "domain-modeling" to write the ADR, then replace the comment with a reference to it, or with nothing when the ADR is easy to find from the code.
 5. **keep**: the residue, a non-obvious _why_ none of the four can carry. A workaround, a hardware quirk, a deliberate deviation, an external contract. Trim it to the reason.
 
-When the code under review is outside your task, or your task is only to review the comments, edit only comments, docstrings and message strings. Report each rename, extraction, design change, test and ADR as a finding, and leave its comment until that work lands.
+A review never changes the code: edit only comments, docstrings and message strings. Report each rename, extraction, design change, test and ADR as a finding, and leave its comment until that work lands.
 
 The review is done when every comment in scope sits in one bucket and its action is taken or reported; report the bucket for each.
 

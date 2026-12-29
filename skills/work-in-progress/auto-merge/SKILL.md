@@ -50,7 +50,7 @@ A failed call counts as an outsider.
   ```
 
   A commit author with `no account` is an outsider.
-  The commits endpoint stops at 250 commits without an error, so when `gh api repos/<github>/pulls/<PR> --jq .commits` is over 250, you can't check them all: the PR is **high risk**.
+  A PR with 250 or more commits is **high risk**: the commits endpoint lists no more than that.
 - **Each source repo of a re-vendor**: the PR and its commits carry the name of whoever ran the re-vendor, so check the source as well.
   It is an outsider's unless `gh api repos/<source> --jq .permissions.push` prints `true`.
 
@@ -82,7 +82,7 @@ For a draft, wait until it is marked ready.
 1. Find the project's highest allowed level: its entry in the line, by the name of the page whose `github` matches the PR's repo, ignoring case.
 2. Read the PR's body, its comments and its whole diff.
    List every changed file with `gh api --paginate repos/<github>/pulls/<PR>/files`, since `gh pr view --json files` stops at 100 files.
-   The files endpoint stops at 3000 files without an error, so when `gh pr view -R <github> <PR> --json changedFiles` is over 3000, you can't read the whole change: the PR is **high risk**.
+   A PR that changes more than 1000 files is **high risk**.
 3. Place the PR at a level, as **Risk levels** says.
 4. When the line allows that level, confirm that the PR's base branch requires at least one status check: a `required_status_checks` rule in `gh api repos/<github>/rules/branches/<base>` (rulesets), or a non-empty `.protection.required_status_checks.contexts` in `gh api repos/<github>/branches/<base>` (branch protection; the object around it is there even with protection off).
    With no required check, `--auto` merges at once, so report that: the PR waits for a person.
